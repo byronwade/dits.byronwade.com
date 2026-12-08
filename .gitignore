@@ -24,8 +24,15 @@ Thumbs.db
 
 # Env files
 .env
+.env*
+.dev.vars
 .env.local
 .env.*.local
+secrets.json
+
+# OpenNext / Wrangler (Cloudflare Workers) build output
+.open-next/
+.wrangler/
 
 # Logs
 *.log
