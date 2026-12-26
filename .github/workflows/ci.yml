@@ -246,6 +246,7 @@ jobs:
           python -B scripts/package_chatgpt_plugin.py
           python -B scripts/validate_plugin.py --zip dist/dits-chatgpt-plugin.zip
           python -B scripts/test_plugin_packaging.py -v
+          python -B -E scripts/test_cli_release.py -v
           # Cargo can hard-link its output. MCP accepts only a standalone installation.
           $built = (Resolve-Path 'target/x86_64-pc-windows-msvc/release/dits.exe').Path
           $install = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "dits-$([guid]::NewGuid())")

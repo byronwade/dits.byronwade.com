@@ -151,28 +151,15 @@ jobs:
             chmod +x artifacts/${{ matrix.platform }}/dits
           fi
 
-      - name: Create tarball (Unix)
-        if: runner.os != 'Windows'
+      - name: Package and verify the native archive and SHA-256
         shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
         run: |
-          cd artifacts/${{ matrix.platform }}
-          tar -czvf ../dits-${{ matrix.platform }}.tar.gz dits
-          cd ..
-          archive="dits-${{ matrix.platform }}.tar.gz"
-          if command -v sha256sum >/dev/null 2>&1; then
-            sha256sum "$archive" > "$archive.sha256"
-          else
-            shasum -a 256 "$archive" > "$archive.sha256"
-          fi
-
-      - name: Create zip (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          cd artifacts/${{ matrix.platform }}
-          Compress-Archive -Path dits.exe -DestinationPath ../dits-${{ matrix.platform }}.zip
-          cd ..
-          (Get-FileHash dits-${{ matrix.platform }}.zip -Algorithm SHA256).Hash.ToLower() + "  dits-${{ matrix.platform }}.zip" | Out-File -Encoding ascii dits-${{ matrix.platform }}.zip.sha256
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = "Windows" ]; then interpreter=python; fi
+          "$interpreter" -I -B scripts/package_cli_release.py "$PLATFORM"
 
       - name: Upload binary
         uses: actions/upload-artifact@v4
