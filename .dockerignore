@@ -37,3 +37,32 @@ coverage/
 # The Dockerfile itself doesn't affect the build
 Dockerfile
 .dockerignore
+
+# The CLI has no research or provider dependency.
+research/
+packages/dits-core/examples/research_probe.rs
+benchmarks/
+deploy/
+**/.state/
+**/.venv/
+**/__pycache__/
+**/.secrets/
+**/.env*
+**/.dev.vars*
+**/secrets.json
+**/credentials.json
+**/auth.json
+**/tokens.json
+**/*.token
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.sqlite*
+**/*.db
+**/*.db-*
+**/*.db.bak
+**/*.tfstate*
+**/*.tfvars
+**/.terraform/
+**/.npmrc

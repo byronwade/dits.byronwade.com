@@ -72,14 +72,14 @@ file_contains() {
 }
 
 while IFS= read -r doc; do
-  if ! sed -n '1,12p' "$doc" \
+  if ! sed -n '1,12p' "$doc" | tr -d '\r' \
     | grep -qE '^\*\*Maturity:\*\* (Current|Experimental|Design|Historical)$'; then
     echo "✗ Maintained document lacks an exact near-top maturity label: $doc"
     status=1
   fi
 done < <(
   git ls-files --cached --others --exclude-standard 'docs/*.md' 'docs/**/*.md' \
-    | grep -vE '^docs/superpowers/|(^|/)AGENTS\.md$'
+    | grep -vE '(^|/)AGENTS\.md$'
 )
 
 deny() {
@@ -115,6 +115,28 @@ require() {
     status=1
   fi
 }
+
+# A product build must never need the research application or a provider key.
+if git grep -qE 'OPENAI_API_KEY|research/(engine\.py|release/|\.state/)|research_probe' -- \
+    apps/cli/src apps/cli/Cargo.toml packages/dits-core/src packages/dits-core/Cargo.toml \
+    packages/dits-wasm/src apps/web/src packages/npm/lib; then
+  echo "✗ Product code references a research-only entry point, state or credential."
+  status=1
+fi
+for private in research/.state/research.sqlite research/.state/research.sqlite-wal \
+    research/outputs/result.dat research/private/auth.json research/datasets/raw.bin \
+    research/local.json research/release/approval.json research/.env apps/web/.dev.vars \
+    research/example.sqlite3-shm research/example.db-journal; do
+  if ! git check-ignore -q --no-index -- "$private"; then
+    echo "✗ Missing runtime exclusion for $private"
+    status=1
+  fi
+done
+if [[ -n "$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)" ]]; then
+  echo "✗ A tracked file matches repository ignore rules. Inspect locally before publishing."
+  status=1
+fi
+require .dockerignore '^research/'
 
 deny "Missing shell installer is advertised" \
   'raw\.githubusercontent\.com/byronwade/dits/main/install\.sh'

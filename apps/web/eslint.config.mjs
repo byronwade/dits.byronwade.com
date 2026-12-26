@@ -18,6 +18,9 @@ const eslintConfig = [
     // Build output and generated code (wasm-pack emits src/wasm/dits/**).
     ignores: [
       ".next/**",
+      // The Cloudflare adapter rebundles .next and third-party dependencies.
+      ".open-next/**",
+      ".wrangler/**",
       "out/**",
       "build/**",
       "node_modules/**",

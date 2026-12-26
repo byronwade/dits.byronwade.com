@@ -1,6 +1,8 @@
 # Dits Product Direction
 
-**Maturity:** Strategic direction. Not a shipped-capability document.
+**Maturity:** Design
+
+This document sets strategic direction. See [status](docs/STATUS.md) for capabilities.
 
 ## Conclusion
 

@@ -8,6 +8,7 @@ from fractions import Fraction
 from itertools import combinations
 from pathlib import Path
 from statistics import mean
+from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -26,10 +27,35 @@ def run(*args, data=None):
     return subprocess.check_output(args, input=data, env=ENV, cwd=ROOT, timeout=180)
 
 
-def build():
+def recorded_sources():
+    # Never use filenames or executable instructions from an evidence envelope.
+    inputs = ("packages/dits-core/tests/golden.rs", "benchmarks/comparative/media/photo.png",
+              "research/protocol.json")
+    files = ("Cargo.toml", "Cargo.lock", "packages/dits-core/Cargo.toml",
+             "packages/dits-core/src/lib.rs", "packages/dits-core/src/chunk.rs",
+             "packages/dits-core/src/hash.rs", *inputs)
+    sources = {name: run("git", "--no-replace-objects", "show", f"{REVISION}:{name}")
+               for name in files}
+    for name in inputs:
+        data = (ROOT / name).read_bytes()
+        assert (data if name.endswith(".png") else data.replace(b"\r\n", b"\n")) == sources[name], name
+    return sources
+
+
+def build(sources):
+    # New product code can differ from the study. Compile the exact historical
+    # workspace offline, without checking it out over the operator's worktree.
     release = TARGET / "release"
-    run("cargo", "+1.97.1", "build", "--frozen", "--release", "--target-dir", TARGET,
-        "-p", "dits-core", "--features", "parallel")
+    TARGET.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=TARGET) as folder:
+        cli = "apps/cli/Cargo.toml"
+        workspace = {**sources, cli: run("git", "--no-replace-objects", "show", f"{REVISION}:{cli}")}
+        for name, data in workspace.items():
+            path = Path(folder) / name
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_bytes(data)
+        run("cargo", "+1.97.1", "build", "--frozen", "--release", "--target-dir", TARGET,
+            "--manifest-path", Path(folder) / "Cargo.toml", "-p", "dits-core", "--features", "parallel")
     run("rustc", "+1.97.1", "--edition", "2021", "-C", "opt-level=3", "--extern",
         f"dits_core={release / 'libdits_core.rlib'}", "-L", f"dependency={release / 'deps'}",
         HERE / "review-cuts.rs", "-o", PROGRAM)
@@ -87,13 +113,15 @@ def replicate():
     return cases
 
 
-def compare(path, location, cases, controls, protocol):
+def compare(path, location, cases, controls, protocol, sources):
     doc = json.loads((HERE / path).read_bytes())
     manifest = doc["manifest"]
     canonical = json.dumps(manifest, separators=(",", ":"), sort_keys=True).encode()
     assert digest(canonical) == doc["sha256"]
     plan = manifest["plan"]
     assert plan["environment"]["commit"] == REVISION
+    for name, data in sources.items():
+        assert plan["environment"]["sources_sha256"][name] == digest(data), name
     assert plan["location"] == location and plan["protocol"] == protocol
     assert plan["source"]["paper_sha256"] == (
         "2a90f53dd58ccb9f2a19073f1ff8b9e96cd60c74686e08d809f5fafd4d013239")
@@ -132,27 +160,19 @@ def compare(path, location, cases, controls, protocol):
 def main():
     if not __debug__:
         raise SystemExit("Run without optimization so verification assertions execute.")
-    if not __debug__:
-        raise SystemExit("Assertions must be enabled")
-    for filename in ("Cargo.lock", "packages/dits-core/Cargo.toml",
-                     "packages/dits-core/src/lib.rs", "packages/dits-core/src/chunk.rs",
-                     "packages/dits-core/src/hash.rs", "packages/dits-core/tests/golden.rs",
-                     "benchmarks/comparative/media/photo.png", "research/protocol.json"):
-        source = (ROOT / filename).read_bytes()
-        assert (source if filename.endswith(".png") else source.replace(b"\r\n", b"\n")) == run(
-            "git", "show", f"{REVISION}:{filename}"), filename
-    protocol = json.loads((ROOT / "research/protocol.json").read_bytes())
-    build()
+    sources = recorded_sources()
+    protocol = json.loads(sources["research/protocol.json"])
+    build(sources)
     controls = [dict.fromkeys(("memory", "stream"), cuts(bytes(n)))
                 for n in (0, 1, 16384, 16385, 262144)]
     results = replicate()
     triples = re.findall(r'(\d+),\s+(\d+),\s+"([0-9a-f]{64})"',
-                         (ROOT / "packages/dits-core/tests/golden.rs").read_text())
+                         sources["packages/dits-core/tests/golden.rs"].decode())
     assert len(triples) == 4
     assert results["prefix"][0][0] == [[int(o), int(n), h] for o, n, h in triples]
     for i, (name, cases) in enumerate(results.items(), 1):
-        compare(f"insertion-{i}.json", name, cases, controls, protocol)
-    compare("replay-1.json", "prefix", results["prefix"], controls, protocol)
+        compare(f"insertion-{i}.json", name, cases, controls, protocol, sources)
+    compare("replay-1.json", "prefix", results["prefix"], controls, protocol, sources)
 
 
 if __name__ == "__main__":

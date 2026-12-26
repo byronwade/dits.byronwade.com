@@ -2,8 +2,10 @@
 
 **Maturity:** Current
 
-The active test suite belongs to the root Rust workspace and the web workspace. Exact
-test counts are observations for a commit, not permanent product claims.
+Product tests belong to the Rust and web workspaces. The [offline research
+suite](../../research/README.md#verify-offline) checks the optional core probe,
+recovery, financial controls, mocked provider and saved traces separately.
+Report test counts with the revision and platform.
 
 ## Required checks
 

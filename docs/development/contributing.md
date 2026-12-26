@@ -11,25 +11,43 @@ All participation is governed by the repository
 
 ## Read first
 
-1. [`../STATUS.md`](../STATUS.md) — current, experimental, roadmap, and historical boundaries.
-2. [`../architecture/active-architecture.md`](../architecture/active-architecture.md) — live workspace and dependency direction.
-3. [`../../ROADMAP.md`](../../ROADMAP.md) — dependency-ordered gates.
-4. [`../adr/README.md`](../adr/README.md) — accepted decisions.
-5. [`../marketing/positioning.md`](../marketing/positioning.md) — public claim rules.
+Follow the [authority order](../../AGENTS.md#authority-order) and use the
+[repository map](../architecture/repository.md) to locate the owning code.
+Keep the product independent of the quarantined backend, research worker,
+API credentials and databases. The optional research probe depends on the core.
 
-## Workspace
+## Research to product
 
-| Path | Role |
-|---|---|
-| `apps/cli` | Canonical `dits` Rust binary and library modules |
-| `packages/dits-core` | Shared deterministic chunking and hashing engine |
-| `apps/web` | Website, documentation, and playground |
-| `packages/npm` | npm launcher and packaged binary layout |
-| `legacy/backend-crates` | Historical backend research; excluded from the root workspace |
+Use separate branches such as `feat/<topic>` or `fix/<topic>` for product work,
+`research/<engine-change>` for the engine, `experiment/<question>` for trials
+and `chore/<maintenance>` for repository work. Preserve historical tips.
+Keep `main` behind review and CI. Never force-push shared history, commit live
+state or merge speculative findings automatically.
 
-PostgreSQL, Redis, Docker, or a hosted server are not required for the current
-product. Do not reconnect the legacy backend to the root workspace without an
-accepted architectural decision.
+1. **Scientific question and hypothesis.** Link the [agenda](../../RESEARCH.md),
+   prior evidence and primary sources. Preregister competing hypotheses,
+   controls, acceptance bounds, failure handling, budget and stopping rules.
+2. **Experiment.** Pin code, dependencies, configuration, seeds and input
+   hashes. Record raw outputs, failures and negative results under a fresh ID.
+3. **Verification and finding.** Reproduce independently. Review uncertainty,
+   assumptions, contradictions and counterexamples. Publish the scope, verdict,
+   evidence digest and limitations. Revisit dependent claims if results conflict.
+4. **Engineering proposal.** In a separate review, link the finding to a concrete
+   product problem, alternatives, risks, acceptance tests and rollback plan.
+   No change is a valid decision. Require the [persistent-format gate](../../AGENTS.md#persistent-format-gate)
+   before changing identities, chunking profiles, manifests, storage or protocols.
+5. **Product implementation.** Use a separate product branch. Require an accepted
+   or updated ADR where applicable, compatibility and migration rules, canonical
+   encodings and limits, positive, malformed and cross-version vectors and
+   negotiation for interacting readers.
+6. **Benchmark and release decision.** Compare against the prior product on the
+   same workloads, including adverse cases. Retain raw evidence, hardware, inputs,
+   commands and commits. Reviewers record a release, deferral or rejection and
+   the reason. Only verified product behavior can change maturity or public copy.
+
+An example is the [suffix counterexample](../../research/evidence/independent-review.md).
+It constrains a byte-reuse claim. It gives no authority to change a chunking
+profile or promise a reduction in disk use.
 
 ## Setup
 
@@ -78,21 +96,17 @@ before implementation.
 
 ## Documentation rules
 
-Every product claim must be clearly current, experimental, roadmap, or
-historical. A placeholder command, demo, type definition, or design page does
+Every product claim must be clearly Current, Experimental, Design or
+Historical. A placeholder command, demo, type definition, or design page does
 not make a feature current.
 
 Measured claims require a committed artifact with the corpus, command, commit,
 hardware, environment, sample count, and raw output. Never invent test counts,
 customer results, capacity limits, storage savings, prices, or delivery dates.
 
-If a change alters product truth, update implementation and tests first, then:
-
-1. `docs/STATUS.md`;
-2. concepts and active architecture;
-3. the roadmap or ADR;
-4. CLI/user documentation;
-5. website and package copy.
+Follow the [change order](../../AGENTS.md#change-order) for product claims.
+For research or shared-core changes also run the [offline verification](../../research/README.md#verify-offline).
+Do not start a listener, approve a budget or contact a provider for CI.
 
 ## Before opening a pull request
 
@@ -110,6 +124,7 @@ npm --workspace apps/web run build
 
 bash scripts/check-cli-docs.sh
 bash scripts/check-product-truth.sh
+node scripts/check-markdown-links.mjs
 git diff --check
 ```
 
@@ -137,7 +152,7 @@ Conventional Commit prefixes are useful but not mandatory. Clear examples:
 ```text
 fix(store): publish objects atomically after verification
 test(mp4): add truncated co64 fixture
-docs(status): mark remote sync as roadmap
+docs(status): clarify experimental receiver limits
 perf(ingest): bound the read window for large assets
 ```
 

@@ -6,7 +6,7 @@ Recorded on Windows 11 AMD64, AuthenticAMD Family 25 Model 33 Stepping 0,
 32 logical processors. Code at 5c71f67fda951135580bacc6f6517547d6e43352.
 Each JSON envelope includes machine, build versions, inputs, hashes, controls,
 raw traces, per-case timing, metrics, decision and provenance. Review the
-[method](../../docs/RESEARCH_METHODOLOGY.md) before interpreting results.
+[method](../experiments/byte-insertion.md) before interpreting results.
 The exact quantity is the difference in reused bytes divided by edited length.
 The eight deterministic pairs and one separate photo fixture support no
 population estimate or general performance claim.
@@ -27,7 +27,7 @@ This is a reason to investigate file length and tail effects before generalizing
 Run node research/verify-evidence.mjs from the repository root to verify the
 envelopes, regenerate inputs, recalculate byte matches and check the observed
 suffix identity. The verifier uses the saved traces. Follow the
-[operator guide](../../docs/RESEARCH_OPERATIONS.md) to rerun the Rust probe.
+[operator guide](../../docs/operations/research-engine/README.md) to rerun the Rust probe.
 The PDF is pinned and retrieved separately. Do not commit downloaded papers,
 raw database files or confidential reviewer documents.
 

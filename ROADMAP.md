@@ -20,7 +20,7 @@ Dits accepts a feature into the Current product only when it has:
 
 ## Milestone 0 — credibility and data safety
 
-Track [experimental research verification](docs/V1_ACCEPTANCE_TESTS.md)
+Track [experimental research verification](docs/testing/research-engine-v1.md)
 separately from product milestones. A local simulation cannot promote a
 product capability or satisfy the repository-format gate.
 

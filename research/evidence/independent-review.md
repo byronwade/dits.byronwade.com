@@ -18,7 +18,7 @@ The archive at 477bf1217e802fec5a2dc526bc865a0924ad3d89 records experiments
 at 5c71f67fda951135580bacc6f6517547d6e43352. The original environment is in
 each manifest under plan.environment. The three studies share the same data,
 model, parameters and acceptance rule. Treat them as related conditions.
-The [protocol](../protocol.json), [method](../../docs/RESEARCH_METHODOLOGY.md)
+The [protocol](../protocol.json), [method](../experiments/byte-insertion.md)
 and [golden vector](../../packages/dits-core/tests/golden.rs) define the
 scientific comparison.
 
@@ -32,7 +32,8 @@ paper. The original literature retrieval is documented separately.
 ## Verification procedure
 
 Run from the repository root with Python 3.12.10, Rust 1.97.1 and the
-locked Cargo dependencies already cached.
+locked Cargo dependencies already cached. The integration checkout also
+needs the original commit in its local Git object database.
 
 ```powershell
 python -I research/evidence/independent-review.py
@@ -45,8 +46,12 @@ threads. The original probe used Rust 1.91.1 and its memory API. This review
 takes the following steps without the engine, its probe, research database,
 model fixtures or provider access.
 
-1. Compare the relevant source, lockfile, protocol, golden data and photo with
-   the recorded code revision. Reject differing files. Regenerate eight
+1. Use the core and lockfile from the recorded revision. The original review
+   compared the checkout directly. The integration verifier stages the pinned
+   files from local Git in a temporary workspace and checks their SHA-256
+   values against each manifest. It also checks the working protocol, golden
+   data and photo against that revision. Reject missing or different inputs.
+   Regenerate eight
    300000-byte LCG vectors and load the separate photo fixture.
 2. Reapply 0xff at the start, floor of half the original length and the end.
    Compute fresh cuts using chunk_data_parallel and independently stream each

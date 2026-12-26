@@ -53,6 +53,13 @@ done
 # Experimental, Design, or Research. STATUS.md is itself the maturity source.
 CANONICAL_DOCS=(
   "docs/concepts.md"
+  "docs/architecture/repository.md"
+  "docs/architecture/research-engine.md"
+  "docs/operations/research-engine/README.md"
+  "docs/testing/research-engine-v1.md"
+  "research/README.md"
+  "research/experiments/byte-insertion.md"
+  "research/evidence/README.md"
   "docs/data-structures/manifest-spec.md"
   "docs/architecture/active-architecture.md"
   "docs/performance/engineering-plan.md"

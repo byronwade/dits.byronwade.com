@@ -222,9 +222,13 @@ to follow its progress and help the right builders find it.
 | [Implementation status](docs/STATUS.md) | What is Current, Experimental, Design, or Historical |
 | [Getting started](docs/user-guide/getting-started.md) | Install, evaluate, restore, and verify safely |
 | [Core concepts](docs/concepts.md) | Objects, manifests, commits, refs, and repository vocabulary |
+| [Repository map](docs/architecture/repository.md) | Product, research and deployment boundaries |
+| [Documentation guide](docs/README.md) | Owners of each topic and archived material |
 | [Active architecture](docs/architecture/active-architecture.md) | Live workspace and dependency boundaries |
 | [Roadmap](ROADMAP.md) | Dependency-ordered delivery gates and linked issues |
 | [Product direction](REVIEW-AND-VISION.md) | Audience, positioning, competitive context, and decisions |
+| [Research engine](research/README.md) | Experimental, separately operated V1 tooling and offline checks |
+| [Study evidence](research/evidence/README.md) | Bounded insertion results, including the suffix counterexample |
 | [Research agenda](RESEARCH.md) | Open questions, evaluation rules, and affiliation limits |
 | [Contributing](CONTRIBUTING.md) | Newcomer paths, setup, checks, and pull-request expectations |
 | [Security](SECURITY.md) | Alpha limitations and private vulnerability reporting |
