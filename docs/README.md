@@ -35,11 +35,11 @@ moves, consolidations, verification results and remaining limitations.
 
 | Task | Location |
 | --- | --- |
-| Understand the questions and prior work | [Agenda](../RESEARCH.md), [foundations and historical baseline](research/README.md). |
+| Understand the questions and prior work | [Agenda](../RESEARCH.md), [ten ranked questions](research/investigation-roadmap.md), [foundations and historical baseline](research/README.md). |
 | Inspect the application and its interfaces | [Research home](../research/README.md), [architecture](architecture/research-engine.md) and [engine decisions](operations/research-engine/decisions.md). |
 | Check a claim | [Byte-insertion method](../research/experiments/byte-insertion.md), [saved evidence](../research/evidence/README.md) and [separate review](../research/evidence/independent-review.md). |
 | Verify or operate V1 | [Operations](operations/research-engine/README.md), [budget policy](operations/research-engine/budget-policy.md) and [limitations](operations/research-engine/known-limitations.md). |
-| Determine release readiness | [V1 acceptance criteria and results](testing/research-engine-v1.md) and [progress](operations/research-engine/implementation-progress.md). |
+| Determine release readiness | [Readiness report](operations/research-engine/readiness.md), [V1 acceptance criteria and results](testing/research-engine-v1.md) and [progress](operations/research-engine/implementation-progress.md). |
 | Propose a product improvement | [Scientific review and engineering handoff](development/contributing.md#research-to-product). |
 
 ## Evidence and claims

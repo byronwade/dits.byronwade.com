@@ -122,3 +122,19 @@ distinguishes the separate worker and workload-specific evidence from product
 capabilities. No site layout or application behavior changed. The initial
 documentation checks covered 110 default commands, maturity labels and local
 links. The final checks also compare the website command table to executable help.
+
+## Post-integration readiness on 2026-12-26
+
+At `171d759d` the seven reported release failures reproduced. The CLI-only
+fixes at `d6ecc80b` corrected FFmpeg checksum negotiation and Windows output
+synchronization, isolated the test fixtures and restored debug and symlink
+test support. The Windows workspace passed 729 tests. Release integrations
+passed 275 and all six ignored benchmark cases passed separately. See the
+[readiness report](readiness.md) for remaining all-feature lint limits.
+
+The unchanged V1 engine passed 12 tests and the isolated provider adapter
+passed 10 mocked tests. All 33 scientific checkpoints replayed at `5c71f67f`
+using the cached source in disposable databases. The verified operator
+sequence and budget are in [operations](README.md). The [ten ranked proposals](../../research/investigation-roadmap.md)
+remain unexecuted. V1 acceptance criteria and outcomes are unchanged.
+Operational approvals are absent and the provider slot remains halted.

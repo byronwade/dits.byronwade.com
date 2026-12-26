@@ -2,7 +2,10 @@
 
 **Maturity:** Design
 
-Use the [research agenda](../../RESEARCH.md) to choose an open question.
+The [research agenda](../../RESEARCH.md) sets the five permanent priorities.
+The [ranked investigation roadmap](investigation-roadmap.md) gives ten
+proposed questions and their falsification criteria. Check [operational
+readiness](../operations/research-engine/readiness.md) before planning a run.
 The [technical foundations](technical-foundations.md) preserve the original
 audit, literature, architecture options, risks and performance program.
 The [pre-engine baseline](baseline.md) records the state before V1. Read

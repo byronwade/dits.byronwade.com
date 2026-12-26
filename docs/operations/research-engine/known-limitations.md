@@ -45,19 +45,23 @@ The investigation worker depends on the core example and Python. It needs
 neither a CLI server, FUSE nor a web build. Keep these wider checks visible
 without treating them as additional engine release gates.
 
-The integrated source changes that picture. Nightly formatting passed.
-Lint of maintained web source passed with five warnings after excluding
-generated adapter output. Workspace tests still hit the Unix import on
-Windows. All-feature Clippy still requires FUSE. Scoped Clippy now flags
-the upstream parity expression in `strided.rs`. The debug CLI overflows
-the default Windows stack on help. The documentation check used a local
-larger stack. See the [migration report](../../development/repository-integration.md)
-for dependency, security and release-mode test results.
+The [integration checkpoint](../../development/repository-integration.md)
+recorded a Windows debug stack overflow, the Unix-only test import and seven
+release test failures. [Stabilization](readiness.md#seven-cli-failures)
+at `d6ecc80b` resolved those failures. Formatting and strict lint for the
+affected CLI targets passed. Maintained web source has five console warnings.
+The all-feature workspace lint still needs FUSE development metadata and
+reports the existing `manual_is_multiple_of` lint in `strided.rs`. Earlier
+offline dependency and advisory limitations remain documented in the
+integration report.
 
 ## Unexecuted DITS follow-up questions
 
 The [standing research priorities](../../../RESEARCH.md#standing-priorities)
-govern selection. These are candidate follow-ups to the existing study.
+govern selection. The [ranked questions](../../research/investigation-roadmap.md)
+carry the following open issues forward. All three V1 positions have already
+been studied. A new database can show them as untried. The worker cannot
+execute a different protocol without separately reviewed changes.
 
 1. The separate-build review is complete. Generalization beyond the chosen
    seeds and file lengths remains unresolved.

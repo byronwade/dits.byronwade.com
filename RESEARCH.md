@@ -50,6 +50,11 @@ Use eligible, explicitly approved research resources only for DITS under the
 high-value investigations. Neither document volume nor feature count measures
 scientific progress.
 
+The [ranked investigation roadmap](docs/research/investigation-roadmap.md)
+applies these priorities. The [readiness assessment](docs/operations/research-engine/readiness.md)
+identifies what the current protocol can actually run. All proposed questions
+remain unstarted.
+
 ## What Dits is
 
 Dits is an alpha, local-first version-control system for projects that mix
