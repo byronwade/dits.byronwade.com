@@ -122,7 +122,7 @@ def execute(db, args):
         require(job["revision"] == revision and job["target"] == "preview",
                 "bootstrap cannot dispatch another release")
         if args.stage_only:
-            with delivery.exclusive(delivery.Website.lock):
+            with delivery.register_lock(db), delivery.exclusive(delivery.Website.lock):
                 data = store.approved_catalog(db, revision)
                 delivery.materialize(delivery.CATALOG, data, None)
             return {"revision": revision, "state": "staged only, run drain for preview"}

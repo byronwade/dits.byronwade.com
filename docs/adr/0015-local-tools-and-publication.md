@@ -65,6 +65,12 @@ scientific promotion into the product is possible.
 
 ## Enforcement
 
+The website's npm deployment entry point goes through the signed publisher.
+There is no direct npm upload shortcut. A registry lock prevents two
+checkouts sharing a private queue from dispatching the same delivery.
+A second lock protects the local build output. Operator access to the
+hosting provider itself remains a separate administrative control.
+
 The Windows CI lane packages the desktop integration and drives it against
 a native binary. Research tests use pinned history, disposable signers and
 a simulated deployment transport. Browser checks exercise generated routes,

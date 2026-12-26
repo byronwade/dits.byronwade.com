@@ -236,6 +236,26 @@ class Publication(unittest.TestCase):
         self.assertEqual(row["version"], 2)
         self.assertFalse(authority.preview_only(row))
 
+    def test_two_checkouts_cannot_deliver_one_register_twice(self):
+        self.seed()
+        other = store.connect(self.root / "private")
+        self.addCleanup(other.close)
+        checkout = LocalFixture(self.root / "other-checkout")
+        build = self.site.build
+
+        def compete(target):
+            # A second checkout has a different site lock but the very same queue.
+            with self.assertRaisesRegex(Invalid, "publication is already running"):
+                delivery.drain(other, checkout, wait=self.wait)
+            return build(target)
+
+        with patch.object(self.site, "build", side_effect=compete):
+            self.assertEqual(self.drain(), "verified")
+        self.assertEqual(checkout.builds, 0)
+        self.assertFalse(checkout.path.exists())
+        self.assertEqual(delivery.drain(other, checkout, wait=self.wait), "idle")
+        self.assertEqual(len(store.dashboard(self.db)["receipts"]), 4)
+
     def test_recovery_failed_verification_and_duplicate_prevention(self):
         revision = self.seed()
         self.site.fault = "crash"
@@ -448,6 +468,32 @@ class Publication(unittest.TestCase):
         with self.assertRaises(Invalid):
             delivery.reconcile(self.db, "not-deployed", proof)
         self.assertEqual(self.site.deploys, 2)
+
+    @patch.object(delivery, "clean_head", return_value=REV)
+    def test_reconciliation_cannot_interrupt_an_active_dispatch(self, _):
+        self.promote()
+        dispatch = self.site.deploy
+
+        def in_progress():
+            job = store.pending(self.db)
+            msg = delivery.reconciliation(self.db, job, "not-deployed")
+            with self.assertRaisesRegex(Invalid, "publication is already running"):
+                delivery.reconcile(self.db, "not-deployed", self.sign("release", msg))
+            self.assertEqual(store.pending(self.db)["phase"], "dispatching")
+            return dispatch()
+
+        with patch.object(self.site, "deploy", side_effect=in_progress):
+            self.assertEqual(self.drain(), "verified")
+        self.assertEqual(self.site.deploys, 1)
+        self.assertEqual(self.drain(), "idle")
+
+    def test_website_release_entry_requires_the_signed_publisher(self):
+        scripts = parse((delivery.WEB / "package.json").read_bytes())["scripts"]
+        self.assertEqual(scripts["deploy"], "cd ../.. && python -B -E -m research.publication promote")
+        self.assertNotIn("upload", scripts)
+        for name, command in scripts.items():
+            if name != "deploy":
+                self.assertNotRegex(command, r"\b(?:deploy|upload)\b")
 
     def test_private_and_redirected_website_inputs_block_before_build(self):
         with self.assertRaises(Invalid):

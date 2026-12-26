@@ -233,12 +233,25 @@ Only the deployment child receives explicit `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`. The application verifies the exact approved catalog,
 report markers, old and current URLs and downloaded manifests on
 `https://dits.byronwade.com` before recording the production URL and Worker
-version ID. A manually run hosting command bypasses the journal. Do not
-use one for routine publication.
+version ID.
 
-A local OS lock permits one delivery at a time. Finish the outstanding
-release before approving another. Queue state is separate from immutable
-decisions. Three attempts use one- and two-second backoff. A blocked job
+For operators using the default private register, the website's
+`npm.cmd --workspace apps/web run deploy -- $releaseSignature` now enters
+the same signed queue. Use an absolute signature file path. The former
+direct `upload` shortcut was removed because it could send an unreviewed
+Worker to the provider. Use the local Worker test for preflight. Keep
+provider access limited to the release operator and turn off any external
+auto-deployment that would bypass this register. The CLI cannot police
+a separately invoked hosting tool or an external service.
+
+The operator uses one local register on a filesystem that supports SQLite
+and OS locks. A lock beside the private database serializes delivery across
+checkouts. A second lock guards the website while a build is in progress.
+A running dispatch also blocks reconciliation. After a process exits the OS
+releases both locks. Finish the outstanding release before approving another.
+
+Queue state is separate from immutable decisions. Three attempts use one-
+and two-second backoff. A blocked job
 exits nonzero and remains visible in `status` and `history`. A known
 deployment ID resumes verification without uploading again. If the process
 lost the receipt while dispatching, blind retry is blocked. Inspect the

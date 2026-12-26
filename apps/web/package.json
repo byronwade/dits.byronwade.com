@@ -7,8 +7,7 @@
     "build": "next build",
     "start": "next start",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "deploy": "cd ../.. && python -B -E -m research.publication promote",
     "lint": "eslint .",
     "test:ci": "tsc --noEmit",
     "build:wasm": "wasm-pack build ../../packages/dits-wasm --release --target web --out-dir ../../apps/web/src/wasm/dits"

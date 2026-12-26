@@ -28,18 +28,31 @@ VERSION = r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}"
 def exclusive(path):
     """An OS lock releases after a crash. No lease can expire mid-deploy."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    require(not path.is_symlink() and (not path.exists() or
+            (path.is_file() and path.stat().st_nlink == 1)), "unsafe delivery lock")
     with path.open("a+b") as handle:
         if not handle.tell():
             handle.write(b"0")
             handle.flush()
         handle.seek(0)
-        if os.name == "nt":
-            import msvcrt
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, PermissionError) as error:
+            raise Invalid("publication is already running") from error
         yield
+
+
+def register_lock(db):
+    """Serialize all consumers, even if two worktrees use the same --state."""
+    main = next(row for row in db.execute("PRAGMA database_list") if row["name"] == "main")
+    path = Path(main["file"])
+    require(path.is_absolute() and path.name == "publication.sqlite", "private register required")
+    return exclusive(path.with_suffix(".delivery.lock"))
 
 
 def materialize(path, catalog, prior):
@@ -228,8 +241,8 @@ class Website:
                 "explicit deployment credentials required")
 
     def deploy(self):
-        # The existing apps/web deploy script runs these same OpenNext build
-        # and deploy steps. Only this child receives Cloudflare credentials.
+        # The website's npm entry point goes through this signed queue. Only
+        # this OpenNext child receives deployment credentials.
         self.check_dispatch()
         result = subprocess.run([self.node, self.cloud, "deploy"], cwd=WEB, timeout=600,
                                 env=environment(True), capture_output=True)
@@ -272,6 +285,11 @@ def reconciliation(db, job, deployment):
 
 
 def reconcile(db, deployment, signature):
+    with register_lock(db):
+        _reconcile(db, deployment, signature)
+
+
+def _reconcile(db, deployment, signature):
     job = store.pending(db)
     msg = reconciliation(db, job, deployment)
     authority.verify(db, "reconcile", msg, signature)
@@ -321,7 +339,7 @@ def deliver_once(db, job, site):
 
 def drain(db, site, *, retry=False, wait=time.sleep):
     """Bounded attempts. Preserve ambiguous external dispatches for signed reconciliation."""
-    with exclusive(site.lock):
+    with register_lock(db), exclusive(site.lock):
         job = store.pending(db)
         if not job:
             return "idle"

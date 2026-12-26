@@ -233,3 +233,14 @@ This leaves scientific decisions, live deployment and the V1 gate separate.
   See the [verification record](../../testing/desktop-publication.md) for
   commands and remaining limitations. No deployment, provider spending,
   research activation, plugin publication or V1 release occurred.
+
+## 2026-12-26 — Delivery concurrency and release control
+
+A second checkout could finish another checkout's in-flight delivery when
+both used the same private register. A two-connection regression reproduced
+the failure. `research/publication` now locks both resources and refuses
+reconciliation while the dispatch is active. The website's npm deployment
+command enters the signed release path. The former direct upload shortcut
+bypassed this decision and was removed. All 19 offline publication tests
+passed. Calling the npm command without a signature failed at argument
+validation. No Worker upload or live provider call was attempted.
