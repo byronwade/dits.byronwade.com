@@ -302,6 +302,11 @@ A new writer must not silently emit a format older readers can misinterpret.
 
 ## 8. Documentation boundary
 
+The [experimental investigation worker](../RESEARCH_ENGINE_ARCHITECTURE.md)
+is developer tooling outside the product runtime. A Rust example depends on
+the public core library. Neither the core nor the CLI depends on the worker,
+its SQLite state or a model provider.
+
 Current user documentation may describe only:
 
 - commands present in `dits --help`;

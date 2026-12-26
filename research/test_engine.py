@@ -164,6 +164,23 @@ class Trial(unittest.TestCase):
         self.assertEqual(self.status(2)["state"], "suspended")
         self.assertEqual(self.db.execute("SELECT SUM(reserved) FROM charges").fetchone()[0], 2)
 
+    def test_utc_limits_and_unsettled_costs(self):
+        self.approve(month=4, day=2, planner=4)
+        rules = ledger.policy(self.db)
+        # 2026-01-01 UTC. An unknown outcome retains its full reservation.
+        first = 1767225600
+        with ledger.atomic(self.db):
+            self.assertEqual(ledger.reserve(self.db, 1, "planner", "a", first, rules), "mock-small")
+            self.assertIsNone(ledger.reserve(self.db, 2, "planner", "b", first+86399, rules))
+            self.assertEqual(ledger.reserve(self.db, 2, "planner", "c", first+86400, rules), "mock-small")
+            self.assertIsNone(ledger.reserve(self.db, 3, "planner", "d", first+172800, rules))
+            self.assertEqual(ledger.reserve(self.db, 3, "planner", "e", first+31*86400, rules), "mock-small")
+            with self.assertRaises(s.Invalid):
+                ledger.settle(self.db, "e", (201, 0))
+            ledger.settle(self.db, "e", (60, 30))
+            with self.assertRaises(s.Invalid):
+                ledger.settle(self.db, "e", (60, 30))
+
     def test_each_budget_ceiling(self):
         self.approve()
         worker.enqueue(self.db, "prefix")
