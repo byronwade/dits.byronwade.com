@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="640" viewBox="0 0 880 640" role="img" aria-labelledby="cdc-title cdc-desc">
+  <title id="cdc-title">How Dits chunks a large binary file and reuses unchanged chunks</title>
+  <desc id="cdc-desc">Streaming FastCDC splits a working file into variable-size chunks. Each chunk is named by BLAKE3 and stored once under .dits/objects/chunks. A later edit writes only the chunks whose bytes changed; unchanged regions resynchronize and reuse the same objects.</desc>
+  <defs>
+    <marker id="cdc-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1 L9 5 L1 9 Z" fill="#4c82fb"/>
+    </marker>
+    <filter id="cdc-soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="879" height="639" rx="24" fill="#0a0a0a" stroke="rgba(247,244,238,0.12)" stroke-width="1"/>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="40" y="42" fill="#4c82fb" font-size="11" font-weight="600" letter-spacing="1.8">HOW DITS WORKS</text>
+    <text x="40" y="70" fill="#f7f4ee" font-size="22" font-weight="600">Content-defined chunking and reuse</text>
+    <text x="40" y="94" fill="#b7b7b7" font-size="13">Streaming FastCDC splits a large binary at boundaries chosen from the bytes themselves.</text>
+    <text x="40" y="112" fill="#b7b7b7" font-size="13">BLAKE3 names each chunk. A later edit writes only the chunks whose bytes changed.</text>
+
+    <!-- Card 1 -->
+    <g filter="url(#cdc-soft)">
+      <rect x="28" y="132" width="824" height="188" rx="16" fill="#171717" stroke="rgba(247,244,238,0.12)"/>
+    </g>
+    <circle cx="52" cy="156" r="11" fill="#4c82fb"/>
+    <text x="52" y="160" text-anchor="middle" fill="#0a0a0a" font-size="12" font-weight="700">1</text>
+    <text x="72" y="160" fill="#f7f4ee" font-size="14" font-weight="600">First snapshot</text>
+    <rect x="548" y="142" width="140" height="28" rx="8" fill="#111111" stroke="rgba(247,244,238,0.12)"/>
+    <text x="618" y="160" text-anchor="middle" fill="#b7b7b7" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">dits add shot_010.mov</text>
+    <rect x="696" y="142" width="136" height="28" rx="8" fill="#111111" stroke="rgba(247,244,238,0.12)"/>
+    <text x="764" y="160" text-anchor="middle" fill="#b7b7b7" font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">dits commit</text>
+
+    <text x="52" y="190" fill="#8a8884" font-size="11" font-weight="600" letter-spacing="0.8">WORKING FILE</text>
+    <text x="158" y="190" fill="#f7f4ee" font-size="12" font-weight="500">shot_010.mov</text>
+    <rect x="258" y="176" width="232" height="20" rx="10" fill="rgba(76,130,251,0.12)" stroke="rgba(76,130,251,0.28)"/>
+    <text x="374" y="190" text-anchor="middle" fill="#4c82fb" font-size="11" font-weight="600">streaming ingest, not whole-file buffered</text>
+
+    <!-- V1 chunks -->
+    <rect x="103" y="206" width="148" height="40" rx="10" fill="rgba(76,130,251,0.16)" stroke="#4c82fb"/>
+    <text x="177" y="231" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">A</text>
+    <rect x="259" y="206" width="86" height="40" rx="10" fill="rgba(76,130,251,0.16)" stroke="#4c82fb"/>
+    <text x="302" y="231" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">B</text>
+    <rect x="353" y="206" width="188" height="40" rx="10" fill="rgba(76,130,251,0.16)" stroke="#4c82fb"/>
+    <text x="447" y="231" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">C</text>
+    <rect x="549" y="206" width="128" height="40" rx="10" fill="rgba(76,130,251,0.16)" stroke="#4c82fb"/>
+    <text x="613" y="231" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">D</text>
+    <rect x="685" y="206" width="92" height="40" rx="10" fill="rgba(76,130,251,0.16)" stroke="#4c82fb"/>
+    <text x="731" y="231" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">E</text>
+
+    <text x="177" y="266" text-anchor="middle" fill="#8a8884" font-size="11">BLAKE3 A</text>
+    <text x="302" y="266" text-anchor="middle" fill="#8a8884" font-size="11">BLAKE3 B</text>
+    <text x="447" y="266" text-anchor="middle" fill="#8a8884" font-size="11">BLAKE3 C</text>
+    <text x="613" y="266" text-anchor="middle" fill="#8a8884" font-size="11">BLAKE3 D</text>
+    <text x="731" y="266" text-anchor="middle" fill="#8a8884" font-size="11">BLAKE3 E</text>
+
+    <text x="440" y="298" text-anchor="middle" fill="#b7b7b7" font-size="12">Variable-size chunks. Boundaries come from the content, so later bytes do not all shift after a local edit.</text>
+
+    <!-- Card 2 -->
+    <g filter="url(#cdc-soft)">
+      <rect x="28" y="336" width="824" height="276" rx="16" fill="#171717" stroke="rgba(247,244,238,0.12)"/>
+    </g>
+    <circle cx="52" cy="360" r="11" fill="#4c82fb"/>
+    <text x="52" y="364" text-anchor="middle" fill="#0a0a0a" font-size="12" font-weight="700">2</text>
+    <text x="72" y="364" fill="#f7f4ee" font-size="14" font-weight="600">Later edit, second commit</text>
+    <rect x="612" y="346" width="220" height="28" rx="8" fill="rgba(201,162,39,0.12)" stroke="rgba(201,162,39,0.35)"/>
+    <text x="722" y="364" text-anchor="middle" fill="#c9a227" font-size="11" font-weight="600">bytes changed inside former chunk C</text>
+
+    <text x="52" y="396" fill="#8a8884" font-size="11" font-weight="600" letter-spacing="0.8">VERSION 2 FILE</text>
+    <text x="172" y="396" fill="#f7f4ee" font-size="12" font-weight="500">shot_010.mov</text>
+
+    <!-- V2 chunks: A B F G D E -->
+    <rect x="90" y="412" width="148" height="40" rx="10" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="164" y="437" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">A</text>
+    <rect x="246" y="412" width="86" height="40" rx="10" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="289" y="437" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">B</text>
+    <rect x="340" y="412" width="92" height="40" rx="10" fill="rgba(201,162,39,0.20)" stroke="#c9a227"/>
+    <text x="386" y="437" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">F</text>
+    <rect x="440" y="412" width="108" height="40" rx="10" fill="rgba(201,162,39,0.20)" stroke="#c9a227"/>
+    <text x="494" y="437" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">G</text>
+    <rect x="556" y="412" width="128" height="40" rx="10" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="620" y="437" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">D</text>
+    <rect x="692" y="412" width="92" height="40" rx="10" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="738" y="437" text-anchor="middle" fill="#f7f4ee" font-size="13" font-weight="600">E</text>
+
+    <text x="164" y="470" text-anchor="middle" fill="#3d9a78" font-size="11" font-weight="600">reused</text>
+    <text x="289" y="470" text-anchor="middle" fill="#3d9a78" font-size="11" font-weight="600">reused</text>
+    <text x="386" y="470" text-anchor="middle" fill="#c9a227" font-size="11" font-weight="600">new</text>
+    <text x="494" y="470" text-anchor="middle" fill="#c9a227" font-size="11" font-weight="600">new</text>
+    <text x="620" y="470" text-anchor="middle" fill="#3d9a78" font-size="11" font-weight="600">reused</text>
+    <text x="738" y="470" text-anchor="middle" fill="#3d9a78" font-size="11" font-weight="600">reused</text>
+
+    <path d="M440 478 L440 500" stroke="#4c82fb" stroke-width="1.5" marker-end="url(#cdc-arrow)"/>
+
+    <!-- Store well -->
+    <rect x="52" y="508" width="776" height="84" rx="12" fill="#111111" stroke="rgba(247,244,238,0.12)"/>
+    <text x="68" y="530" fill="#8a8884" font-size="11" font-weight="600" letter-spacing="0.8">CONTENT-ADDRESSED STORE</text>
+    <text x="268" y="530" fill="#f7f4ee" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">.dits/objects/chunks</text>
+    <text x="804" y="530" text-anchor="end" fill="#b7b7b7" font-size="11">identical bytes live once</text>
+
+    <rect x="68" y="544" width="40" height="32" rx="8" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="88" y="564" text-anchor="middle" fill="#f7f4ee" font-size="12" font-weight="600">A</text>
+    <rect x="116" y="544" width="40" height="32" rx="8" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="136" y="564" text-anchor="middle" fill="#f7f4ee" font-size="12" font-weight="600">B</text>
+    <rect x="164" y="544" width="40" height="32" rx="8" fill="rgba(76,130,251,0.16)" stroke="#4c82fb"/>
+    <text x="184" y="564" text-anchor="middle" fill="#f7f4ee" font-size="12" font-weight="600">C</text>
+    <rect x="212" y="544" width="40" height="32" rx="8" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="232" y="564" text-anchor="middle" fill="#f7f4ee" font-size="12" font-weight="600">D</text>
+    <rect x="260" y="544" width="40" height="32" rx="8" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="280" y="564" text-anchor="middle" fill="#f7f4ee" font-size="12" font-weight="600">E</text>
+    <rect x="308" y="544" width="40" height="32" rx="8" fill="rgba(201,162,39,0.20)" stroke="#c9a227"/>
+    <text x="328" y="564" text-anchor="middle" fill="#f7f4ee" font-size="12" font-weight="600">F</text>
+    <rect x="356" y="544" width="40" height="32" rx="8" fill="rgba(201,162,39,0.20)" stroke="#c9a227"/>
+    <text x="376" y="564" text-anchor="middle" fill="#f7f4ee" font-size="12" font-weight="600">G</text>
+
+    <rect x="430" y="548" width="14" height="14" rx="3" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="450" y="560" fill="#b7b7b7" font-size="11">reused by both commits</text>
+    <rect x="592" y="548" width="14" height="14" rx="3" fill="rgba(76,130,251,0.16)" stroke="#4c82fb"/>
+    <text x="612" y="560" fill="#b7b7b7" font-size="11">kept for version 1</text>
+    <rect x="722" y="548" width="14" height="14" rx="3" fill="rgba(201,162,39,0.20)" stroke="#c9a227"/>
+    <text x="742" y="560" fill="#b7b7b7" font-size="11">new in version 2</text>
+  </g>
+</svg>
