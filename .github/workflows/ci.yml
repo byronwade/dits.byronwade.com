@@ -379,6 +379,10 @@ jobs:
       - name: Scan Node.js dependencies
         run: npm audit --audit-level high
 
+      # MCP is intentionally outside the product workspaces and has its own lock.
+      - name: Scan the isolated desktop MCP dependencies
+        run: npm --prefix integrations/dits-mcp audit --audit-level high
+
   # CodeQL security analysis
   codeql:
     name: CodeQL Analysis

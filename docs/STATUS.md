@@ -124,7 +124,10 @@ invocation and preserves the user's saved preference. Confirm the flag in
   native CLI over stdio. Explicit grants limit inspection to named repositories.
   A host with interactive elicitation can request creation of one branch or tag
   after operator opt-in and confirmation. The [desktop plugin](../chatgpt-plugin/VALIDATION.md)
-  is a tested local package candidate. Submission and public availability remain open.
+  is a tested local package candidate. Distribution is
+  [on hold](testing/desktop-publication.md#security-and-compatibility).
+  The unchanged Rust audit denies a timestamp dependency maintenance warning.
+  No plugin submission or public availability is claimed.
 - The [research publisher](operations/research-engine/publication.md) projects
   approved DITS records into the Next.js research section. The initial catalog
   covers three computational investigations, including a rejected hypothesis,

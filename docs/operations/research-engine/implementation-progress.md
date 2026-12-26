@@ -263,3 +263,16 @@ library. There were no remaining vulnerability matches. The hold and
 required identity compatibility work are recorded in the
 [security report](../../testing/desktop-publication.md#security-and-compatibility).
 No timestamp migration, new audit exception or release was performed.
+
+## 2026-12-26 — Public build dependency and verification
+
+`package.json` and the root lock now resolve the existing OpenNext adapter
+to Terser 5.51.4. An isolated resolution that dropped dependencies and a
+workspace-only override with an invalid tree were discarded. The accepted
+install keeps all lockfile keys. Both npm audits reported zero findings.
+`.github/workflows/ci.yml` now checks the separate MCP lock as well.
+The full Next build generated 132 pages. TypeScript, OpenNext, local
+Worker and standalone Edge checks passed. ESLint reported five existing
+warnings. No website was uploaded. Read-only checks again matched the
+47 Git and ten private references and all 134 checkpoints. All 31 engine
+and publication tests and ten provider-mock tests passed.

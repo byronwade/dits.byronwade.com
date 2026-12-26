@@ -77,6 +77,20 @@ and cross-version samples. Review any format or migration decision through an
 ADR, then rerun the unchanged audit and compatibility tests. No existing
 commit, timestamp or archived dependency tree was migrated.
 
+**Website supply chain.** Four moderate npm findings shared the same
+[Terser advisory](https://github.com/advisories/GHSA-6jpm-p5cq-9q44).
+The OpenNext adapter depended on an exact older version. The root now
+declares the same `@node-minify/terser` 10.5.0 already used by OpenNext
+and overrides its minifier to 5.51.4. Without the root declaration a
+workspace-only install reported the patched package as invalid. A separate
+resolution trial omitted the minifier altogether and was discarded.
+The accepted lock retains all 917 entries. A fresh install, `npm ls terser`,
+runtime resolution through the adapter, TypeScript, the Next and Worker
+builds and both browser runs passed. The npm audits for the root and the
+separate MCP lock each reported zero findings. Both checks now run in CI.
+Revisit the explicit root entry when the adapter itself requires a patched
+version.
+
 **Two-way upgrade check.** The [interoperability script](../../scripts/test_cli_interop.py)
 uses two independently built native executables with the telemetry opt-out.
 The previous integration binary and security candidate each created a local
@@ -131,6 +145,7 @@ owner keys, provider credentials or operational ledgers are needed.
 
 ```powershell
 npm.cmd ci --ignore-scripts --no-fund --no-audit
+npm.cmd ls terser
 npm.cmd audit --audit-level high
 npm.cmd --prefix integrations/dits-mcp audit --audit-level high
 npm.cmd --workspace apps/web run lint
@@ -143,6 +158,11 @@ node ../../node_modules/@opennextjs/cloudflare/dist/cli/index.js build
 Pop-Location
 node scripts/test_research_worker.mjs msedge
 ```
+
+Run the commands independently to collect all results. The current Rust
+maintenance warning stops a fail-fast audit job. The two `npm audit`
+commands and `cargo audit` use public advisory services. The research
+and plugin tests require no model requests.
 
 The Worker script always uses Wrangler's dry-run output and a temporary
 loopback instance. The browser argument is optional. CI uses Chrome on
