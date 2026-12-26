@@ -276,3 +276,14 @@ Worker and standalone Edge checks passed. ESLint reported five existing
 warnings. No website was uploaded. Read-only checks again matched the
 47 Git and ten private references and all 134 checkpoints. All 31 engine
 and publication tests and ten provider-mock tests passed.
+
+## 2026-12-26 — Clean installation confirmation
+
+A clean clone of `33165706` built byte-identical desktop and MCP archives.
+One local publication attempt generated the exact approved catalog and four
+preview receipts. Repeating the request created no extra delivery. The
+browser checks passed and the checkout stayed clean. All 19 publication
+tests also passed on Linux with networking disabled and the required
+tracked golden vectors. The [verification report](../../testing/desktop-publication.md)
+records coverage and unresolved gates. The branch remains on release hold.
+There was no push, production deployment, submission or scientific work.

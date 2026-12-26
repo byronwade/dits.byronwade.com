@@ -31,6 +31,44 @@ index](../../research/index.jsonl), [protocol](../../research/protocol.json),
 [scientific evidence](../../research/evidence/README.md), the saved replay,
 negative and failed results, and the proposal. No new investigation ran.
 
+## Verified source and scope
+
+- `738d7ef8` integrated the desktop package, research publisher and portal.
+  `0c21015b` normalized the tracked launcher's line endings on Windows.
+- `f68056bd` serialized publication across worktrees and routed the npm
+  deployment command through the signed queue. There is no direct npm
+  upload shortcut. Invoking deployment without a signature failed before
+  a build. The website still uses OpenNext and the original Cloudflare Worker.
+- `089ddf4f` contains the native security update and compatibility test.
+  The complete tested implementation is
+  `33165706205582cde3cf678ab8ef3a4db1540a27`. The following verification
+  record adds no executable changes. Both main references were checked
+  again. Neither main branch changed.
+
+A fresh Windows clone of that implementation had no protected archive,
+publication register or model key. An offline npm install resolved the
+patched dependency tree. Owner-authorized bootstrap produced one verified
+preview on the first attempt with four local receipts and zero production
+URLs. A second bootstrap reused it. Every manifest, the public index,
+browser navigation, responsive layout and download restrictions matched.
+A clean rebuild produced the exact two [package hashes](../../chatgpt-plugin/VALIDATION.md)
+and passed the seven SDK cases. Git remained clean.
+
+All 19 publication tests also passed with Python 3.12.10 and OpenSSH in a
+Linux container with networking disabled. The first reduced test checkout
+lacked the core's golden vector. Supplying the tracked source and vectors
+fixed the harness without changing the tests. The Linux run exercised
+the POSIX lock, shared-queue conflict, active-dispatch exclusion, role
+signatures, crash recovery, publication permissions and withdrawals.
+
+A local pattern scan at `33165706` covered 1,251 source files, 118 recent
+commits, 1,243 historical blobs, archive members, generated HTML, Worker
+scripts, public assets and downloadable data. Matches reviewed were
+templates, documentation, npm setting names and test markers. No
+credential or SQLite payload was identified in the publication surface or
+delivery ZIPs. Pattern matching cannot certify arbitrary content safe for
+disclosure. Keep human review and the strict schema.
+
 ## Verification matrix
 
 | Area | Observed result |
