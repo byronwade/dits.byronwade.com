@@ -27,7 +27,7 @@ export default function DockerBoundaryPage() {
       current={[
         "Build the repository Dockerfile locally if a source-built CLI container suits a disposable evaluation.",
         "Mount only backed-up test data and verify host-file ownership after container use.",
-        "Use the npm binaries on their two packaged targets or build the CLI directly from source.",
+        "Use the npm package when it contains a matching binary, or build the CLI directly from source.",
       ]}
       related={[
         { href: "/docs/installation", label: "Current installation status" },

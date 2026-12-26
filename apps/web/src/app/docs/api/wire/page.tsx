@@ -13,7 +13,7 @@ export default function WireProtocolDesignPage() {
     <DesignBoundaryPage
       title="Wire Protocol Design Boundary"
       summary="A future repository protocol must preserve object integrity and atomic ref semantics before transport optimization matters."
-      status="Compatible source builds can receive a branch from a trusted source and push to a local path. Network push, standalone fetch and network clone remain disabled. There is no stable public wire format or authenticated repository service. The in-process QUIC demo is separate."
+      status="Compatible source builds can fast-forward one branch with sync or pull from a trusted local or HTTP(S) source. Push accepts local paths only. Network push, standalone fetch and network clone are disabled. There is no stable public wire format or authenticated repository service. The QUIC demo runs in process."
       targets={[
         "Versioned capability negotiation and explicit repository-format compatibility.",
         "Verified object transfer followed by authenticated, atomic, compare-and-swap ref updates.",

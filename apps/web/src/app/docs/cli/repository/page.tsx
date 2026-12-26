@@ -50,11 +50,12 @@ export default function RepositoryCommandsPage() {
         title="Repository Commands"
         description="Create and inspect local repositories. Clone accepts a local filesystem path only."
       />
-
       <Callout type="warning" title="Back up before receiving changes" className="not-prose my-6">
-        Saving a remote only records a location. Source builds offer
-        experimental fast-forward receive and local-path push. Either
-        operation can update working files. See the{" "}
+        Saving a remote records a location. In compatible source builds,
+        experimental <code>sync</code> and <code>pull</code> can fast-forward
+        one branch from a trusted local or HTTP(S) source. Push accepts local
+        paths only. These operations can change working files. Network push,
+        standalone fetch and network clone are disabled. See the{" "}
         <Link href="/docs/cli/remotes">remote command guide</Link>.
       </Callout>
 
@@ -117,7 +118,7 @@ dits clone /srv/repos/project ./review-copy --branch review`}
         If source and destination share a disk, account, or failure domain, they
         can be lost together. Use a separately managed backup process for
         important data and verify restored files independently. Clone copies
-        committed objects, refs, and local configuration—not working-tree
+        committed objects, refs, and local configuration, not working-tree
         changes, the index, locks, audit records, generated proxy/metadata
         caches, lifecycle records, or experimental project side stores.
       </Callout>

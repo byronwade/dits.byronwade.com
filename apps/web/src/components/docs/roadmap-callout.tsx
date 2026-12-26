@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 /**
  * Honesty banner for docs that describe roadmap features.
  *
- * Distinguish proposals such as P2P from the experimental trusted receiver.
+ * Distinguish proposed transports from experimental one-way receive.
+ * Network push, standalone fetch, network clone and P2P do not transfer repository data.
  */
 export function RoadmapCallout({
   children,

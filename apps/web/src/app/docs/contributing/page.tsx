@@ -55,7 +55,7 @@ git diff --check`}</code></pre>
 
       <p>
         The complete guide is maintained in
-        <Link href="https://github.com/byronwade/dits/blob/main/docs/development/contributing.md"> docs/development/contributing.md</Link>.
+        <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/development/contributing.md"> docs/development/contributing.md</Link>.
       </p>
     </div>
   );

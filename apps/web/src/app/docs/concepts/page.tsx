@@ -22,8 +22,9 @@ export default function ConceptsPage() {
       />
 
       <Callout type="warning" title="Current scope" className="not-prose my-6">
-        The local alpha has experimental media paths and one-way receive
-        from trusted peers. Persistent formats can change across builds.
+        The local alpha supports exact local history. Structure-aware media
+        versions and trusted one-way receive are experimental. Persistent
+        formats can change across builds.
       </Callout>
 
       <h2>Repository</h2>
@@ -40,7 +41,7 @@ export default function ConceptsPage() {
       <p>
         Large binary content is divided with FastCDC. Stored chunks are named by
         BLAKE3 content identifiers, so byte-identical chunks can share one local
-        object. A digest identifies exact bytes—it does not mean two visually
+        object. A digest identifies exact bytes. It does not mean two visually
         similar frames or numerically close tensors are the same object.
       </p>
 

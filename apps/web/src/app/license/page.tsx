@@ -9,13 +9,13 @@ import { GithubIcon } from "@/components/icons/github-icon";
 import { generateMetadata as genMeta } from "@/lib/seo";
 
 export const metadata: Metadata = genMeta({
-  title: "License — Apache-2.0 OR MIT",
+  title: "License - Apache-2.0 OR MIT",
   description:
     "Dits is free and open source, dual-licensed under the Apache License 2.0 or the MIT License. Use it under whichever license suits your project.",
   canonical: "https://dits.byronwade.com/license",
 });
 
-const REPO = "https://github.com/byronwade/dits/blob/main";
+const REPO = "https://github.com/byronwade/dits.byronwade.com/blob/main";
 
 const licenses = [
   {
@@ -125,7 +125,7 @@ export default function LicensePage() {
               </p>
             </div>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Button render={<Link href="https://github.com/byronwade/dits" target="_blank" rel="noopener noreferrer" aria-label="View the repository"  prefetch={false} />}>
+              <Button render={<Link href="https://github.com/byronwade/dits.byronwade.com" target="_blank" rel="noopener noreferrer" aria-label="View the repository"  prefetch={false} />}>
                 <GithubIcon data-icon="inline-start" />
                 View the repository
               </Button>

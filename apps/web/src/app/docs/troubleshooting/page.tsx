@@ -61,11 +61,11 @@ dits --version`}
       />
 
       <p>
-        The published v0.1.5 package contains only Apple-silicon macOS and
-        Windows x64 binaries. Linux, Intel macOS, and Windows ARM64 require a
-        source build. On an unsupported target, the package launcher reports that
-        no matching binary is present; reinstalling the same artifact does not
-        add one. See <Link href="/docs/installation">installation status</Link>.
+        The launcher needs a matching platform binary. The v0.1.5 npm package
+        includes only Apple silicon macOS and Windows x64. Reinstalling an
+        artifact that lacks your target cannot add the missing binary. Check
+        the version and build from source if necessary. See{" "}
+        <Link href="/docs/installation">installation status</Link>.
       </p>
 
       <h3>A source build fails</h3>
@@ -136,9 +136,9 @@ dits commit --message "Add file"`}
       <Callout type="note" title="Check the destination and branch" className="not-prose my-6">
         Network push, standalone fetch and network clone are disabled.
         For <Link href="/docs/cli/remotes">experimental receive</Link>,
-        check the source version, trust boundary and whether the branch can
-        fast-forward. Use a fresh destination branch to inspect changes.
-        Push requires a local path.
+        verify that both builds support the command, you trust the source
+        and the branch can fast-forward. Use a fresh destination branch to
+        inspect changes. Push requires a local path.
       </Callout>
 
       <p>
@@ -254,8 +254,8 @@ dits unlock path/to/file --force`}
       <h2>Report a reproducible problem</h2>
 
       <p>
-        Search <Link href="https://github.com/byronwade/dits/issues">GitHub issues</Link>
-        and <Link href="https://github.com/byronwade/dits/issues/new/choose">structured issue forms</Link>.
+        Search <Link href="https://github.com/byronwade/dits.byronwade.com/issues">GitHub issues</Link>
+        and <Link href="https://github.com/byronwade/dits.byronwade.com/issues/new/choose">structured issue forms</Link>.
         A new report should include the exact command and error, Dits version,
         platform details, expected behavior, and a minimal fixture you have
         permission to share. Remove secrets, personal data, proprietary media,

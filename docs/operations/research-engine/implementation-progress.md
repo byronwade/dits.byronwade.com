@@ -164,3 +164,23 @@ rejections. The initial index verified 18 ordered events and 50 distinct
 artifact references. All four original ledger plans, checkpoint sequences
 and job histories matched their Git envelopes. No scientific check was
 rerun as part of protocol preparation.
+
+## Unified main integration on 2026-12-26
+
+Registration `ce944297653a04d0357438d8707895e05bb59061` pins the six review
+files at `9eef2d70628dfb9e20697a27f6422641ff2ac70a`. All 19 index events
+and 57 distinct references verified, including the original private
+ledger histories. Protocol review is still pending. Research execution
+remains disabled. No proposed finding or production algorithm was promoted.
+
+Integrated website commit `6f395401c6ffe613644d4bd22256eaed18acc6a7`.
+Resolved 26 conflicting sections in 21 files. The site now distinguishes
+the eight targets of the tagged v0.1.7 release workflow from the verified
+contents of the v0.1.5 npm artifact. No registry was queried. The experimental
+media sections link the original evidence. They report 2,503 bytes of new
+objects in the cited brightness case. The combined website passed TypeScript,
+lint with five existing warnings and an offline Webpack production build
+with 114 generated pages. Next.js used the locally cached Geist fonts via
+its test response setting and warned about partial prefetch configuration.
+The build inspection covered all 30 changed pages and 11 repository links.
+No deployment or V1 release was performed.

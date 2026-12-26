@@ -24,8 +24,9 @@ export default function ArchitecturePage() {
       <Callout type="warning" title="One live system boundary" className="not-prose my-6">
         The former Axum/PostgreSQL/Redis/QUIC backend workspace is quarantined
         under <code>legacy/backend-crates</code>. The experimental{" "}
-        <Link href="/docs/cli/remotes">trusted receiver</Link> works without
-        that backend. Hosted services remain design work.
+        <Link href="/docs/cli/remotes">one-way receiver</Link> can fast-forward
+        a branch from a trusted local or HTTP(S) source without that backend.
+        Hosted services remain design work.
       </Callout>
 
       <h2>Workspace</h2>
@@ -57,14 +58,14 @@ export default function ArchitecturePage() {
       <h2>Current modules</h2>
 
       <ul>
-        <li><code>core</code> — repository model, index, refs, and commits.</li>
-        <li><code>store</code> — local objects and chunks.</li>
-        <li><code>commands</code> — CLI handlers and presentation.</li>
-        <li><code>mp4</code> — selected ISOBMFF/MP4 parsing and round-trip paths.</li>
-        <li><code>facr</code>, <code>proxy</code>, <code>segment</code>, <code>vfs</code> — experimental media and access paths.</li>
-        <li><code>security</code> — local advisory locks and audit inspection, plus a disabled legacy encryption experiment.</li>
-        <li><code>metadata</code>, <code>dependency</code>, <code>lifecycle</code> — local asset metadata and lifecycle experiments.</li>
-        <li><code>p2p</code> — scaffolding only; no peer repository transfer.</li>
+        <li><code>core</code>: repository model, index, refs, and commits.</li>
+        <li><code>store</code>: local objects and chunks.</li>
+        <li><code>commands</code>: CLI handlers and presentation.</li>
+        <li><code>mp4</code>: selected ISOBMFF/MP4 parsing and round-trip paths.</li>
+        <li><code>facr</code>, <code>proxy</code>, <code>segment</code>, <code>vfs</code>: experimental media and access paths.</li>
+        <li><code>security</code>: local advisory locks and audit inspection, plus a disabled legacy encryption experiment.</li>
+        <li><code>metadata</code>, <code>dependency</code>, <code>lifecycle</code>: local asset metadata and lifecycle experiments.</li>
+        <li><code>p2p</code>: scaffolding only; no peer repository transfer.</li>
       </ul>
 
       <h2>Dependency direction</h2>
@@ -89,8 +90,8 @@ export default function ArchitecturePage() {
 
       <p>
         The detailed authority lives in the repository’s
-        <Link href="https://github.com/byronwade/dits/blob/main/docs/architecture/active-architecture.md"> active architecture</Link>,
-        <Link href="https://github.com/byronwade/dits/blob/main/docs/research/technical-foundations.md"> technical foundations</Link>,
+        <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/architecture/active-architecture.md"> active architecture</Link>,
+        <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/technical-foundations.md"> technical foundations</Link>,
         and <Link href="/docs/roadmap">status and roadmap</Link>.
       </p>
     </div>

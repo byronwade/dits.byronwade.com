@@ -52,7 +52,7 @@ const sections = [
   {
     icon: Waypoints,
     title: "Status and roadmap",
-    description: "What is current, experimental, design, or historical—and the gates between them.",
+    description: "Current, experimental, design and historical capabilities and the gates between them.",
     href: "/docs/roadmap",
     label: "Read before adopting",
   },
@@ -69,9 +69,10 @@ export default function DocsPage() {
 
       <Callout type="warning" title="Alpha safety" className="not-prose my-6">
         Use Dits only on disposable or independently backed-up projects. Verify
-        restored files. Source builds offer experimental{" "}
-        <Link href="/docs/cli/remotes">one-way receive</Link> from a trusted
-        source. A transfer can change working files.
+        restored files. In matching source builds, experimental{" "}
+        <Link href="/docs/cli/remotes">one-way receive</Link> can fast-forward
+        one branch from a trusted source and change working files. Network
+        push, standalone fetch and network clone are disabled.
       </Callout>
 
       <div className="not-prose my-10 grid gap-4 md:grid-cols-2">
@@ -113,6 +114,13 @@ export default function DocsPage() {
         <li>The separate experimental research worker has no role in product operation.</li>
         <li>The former backend under <code>legacy/backend-crates</code> is historical.</li>
         <li>API, SDK, P2P, cloud, and deployment pages describe design unless explicitly promoted.</li>
+        <li>
+          The research agenda is{" "}
+          <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md">
+            RESEARCH.md
+          </Link>
+          . Structure-aware media measurements are experimental source-build evidence.
+        </li>
       </ul>
 
       <Callout type="note" title="Evidence standard" className="not-prose my-8">

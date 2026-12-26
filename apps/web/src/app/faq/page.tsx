@@ -46,7 +46,7 @@ const additionalFaqs = [
   {
     question: "What can I transfer today?",
     answer:
-      "Matching source builds can receive one branch by fast-forward from a trusted local or HTTP(S) source. Push is local only. The experimental server has no authentication. Keep it on loopback or an isolated, trusted network. General collaboration needs authorization, recovery and compatibility tests.",
+      "In compatible source builds, experimental sync and pull can fast-forward one branch from a trusted local or HTTP(S) source. Push accepts local paths only. Network push, standalone fetch and network clone are disabled. The server has no authentication. Keep it on loopback or an isolated, trusted network.",
   },
   {
     question: "How can I help?",

@@ -37,8 +37,9 @@ export default function DownloadPage() {
                 Install the local Dits alpha
               </h1>
               <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">
-                The v0.1.5 npm package contains binaries for Apple Silicon macOS
-                and Windows x64. Other targets currently require a source build.
+                Install the local CLI with{" "}
+                <code>npm install -g @byronwade/dits</code> if the package
+                includes your platform, or build from source.
                 No account or remote service is required.
               </p>
             </div>
@@ -59,19 +60,22 @@ export default function DownloadPage() {
                   <Package className="mb-2 size-6 text-brand" aria-hidden="true" />
                   <div className="flex flex-wrap items-center gap-2">
                     <CardTitle>Install from npm</CardTitle>
-                    <Badge variant="secondary">Two packaged targets</Badge>
+                    <Badge variant="secondary">Local alpha</Badge>
                   </div>
                   <CardDescription>
-                    Requires Node.js 16 or later. Confirmed package targets:
-                    macOS arm64 and Windows x64.
+                    Requires Node.js 16 or later. Check the package version and
+                    the CLI version separately.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-4 text-sm"><code>{`npm install -g @byronwade/dits
 dits --version`}</code></pre>
                   <p className="mt-4 text-sm text-muted-foreground">
-                    Linux, Intel macOS, and Windows arm64 binaries are not present
-                    in the published v0.1.5 npm artifact.
+                    The v0.1.5 npm package contains Apple silicon macOS and
+                    Windows x64 binaries. For other targets, check the{" "}
+                    <Link href="/docs/installation" className="underline">
+                      release matrix and source instructions
+                    </Link>.
                   </p>
                 </CardContent>
               </Card>
@@ -81,13 +85,13 @@ dits --version`}</code></pre>
                   <Terminal className="mb-2 size-6 text-brand" aria-hidden="true" />
                   <CardTitle>Build the source</CardTitle>
                   <CardDescription>
-                    Use the Rust workspace on targets not packaged by npm, or
-                    when reviewing the implementation directly.
+                    Use the Rust workspace when you need a matching source build
+                    for experimental commands, or when reviewing the implementation.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-4 text-sm"><code>{`git clone https://github.com/byronwade/dits.git
-cd dits
+                  <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-4 text-sm"><code>{`git clone https://github.com/byronwade/dits.byronwade.com.git
+cd dits.byronwade.com
 cargo build --locked --release -p dits
 ./target/release/dits --version`}</code></pre>
                 </CardContent>

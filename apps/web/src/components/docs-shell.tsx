@@ -101,9 +101,11 @@ export function DocsShell({
             >
               {isDesignArchive && (
                 <Callout type="warning" title="Design archive">
-                  This page covers proposed or historical functionality. The local
-                  alpha supports experimental one-way receive in source builds.
-                  Hosted services, public APIs and P2P transfer remain unavailable.
+                  This page describes proposed or historical functionality.
+                  The local alpha supports experimental one-way receive in
+                  source builds. Network push, standalone fetch, network
+                  clone, hosted services, public APIs and P2P transfer
+                  remain unavailable.
                 </Callout>
               )}
               {children}

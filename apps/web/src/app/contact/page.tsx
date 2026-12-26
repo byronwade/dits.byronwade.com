@@ -27,7 +27,7 @@ const options = [
     description:
       "Open an issue with the Dits version, platform, filesystem, exact commands, expected result, and a disposable fixture when possible.",
     label: "Open an issue",
-    href: "https://github.com/byronwade/dits/issues/new?template=bug-report.yml",
+    href: "https://github.com/byronwade/dits.byronwade.com/issues/new?template=bug-report.yml",
   },
   {
     icon: MessagesSquare,
@@ -35,7 +35,7 @@ const options = [
     description:
       "Use the structured GitHub forms for evaluation questions, workflow evidence, and bounded design proposals.",
     label: "Choose an issue form",
-    href: "https://github.com/byronwade/dits/issues/new/choose",
+    href: "https://github.com/byronwade/dits.byronwade.com/issues/new/choose",
   },
   {
     icon: ShieldAlert,
@@ -43,7 +43,7 @@ const options = [
     description:
       "Open a details-free public contact request so a maintainer can arrange a private follow-up channel.",
     label: "Request private follow-up",
-    href: "https://github.com/byronwade/dits/issues/new?template=security-contact.yml",
+    href: "https://github.com/byronwade/dits.byronwade.com/issues/new?template=security-contact.yml",
   },
 ] as const;
 

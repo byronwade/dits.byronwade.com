@@ -76,7 +76,7 @@ export default function HomePage() {
                   variant="outline"
                   render={
                     <Link
-                      href="https://github.com/byronwade/dits"
+                      href="https://github.com/byronwade/dits.byronwade.com"
                       target="_blank"
                       rel="noopener noreferrer" aria-label="Star Dits on GitHub"  prefetch={false} />
                   }
@@ -90,7 +90,7 @@ export default function HomePage() {
                   <span className="size-2 rounded-full bg-destructive" />
                   <span className="size-2 rounded-full bg-warning" />
                   <span className="size-2 rounded-full bg-success" />
-                  <span className="ml-2">packaged: macOS arm64 · Windows x64</span>
+                  <span className="ml-2">Local alpha · npm or source</span>
                 </div>
                 <pre className="overflow-x-auto text-sm leading-7 text-foreground"><code>{`npm install -g @byronwade/dits
 mkdir dits-evaluation && cd dits-evaluation
@@ -100,9 +100,9 @@ dits commit -m "First exact snapshot"
 dits log`}</code></pre>
               </div>
               <p className="mt-4 text-sm text-muted-foreground">
-                Alpha software. The v0.1.5 npm artifact packages Apple Silicon
-                macOS and Windows x64; other targets require a source build. Use
-                a disposable or independently backed-up project.
+                Use disposable or independently backed-up files. Verify that
+                your npm package includes a binary for your platform or{" "}
+                <Link href="/docs/installation" className="underline">build from source</Link>.
               </p>
               <Link
                 href="/docs/architecture"
@@ -235,6 +235,100 @@ dits log`}</code></pre>
           </div>
         </section>
 
+        <section className="border-y border-border bg-muted/30">
+          <div className="container py-20 sm:py-24">
+            <div className="mx-auto max-w-3xl text-center">
+              <StatusPill tone="warning">Experimental</StatusPill>
+              <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight sm:text-5xl">
+                Structure-aware media versions
+              </h2>
+              <p className="mt-5 text-pretty text-lg leading-8 text-muted-foreground">
+                These measurements used an experimental source build with
+                synthetic or public inputs. Results depend on the workload
+                and the data already held by the receiver.
+              </p>
+            </div>
+            <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-3">
+              <Card>
+                <CardHeader>
+                  <CardDescription>1 TB raw movie, +17 brightness</CardDescription>
+                  <CardTitle className="text-2xl">98-byte instruction</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm leading-6 text-muted-foreground">
+                  A loop of 16 frames supplied 500,000 frames. The edit changed
+                  500,000,000,000 media bytes. New objects occupied 2,503 bytes.
+                  The loopback HTTP exchange used 3,576 bytes.
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardDescription>256 sequential local changes</CardDescription>
+                  <CardTitle className="text-2xl">920,234 HTTP bytes</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm leading-6 text-muted-foreground">
+                  Total for the 256 updates after both repositories were primed.
+                  The 256 recipes totaled 29,184 bytes. Median edit 0.426 s,
+                  median sync 0.726 s.
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardDescription>Recorded-media cohort</CardDescription>
+                  <CardTitle className="text-2xl">475 cases passed</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm leading-6 text-muted-foreground">
+                  The required byte checks passed across public camera, photo,
+                  speech and 3D workflows. Some required substantial new data.
+                </CardContent>
+              </Card>
+            </div>
+            <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-6 text-muted-foreground">
+              A prepared MP4 can carry a shared brightness instruction for a
+              compatible decoder. Preparation costs time and space, requires
+              seekable readers and covers only the video track. The first
+              transfer still needs the source. The{" "}
+              <Link className="underline" href="https://github.com/byronwade/dits.byronwade.com/blob/924431afdf72514d4c0888ca2f03e77ffe329176/benchmarks/media/evidence/Dits-evidence-checkpoint.zip">
+                December 26, 2026 raw results
+              </Link>{" "}
+              come from a shared Linux host with an Intel Xeon Platinum 8573C.
+              See <Link href="/how-it-works" className="underline">the limits and counterexamples</Link>{" "}
+              for failed seeks and cases with no measured deduplication.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/924431afdf72514d4c0888ca2f03e77ffe329176/benchmarks/media/evidence/Research-record.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research record"
+                    prefetch={false}
+                  />
+                }
+              >
+                Research record
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research agenda"
+                    prefetch={false}
+                  />
+                }
+              >
+                Research agenda
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+            </div>
+          </div>
+        </section>
+
         <section className="border-y border-border bg-card">
           <div className="container py-20 sm:py-24">
             <div className="mx-auto max-w-3xl text-center">
@@ -284,7 +378,7 @@ dits log`}</code></pre>
                 variant="outline"
                 render={
                   <Link
-                    href="https://github.com/byronwade/dits"
+                    href="https://github.com/byronwade/dits.byronwade.com"
                     target="_blank"
                     rel="noopener noreferrer" aria-label="Star Dits on GitHub"  prefetch={false} />
                 }

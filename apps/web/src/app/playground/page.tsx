@@ -52,8 +52,8 @@ export default function PlaygroundPage() {
               <span className="text-brand">in your browser</span>
             </h1>
             <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto">
-              Drop a file or edit the text below. The actual Dits chunking and BLAKE3 hashing — the
-              same code the CLI runs — executes on your data, in your browser, with nothing
+              Drop a file or edit the text below. The actual Dits chunking and BLAKE3 hashing, the
+              same code the CLI runs, executes on your data, in your browser, with nothing
               uploaded. Record a version, edit it, and inspect which exact chunk identities change.
             </p>
           </div>
@@ -82,7 +82,7 @@ export default function PlaygroundPage() {
                 <Button
                   variant="outline"
                   render={
-                    <Link href="https://github.com/byronwade/dits" target="_blank" rel="noopener noreferrer" aria-label="GitHub"  prefetch={false} />
+                    <Link href="https://github.com/byronwade/dits.byronwade.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub"  prefetch={false} />
                   }
                 >
                   <GithubIcon data-icon="inline-start" />

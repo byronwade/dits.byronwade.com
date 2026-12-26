@@ -19,7 +19,7 @@ export default function GettingStartedPage() {
       <DocPageHeader
         eyebrow="Getting started"
         title="Evaluate Dits locally"
-        description="Install the v0.1.5 alpha, create a disposable repository, record an exact snapshot, and verify that you can restore it."
+        description="Install the local alpha, create a disposable repository, record an exact snapshot and verify that you can restore it."
       />
 
       <Callout type="warning" title="Do not use your only copy" className="not-prose my-6">
@@ -31,9 +31,10 @@ export default function GettingStartedPage() {
       <h2>1. Install the published package</h2>
 
       <Callout type="note" title="Check your platform" className="not-prose my-6">
-        The v0.1.5 npm artifact contains binaries for Apple Silicon macOS and
-        Windows x64 only. For Linux, Intel macOS, or Windows arm64, follow the
-        <Link href="/docs/installation"> source-build instructions</Link>.
+        Check that your npm package includes a binary for your platform.
+        The v0.1.5 artifact supports Apple silicon Macs and Windows x64.
+        See the <Link href="/docs/installation">installation guide</Link>{" "}
+        for release targets and source builds.
       </Callout>
 
       <CodeBlock
@@ -112,11 +113,13 @@ dits checkout --help`}
       <h2>Source builds and limits</h2>
 
       <p>
-        Compatible source builds can receive one branch by fast-forward
-        from a trusted path or HTTP(S) source. See the{" "}
-        <Link href="/docs/cli/remotes">experimental receiver guide</Link>.
-        Push is local only. Network clone, standalone fetch and P2P are
-        disabled. Evaluate FACR, photo editing, proxies and VFS separately.
+        In compatible source builds, experimental <code>sync</code> and{" "}
+        <code>pull</code> can fast-forward one branch from a trusted path or
+        HTTP(S) source. See the{" "}
+        <Link href="/docs/cli/remotes">receiver guide</Link>. Published binaries
+        can predate those commands. Push is local only. Network clone,
+        standalone fetch and P2P transfer are disabled. Evaluate experimental
+        FACR, photo editing, proxy and VFS paths separately.
       </p>
 
       <p>

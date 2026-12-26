@@ -115,10 +115,12 @@ max_size = 524288`}
 dits remote --verbose`}
       />
       <p>
-        Saving a remote records a location. Review the{" "}
+        Saving a remote records a location. In compatible source builds,
+        <code>sync</code> and <code>pull</code> can receive one branch by
+        fast-forward from a trusted source. Review the{" "}
         <Link href="/docs/cli/remotes">experimental transfer limits</Link>{" "}
-        before receiving changes. Sparse checkout uses a separate
-        <code> .dits/config</code> file outside <code>dits config</code>.
+        first. Sparse checkout uses a separate <code>.dits/config</code> file
+        outside <code>dits config</code>.
       </p>
 
       <h2>Unsupported repository settings</h2>

@@ -10,19 +10,19 @@ import { getProduct } from "@/lib/products";
 const communityLinks = [
   {
     title: "GitHub",
-    href: "https://github.com/byronwade/dits",
+    href: "https://github.com/byronwade/dits.byronwade.com",
     icon: GithubIcon,
     label: "View Dits on GitHub",
   },
   {
     title: "Support",
-    href: "https://github.com/byronwade/dits/blob/main/SUPPORT.md",
+    href: "https://github.com/byronwade/dits.byronwade.com/blob/main/SUPPORT.md",
     icon: LifeBuoy,
     label: "Read the Dits support guide",
   },
   {
     title: "Report Issues",
-    href: "https://github.com/byronwade/dits/issues/new/choose",
+    href: "https://github.com/byronwade/dits.byronwade.com/issues/new/choose",
     icon: Bug,
     label: "Report an issue on GitHub",
   },
@@ -74,6 +74,17 @@ export function Footer() {
               {product.id === "ai"
                 ? "A research track exploring how Dits could version models, datasets, and derived research artifacts. Not a separate shipped product."
                 : "Open, local-first version control for large media and asset pipelines. Local alpha available; collaboration is on the roadmap."}
+            </p>
+            <p className="mt-3 text-sm">
+              <Link
+                href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
+                prefetch={false}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                Research agenda
+              </Link>
             </p>
           </div>
           <div>

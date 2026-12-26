@@ -52,7 +52,7 @@ const faqs = [
   {
     question: "Can Dits sync artifacts between training nodes?",
     answer:
-      "Dits has no training-node synchronization service. The experimental source-build receiver can fast-forward one repository branch from a trusted local or HTTP(S) source. It has no model-aware transfer policy.",
+      "Dits has no training-cluster sync service or model-aware transfer policy. In compatible source builds, experimental sync and pull can fast-forward one branch from a trusted local or HTTP(S) source. Network push, standalone fetch and network clone are disabled.",
   },
   {
     question: "What evidence would move this forward?",

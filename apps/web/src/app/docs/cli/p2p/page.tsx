@@ -6,7 +6,7 @@ import { CodeBlock } from "@/components/ui/code-block";
 import { DocPageHeader } from "@/components/doc-page-header";
 
 export const metadata: Metadata = {
-  title: "P2P Commands — Disabled Alpha Scaffolding",
+  title: "P2P Commands - Disabled Alpha Scaffolding",
   description:
     "Current behavior of the disabled Dits P2P command surface and the safety gates required before peer transfer can ship.",
   robots: { index: false, follow: true },
@@ -63,7 +63,8 @@ Error: P2P sharing is design scaffolding in this alpha and is disabled.`}
         Use <Link href="/docs/cli/repository">local-filesystem clone</Link> or an
         independently verified backup. The{" "}
         <Link href="/docs/cli/remotes">experimental one-way receiver</Link>{" "}
-        requires a trusted source and does not use P2P.
+        in matching source builds uses a trusted local or HTTP(S) source.
+        It cannot transfer a repository over P2P.
       </Callout>
     </div>
   );
