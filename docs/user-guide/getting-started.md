@@ -3,9 +3,10 @@
 **Maturity:** Current
 
 Dits is open, local-first version control for large media and asset pipelines.
-The v0.1.5 alpha provides local history and content-addressed storage. Network
-repository exchange, P2P, remote hydration, and a hosted service are not
-shipped. Read the [implementation status](../STATUS.md) before evaluating it.
+The v0.1.5 alpha provides local history and content-addressed storage.
+P2P, remote hydration and hosted services remain unavailable. Check the
+[implementation status](../STATUS.md) for differences between releases
+and source builds.
 
 > Use disposable or independently backed-up data. Keep original assets outside
 > the repository until you have tested commit, checkout, and recovery on your
@@ -158,7 +159,7 @@ network and never expose the server directly to the public Internet.
   counts until packfiles exist.
 - Media compatibility is bounded by tested fixtures; no universal format,
   keyframe, or storage-savings claim is valid.
-- Remote transfer, remote locks, P2P, hosted APIs, and public SDKs are roadmap.
+- Shared authentication, remote locks, P2P, hosted APIs and public SDKs remain design work.
 
 ## Next steps
 

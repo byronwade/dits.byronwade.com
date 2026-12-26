@@ -31,8 +31,9 @@ keeps correctness testable without a service and lets users own the durable
 format. A future remote should exchange and verify the same objects rather than
 become a separate source of truth.
 
-Local-first does not mean “a complete distributed system.” Today, network
-commands are placeholders and peer transfer is not implemented.
+Matching source builds can receive a branch from a trusted path or HTTP(S)
+source under [ADR 0007](../adr/0007-receiver-driven-sync.md). P2P transfer
+and network publication remain unavailable.
 
 ## Why explicit derivation
 
@@ -56,7 +57,7 @@ This leads to three design rules:
 - The current FACR and photo-edit paths are experimental.
 - MP4 behavior needs a published real-media compatibility corpus.
 - There is no stable cross-tool semantic schema.
-- There is no working remote protocol or independent implementation.
+- The experimental receiver has no stable public protocol or independent reader.
 - End-to-end storage and workflow advantages have not been benchmarked against
   Xet, Git LFS, Perforce, or Unity Version Control.
 

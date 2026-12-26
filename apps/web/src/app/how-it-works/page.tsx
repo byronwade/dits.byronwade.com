@@ -138,9 +138,9 @@ export default function HowItWorksPage() {
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm leading-6 text-muted-foreground">
-                    HTTP comes first. Bundles, QUIC, or peer transports are optional
-                    later only if they preserve the same semantics and pass one
-                    conformance suite. No network transfer ships today.
+                    Source builds can receive one branch from a trusted local
+                    or HTTP(S) source. This is experimental. A general protocol
+                    still needs conformance, authentication and recovery tests.
                   </p>
                 </CardContent>
               </Card>

@@ -61,8 +61,9 @@ Error: P2P sharing is design scaffolding in this alpha and is disabled.`}
 
       <Callout type="note" title="Need to copy a repository today" className="not-prose my-6">
         Use <Link href="/docs/cli/repository">local-filesystem clone</Link> or an
-        independently verified backup. Remote <code>push</code>, <code>pull</code>,{" "}
-        <code>fetch</code>, and <code>sync</code> also fail closed in this alpha.
+        independently verified backup. The{" "}
+        <Link href="/docs/cli/remotes">experimental one-way receiver</Link>{" "}
+        requires a trusted source and does not use P2P.
       </Callout>
     </div>
   );

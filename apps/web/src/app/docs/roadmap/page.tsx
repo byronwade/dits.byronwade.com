@@ -34,9 +34,9 @@ export default function RoadmapPage() {
       />
 
       <Callout type="warning" title="v0.1.5 alpha" className="not-prose my-6">
-        Evaluate on disposable or independently backed-up projects. The local
-        engine is the current product; working network transfer, P2P, a hosted
-        service, SDKs, and plug-ins are not shipped.
+        Evaluate on disposable or independently backed-up projects. Published
+        binaries can predate the experimental receiver in source builds.
+        P2P, hosting, public SDKs and plug-ins remain design work.
       </Callout>
 
       <div className="not-prose my-10 grid gap-4 lg:grid-cols-2">

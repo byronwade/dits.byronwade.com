@@ -24,8 +24,8 @@ export default function GettingStartedPage() {
 
       <Callout type="warning" title="Do not use your only copy" className="not-prose my-6">
         Dits is alpha software. Use generated, disposable, or independently
-        backed-up files. Network commands do not transfer repository data, so a
-        remote-looking command is not a backup.
+        backed-up files. Keep a separate copy and test recovery before
+        trying commands that can replace working files.
       </Callout>
 
       <h2>1. Install the published package</h2>
@@ -109,15 +109,14 @@ dits checkout --help`}
         reproduces a failure.
       </Callout>
 
-      <h2>What not to try as a working workflow</h2>
+      <h2>Source builds and limits</h2>
 
       <p>
-        Network <code>push</code>, <code>pull</code>, <code>fetch</code>,
-        <code> sync</code>, and network clone are not implemented. The four
-        remote commands return a nonzero error for both local-path and Internet
-        remotes without changing objects, refs, or the working tree. P2P transfers
-        no repository data. FACR, photo-edit, proxy, and VFS paths are experimental
-        and should be evaluated separately from the exact local-history core.
+        Compatible source builds can receive one branch by fast-forward
+        from a trusted path or HTTP(S) source. See the{" "}
+        <Link href="/docs/cli/remotes">experimental receiver guide</Link>.
+        Push is local only. Network clone, standalone fetch and P2P are
+        disabled. Evaluate FACR, photo editing, proxies and VFS separately.
       </p>
 
       <p>

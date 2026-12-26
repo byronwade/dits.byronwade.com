@@ -5,7 +5,7 @@ import { DesignBoundaryPage } from "@/components/docs/design-boundary-page";
 export const metadata: Metadata = {
   title: "Wire Protocol Design Boundary",
   description:
-    "Design archive for a possible future Dits repository protocol; no stable wire format or working network repository exchange is shipped.",
+    "Design requirements for a public protocol beyond the experimental one-way receiver.",
 };
 
 export default function WireProtocolDesignPage() {
@@ -13,7 +13,7 @@ export default function WireProtocolDesignPage() {
     <DesignBoundaryPage
       title="Wire Protocol Design Boundary"
       summary="A future repository protocol must preserve object integrity and atomic ref semantics before transport optimization matters."
-      status="No stable Dits wire format, negotiation protocol, authenticated repository service, remote-ref transaction, or network clone exists. Push, pull, fetch, and sync return nonzero without changes. The in-process QUIC stream demo is an experiment, not a repository protocol."
+      status="Compatible source builds can receive a branch from a trusted source and push to a local path. Network push, standalone fetch and network clone remain disabled. There is no stable public wire format or authenticated repository service. The in-process QUIC demo is separate."
       targets={[
         "Versioned capability negotiation and explicit repository-format compatibility.",
         "Verified object transfer followed by authenticated, atomic, compare-and-swap ref updates.",

@@ -33,7 +33,7 @@ Dits uses **two complementary test suites** that work together to ensure quality
 
 **What it tests:**
 - Command-line interface behavior
-- User workflows (init → add → commit → push)
+- User workflows (init → add → commit → checkout)
 - Error messages and help text
 - File handling edge cases
 - Cross-platform compatibility
@@ -60,7 +60,7 @@ Dits uses **two complementary test suites** that work together to ensure quality
 
 ### Different Performance Characteristics
 - **Rust tests**: Fast (< 1 second), run frequently during development
-- **CLI tests**: Slower (minutes), run during CI and releases
+- **CLI tests**: Exercise the built executable through scripts in CI
 
 ### Different Failure Modes
 - **Rust test failures**: Indicate internal logic bugs
@@ -68,29 +68,21 @@ Dits uses **two complementary test suites** that work together to ensure quality
 
 ## Running Tests
 
-### Run All Rust Tests
+Run from the repository root. Build the CLI before the shell tests.
+
 ```bash
-cd apps/cli
-cargo test --locked
+cargo test --locked --workspace
+cargo build --locked --release -p dits
+export DITS_BUILD_DIR="$PWD/target/release"
+bash apps/cli/t/run-tests.sh
+bash apps/cli/t/run-tests.sh -r "t0100"
+bash apps/cli/t/run-tests.sh -r "t0200"
+(cd apps/cli/t && bash ./qa/t1400-network-failures.sh)
 ```
 
-### Run All CLI Tests
-```bash
-cd apps/cli/t
-./run-tests.sh
-```
-
-### Run Specific Test Categories
-```bash
-# FastCDC tests
-cd apps/cli/t && ./run-tests.sh -r "core/t0100"
-
-# Video tests
-cd apps/cli/t && ./run-tests.sh -r "core/t0200"
-
-# QA tests
-cd apps/cli/t && ./run-tests.sh -r "qa/"
-```
+The runner selects top-level wrappers by filename. The QA regression above
+is invoked separately. See the [workflow](../../../.github/workflows/ci.yml)
+for the Linux environment.
 
 ## Test Organization
 
@@ -111,8 +103,11 @@ t/
 ### Rust Tests (`tests/`)
 ```
 tests/
-├── integration_tests.rs    # Comprehensive integration suite
-└── README.md              # This documentation
+├── integration_tests.rs   # API and repository coverage
+├── commands/              # CLI scenarios
+├── store/                 # Repository invariants
+├── sync_graph.rs          # Trusted source and local receiver cases
+└── README.md              # This guide
 ```
 
 ## Contributing
@@ -131,22 +126,22 @@ mod my_feature_tests {
 ```
 
 ### Adding CLI Tests
-Create `t/feature/tNNNN-description.sh`:
+Create a top-level `t/tNNNN-description.sh` or add a wrapper for the new suite.
 ```bash
 #!/bin/sh
 
 test_description="Test my feature"
 
-. ./lib/test-lib.sh
+. ./test-lib.sh
 
 # Your tests here
 ```
 
 ## CI Integration
 
-Both test suites run in CI:
-- **Rust tests**: Run on every PR and push
-- **CLI tests**: Run on releases and nightly builds
+CI runs Rust and shell tests on pull requests and pushes targeting `main`
+or `develop`, as well as manual runs. Check the [test plan](../../../docs/testing/test-plan.md)
+for other workspaces and tooling.
 
 ## Best Practices
 

@@ -39,9 +39,10 @@ export default function RepositoriesPage() {
         functional product capabilities.
       </p>
 
-      <Callout type="warning" title="A remote-looking command is not a backup" className="not-prose my-8">
-        Verify where data was written and restore it independently. Network push,
-        pull, fetch, sync, network clone, and P2P do not transfer repository data.
+      <Callout type="warning" title="Check that you can restore your backup" className="not-prose my-8">
+        Verify where data was written and restore it independently.
+        Experimental one-way receive can advance one branch. A repository
+        copy also needs the other data you intend to preserve.
       </Callout>
 
       <h2>Format maturity</h2>

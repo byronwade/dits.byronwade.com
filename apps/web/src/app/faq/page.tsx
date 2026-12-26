@@ -44,9 +44,9 @@ const additionalFaqs = [
       "Partially. Published artifacts include component throughput plus a bounded local add/commit/checkout path for a 32 MiB binary on a disclosed machine. They are not production media-workflow, peak-memory, competitive, or network claims. See benchmarks/latest.json for method and limits.",
   },
   {
-    question: "Why wait to build remote sync?",
+    question: "What can I transfer today?",
     answer:
-      "A remote multiplies format and data-safety mistakes. Dits first needs deterministic objects, crash-safe writes, recovery behavior, and conformance fixtures; then the protocol can add verified transfer, resumability, atomic refs, identity, authorization, and lock leases.",
+      "Matching source builds can receive one branch by fast-forward from a trusted local or HTTP(S) source. Push is local only. The experimental server has no authentication. Keep it on loopback or an isolated, trusted network. General collaboration needs authorization, recovery and compatibility tests.",
   },
   {
     question: "How can I help?",

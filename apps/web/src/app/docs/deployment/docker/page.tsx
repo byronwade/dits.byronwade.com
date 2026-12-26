@@ -13,7 +13,7 @@ export default function DockerBoundaryPage() {
     <DesignBoundaryPage
       title="Container Packaging Boundary"
       summary="A source-built local CLI image is different from a supported hosted-service deployment."
-      status="The source tree contains a Dockerfile that builds the local CLI for a Linux x64 runtime. Dits does not publish an official image, server image, registry release, production Compose stack, or container support contract. The CLI image does not add working remotes or a hosted API."
+      status="The source tree contains a Dockerfile that builds the local CLI for a Linux x64 runtime. Dits does not publish an official image, server image, registry release, production Compose stack, or container support contract. The same experimental receiver limits apply as in other source builds. There is no hosted API."
       targets={[
         "Signed, provenance-attested images for an explicitly supported architecture matrix.",
         "Separate local CLI packaging from any future stateful server and worker images.",

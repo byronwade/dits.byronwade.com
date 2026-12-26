@@ -7,8 +7,8 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0%20OR%20MIT-97a927)](https://github.com/byronwade/dits#license)
 
 > **Alpha — v0.1.5.** Evaluate Dits only on disposable or independently
-> backed-up projects, and verify restored files. Network repository exchange,
-> P2P, a hosted service, and official SDKs are not shipped.
+> backed-up projects, and verify restored files. Check the actual installed
+> command help before following source-build documentation.
 
 Dits gives mixed code-and-media projects Git-shaped local history with chunked,
 content-addressed storage. Exact local workflows work today; semantic media and
@@ -59,9 +59,11 @@ Current local paths include Git-shaped commits, branches, tags, merges, diffs,
 checkout, integrity inspection, and hybrid text/binary storage. Selected MP4,
 FACR, photo, proxy, and FUSE paths are bounded or experimental.
 
-Network `push`, `pull`, `fetch`, `sync`, network clone, P2P, a hosted Dits
-service, supported SDKs, and NLE plug-ins are roadmap. Remote commands exit
-nonzero without changing objects, refs, or working-tree files.
+The published artifact and the latest source tree have separate capability
+boundaries. Compatible source builds offer experimental one-way `sync` and
+`pull` from trusted local or HTTP(S) sources and local-path `push`. Network
+push, standalone `fetch`, network clone, P2P, hosted services, official SDKs
+and NLE plug-ins remain unavailable. See [status](https://github.com/byronwade/dits/blob/main/docs/STATUS.md).
 
 ## Other package managers and source builds
 

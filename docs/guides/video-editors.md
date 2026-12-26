@@ -23,7 +23,8 @@ Inspect exact subcommand options with `dits <command> --help`. Measure ingest ti
 checkout fidelity, and repository growth on your own committed fixture; do not extrapolate
 from a synthetic chunk benchmark or another file type.
 
-Remote transfer commands fail closed, network clone is unavailable, destructive GC is
-disabled, and encryption setup is disabled. See
+Keep this workflow local. Only matching source builds support the
+[experimental receiver](../adr/0007-receiver-driven-sync.md). Network clone,
+destructive garbage collection and encryption setup are disabled. See
 [`../STATUS.md`](../STATUS.md), [Getting Started](../user-guide/getting-started.md),
 and the [CLI reference](../user-guide/cli-reference.md).

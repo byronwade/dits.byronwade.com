@@ -23,8 +23,9 @@ export default function ArchitecturePage() {
 
       <Callout type="warning" title="One live system boundary" className="not-prose my-6">
         The former Axum/PostgreSQL/Redis/QUIC backend workspace is quarantined
-        under <code>legacy/backend-crates</code>. There is no deployable server,
-        working repository remote, or hosted control plane today.
+        under <code>legacy/backend-crates</code>. The experimental{" "}
+        <Link href="/docs/cli/remotes">trusted receiver</Link> works without
+        that backend. Hosted services remain design work.
       </Callout>
 
       <h2>Workspace</h2>
@@ -32,10 +33,17 @@ export default function ArchitecturePage() {
       <ul>
         <li><code>apps/cli</code> — current <code>dits</code> binary and reusable library modules.</li>
         <li><code>packages/dits-core</code> — shared deterministic chunking and hashing engine.</li>
+        <li><code>packages/dits-wasm</code> wraps the shared core for the browser.</li>
         <li><code>apps/web</code> — website, docs, and local playground surfaces.</li>
         <li><code>packages/npm</code> — package launcher and platform binary layout.</li>
         <li><code>legacy/backend-crates</code> — historical research, excluded from the root workspace.</li>
       </ul>
+
+      <p>
+        The experimental DITS research worker uses a separately built core
+        example. Its database and provider controls stay outside the product.
+        The local CLI runs offline without research credentials.
+      </p>
 
       <h2>Trust core</h2>
 

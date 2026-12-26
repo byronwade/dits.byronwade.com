@@ -13,10 +13,10 @@ export default function AiDocsLayout({
 }) {
   return (
     <DocsShell label="Dits for AI research notes">
-      <Callout type="warning" title="Research, not a shipped AI product" className="mb-6">
-        These pages explore possible model and dataset applications of the generic
-        Dits engine. AI-specific formats, workflows, remote sync, similarity
-        layers, and recompute orchestration are not implemented.
+      <Callout type="warning" title="Possible Dits workloads" className="mb-6">
+        These notes explore how the Dits storage engine might handle model
+        and dataset files. It lacks AI-specific formats, training-node sync,
+        similarity search and recompute orchestration.
       </Callout>
       {children}
     </DocsShell>

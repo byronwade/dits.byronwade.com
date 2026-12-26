@@ -33,6 +33,10 @@ Results below concern the isolated engineering branch, never a product release.
 
 ## Rerun on 2026-12-26
 
+This table records the preserved V1 assessment. The [integration checks](../development/repository-integration.md)
+are an offline regression run and leave the original acceptance criteria
+and dispositions intact.
+
 15 passed, 4 partial and 1 blocked. Acceptance requirements are unchanged.
 The approved generation has already run. Use the saved usage record for
 offline verification. Do not repeat the provider call.

@@ -22,9 +22,8 @@ export default function ConceptsPage() {
       />
 
       <Callout type="warning" title="Current scope" className="not-prose my-6">
-        These concepts describe the local alpha. Persistent formats are not yet a
-        stable third-party contract, semantic-media records are experimental, and
-        network repository exchange is not implemented.
+        The local alpha has experimental media paths and one-way receive
+        from trusted peers. Persistent formats can change across builds.
       </Callout>
 
       <h2>Repository</h2>

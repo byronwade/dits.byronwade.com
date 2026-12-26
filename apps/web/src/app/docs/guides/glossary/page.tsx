@@ -48,7 +48,7 @@ const glossaryTerms = [
     },
     {
         term: "Fetch",
-        definition: "A roadmap remote operation. The current command returns a nonzero error without changing objects, refs, or the working tree.",
+        definition: "The standalone fetch command is disabled. Experimental fetch-objects imports reachable objects without advancing refs.",
     },
     {
         term: "FUSE",
@@ -88,7 +88,7 @@ const glossaryTerms = [
     },
     {
         term: "Origin",
-        definition: "A conventional remote configuration name. Local clone records its source path as origin, but remote transfer remains disabled.",
+        definition: "A conventional remote name. Local clone records its source path as origin.",
     },
     {
         term: "P2P (Peer-to-Peer)",
@@ -100,11 +100,11 @@ const glossaryTerms = [
     },
     {
         term: "Pull",
-        definition: "A roadmap remote operation. The current command returns a nonzero error without changing objects, refs, or the working tree.",
+        definition: "Experimental fast-forward receive of one branch from a trusted path or HTTP(S) source. It can change working files.",
     },
     {
         term: "Push",
-        definition: "A roadmap remote operation. The current command returns a nonzero error and uploads no repository data.",
+        definition: "Experimental fast-forward of one branch at a local destination. Network push is disabled.",
     },
     {
         term: "Rebase",
@@ -116,7 +116,7 @@ const glossaryTerms = [
     },
     {
         term: "Remote",
-        definition: "A named URL stored in local configuration. Saving one does not enable repository exchange in the current alpha.",
+        definition: "A named path or URL in local configuration. Saving one does not transfer data.",
     },
     {
         term: "Repository (Repo)",

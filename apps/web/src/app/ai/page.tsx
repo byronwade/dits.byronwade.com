@@ -59,7 +59,7 @@ export default function AiResearchPage() {
                 Dits is exploring whether its local content-addressed engine and
                 future derivation graph can help version heavy AI and scientific
                 artifacts. There are no AI-specific commands, tensor formats,
-                remote sync, or hosted workflows today.
+                training-node sync or hosted workflows today.
               </p>
               <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
                 <Button render={<Link href="/ai/docs" aria-label="Read the research notes"  prefetch={false} />}>

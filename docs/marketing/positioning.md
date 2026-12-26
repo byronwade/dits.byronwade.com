@@ -86,12 +86,10 @@ to building another Git LFS-compatible file store.
 
 ## Evidence rules
 
-Public claims must be one of:
-
-- **Current** — exercised by a real command and covered by a relevant test;
-- **Experimental** — runnable but the format, fidelity, or UX may change;
-- **Roadmap** — design intent with no implication that it works today;
-- **Measured** — tied to a committed artifact, environment, date, and method.
+Use the [four maturity labels](../../AGENTS.md#maturity-labels) for product
+claims. Label a measurement separately and link the committed artifact,
+environment, date and method. [Research evidence](../../research/evidence/README.md)
+supports only the tested workload. A finding alone cannot change maturity.
 
 Use “designed to” for unimplemented architecture. Do not convert a component
 microbenchmark into a repository-level performance claim.
@@ -100,8 +98,10 @@ microbenchmark into a repository-level performance claim.
 
 - Say **local-first**, not “fully distributed.”
 - Say **alpha**, not “production-ready,” “enterprise-ready,” or “battle-tested.”
-- Network `push`, `pull`, `fetch`, `sync`, P2P, hosted service, SDKs, and NLE
-  plug-ins are not shipped.
+- Network `push`, standalone `fetch`, network clone, P2P, hosted services,
+  public SDKs and NLE plug-ins remain unavailable. Compatible source builds
+  have experimental fast-forward `sync` and `pull` from trusted local or
+  HTTP(S) sources. `push` takes local paths only.
 - FACR, edit logs, proxy workflows, and VFS behavior are experimental unless the
   status page promotes a particular path.
 - Do not promise “instant” clones, petabyte scale, percentage savings, or cost
@@ -150,5 +150,5 @@ Keep GitHub repository settings aligned with this document:
   `creative-tools`, `developer-tools`
 - **Social preview:** `.github/assets/dits-social-preview.png` (1280×640)
 
-The About field must never describe Dits as a shipped distributed VCS while
-network repository exchange remains Design.
+Keep the About field local-first. A one-way receiver provides no general
+distributed collaboration guarantee.

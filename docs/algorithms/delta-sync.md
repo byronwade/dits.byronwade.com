@@ -2,7 +2,10 @@
 
 **Maturity:** Design
 
-Complete repository delta `sync`hronization is not implemented. `push`, `pull`, `fetch`, and `sync` fail nonzero without changing objects, refs, or the working tree. The in-process transport demonstration does not supply authentication, resumability, atomic refs, version negotiation, or repository completeness.
+The [experimental receiver](../adr/0007-receiver-driven-sync.md) copies verified
+objects and can advance one branch by fast-forward. Network push, standalone
+fetch and network clone remain disabled. The in-process QUIC demo supplies
+no complete repository protocol, authentication or general resume contract.
 
 See [`../STATUS.md`](../STATUS.md), the
 [active architecture](../architecture/active-architecture.md), and the

@@ -79,9 +79,10 @@ Get-FileHash path/to/file -Algorithm SHA256  # PowerShell`}
 
       <h2>Network surfaces</h2>
       <p>
-        <code>push</code>, <code>pull</code>, <code>fetch</code>, and <code>sync</code>{" "}
-        are disabled and return nonzero without transferring data or changing a
-        repository. Local-path clone works; network clone does not.
+        <Link href="/docs/cli/remotes">Experimental one-way receive</Link>{" "}
+        can update local files from a trusted source. Check both versions
+        before transferring. Network push, standalone fetch, P2P transfer
+        and network clone remain disabled.
       </p>
       <Callout type="important" title="Do not expose dits serve" className="not-prose my-6">
         The experimental <code>dits serve</code> utility is unauthenticated and has no
@@ -121,7 +122,7 @@ dits telemetry disable`}
         <li>Keep an independent source copy and test restores before relying on them.</li>
         <li>Run with the least filesystem privileges practical.</li>
         <li>Do not place secrets in a repository assumed to be encrypted by Dits.</li>
-        <li>Do not treat a configured remote as a backup; transfer is disabled.</li>
+        <li>Verify independent backups. A configured remote records only a location.</li>
         <li>Record the exact Dits version when preserving or exchanging a repository.</li>
         <li>Re-run integrity checks after interruption, migration, or suspected damage.</li>
       </ol>

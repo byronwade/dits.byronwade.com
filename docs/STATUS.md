@@ -50,8 +50,10 @@ Named limitations:
 - Reflog recording covers commit and checkout actions. Other ref-changing
   commands may not yet append entries; when a reflog file is absent, `dits
   reflog` labels and displays a limited view reconstructed from commit history.
-- `restore --ours/--theirs` fails closed; merge-conflict resolution is not
-  implemented.
+- Matching source builds can select one side of an unresolved conflict with
+  `restore --ours <path>` or `restore --theirs <path>`. These operations can
+  replace working files or honor a deletion. Preserve both versions first.
+  See [conflict limits](architecture/merge-conflicts.md).
 - Destructive GC is disabled. `dits gc --dry-run` reports candidate unreachable
   objects; it does not delete objects or locks. Reachability and a quarantine
   policy must be complete before deletion is enabled.

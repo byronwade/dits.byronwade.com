@@ -52,7 +52,7 @@ const faqs = [
   {
     question: "Can Dits sync artifacts between training nodes?",
     answer:
-      "No. Network push, pull, fetch, sync, network clone, and P2P transfer are not implemented in the current product.",
+      "Dits has no training-node synchronization service. The experimental source-build receiver can fast-forward one repository branch from a trusted local or HTTP(S) source. It has no model-aware transfer policy.",
   },
   {
     question: "What evidence would move this forward?",

@@ -39,9 +39,9 @@ export default function BranchCommandsPage() {
       />
 
       <Callout type="important" title="Local history only" className="not-prose my-6">
-        These commands do not discover or update remote-tracking branches. Dits
-        remote transfer fails closed, so examples on this page operate only on
-        commits and refs already present in the local repository.
+        These examples operate on local commits and refs. For trusted
+        one-way transfers, see the{" "}
+        <Link href="/docs/cli/remotes">experimental receiver</Link>.
       </Callout>
 
       <Table className="not-prose my-6">
@@ -113,8 +113,11 @@ dits merge feature/color-pass --message "Merge color pass"`}
 
       <Callout type="warning" title="Conflict handling is still alpha" className="not-prose my-6">
         Inspect <code>dits status</code> after a conflict and keep an independent
-        backup. <code>restore --ours/--theirs</code> fails closed without changing
-        files; merge-conflict resolution is not implemented.
+        backup. For an unresolved merge path, <code>restore --ours</code>{" "}
+        selects the checked-out version. <code>restore --theirs</code>{" "}
+        selects the incoming version. Either choice can replace or delete a
+        file. Check the result before <code>merge --continue</code> or use
+        <code> merge --abort</code> to abandon the merge.
       </Callout>
 
       <h2><code>dits rebase</code></h2>
@@ -136,8 +139,8 @@ dits rebase --abort`}
 
       <Callout type="warning" title="Rebase changes commit identities" className="not-prose my-6">
         Avoid rebasing history after distributing a repository copy through
-        another tool or process. Dits has no working remote to coordinate that
-        rewrite for you.
+        another tool or process. The experimental receiver requires a
+        fast-forward and cannot coordinate a shared history rewrite.
       </Callout>
 
       <h2><code>dits cherry-pick</code></h2>
@@ -172,7 +175,7 @@ dits tag review-ready --delete`}
       <p>
         Use <code>dits &lt;command&gt; --help</code> for parser-authoritative
         syntax. See <Link href="/docs/cli/history">history inspection</Link> and
-        the <Link href="/docs/cli/remotes">disabled remote status</Link> for the
+        the <Link href="/docs/cli/remotes">remote command guide</Link> for the
         adjacent workflows.
       </p>
     </div>

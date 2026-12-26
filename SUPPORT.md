@@ -32,6 +32,6 @@ information.
 
 ## Alpha safety
 
-Evaluate Dits only on disposable or independently backed-up data. Network
-repository exchange, P2P, a hosted service, supported SDKs, and production
-support are not shipped.
+Evaluate Dits only on disposable or independently backed-up data. Trusted
+one-way receive is experimental in compatible source builds. P2P, hosted
+services, supported SDKs and production support remain unavailable.

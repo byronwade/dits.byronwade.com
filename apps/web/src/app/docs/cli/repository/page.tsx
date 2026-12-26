@@ -48,15 +48,14 @@ export default function RepositoryCommandsPage() {
       <DocPageHeader
         eyebrow="CLI Reference"
         title="Repository Commands"
-        description="Create and inspect local repositories. Local-filesystem clone is current; network repository exchange is not."
+        description="Create and inspect local repositories. Clone accepts a local filesystem path only."
       />
 
-      <Callout type="warning" title="Remotes fail closed" className="not-prose my-6">
-        <code>push</code>, <code>pull</code>, <code>fetch</code>, and
-        <code> sync</code> return a nonzero error for both local-path and Internet
-        remotes without changing objects, refs, or the working tree. Network
-        clone also fails. A saved remote URL is configuration, not a working
-        backup or collaboration channel.
+      <Callout type="warning" title="Back up before receiving changes" className="not-prose my-6">
+        Saving a remote only records a location. Source builds offer
+        experimental fast-forward receive and local-path push. Either
+        operation can update working files. See the{" "}
+        <Link href="/docs/cli/remotes">remote command guide</Link>.
       </Callout>
 
       <Table className="not-prose my-6">

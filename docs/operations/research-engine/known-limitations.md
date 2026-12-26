@@ -37,21 +37,22 @@
 
 ## Platform classification
 
-None of the four pre-existing checks below is a mandatory engine release
-gate. The investigation runtime uses dits-core directly with a Python
-worker. It has no CLI server, FUSE, Next.js or generated web dependency.
-The scoped core tests, formatting, Clippy, standalone worker, release
-benchmarks and separate review build passed. Keep the wider failures visible
-as platform and repository maintenance issues. Do not infer a clean workspace
-or general Windows CLI support from the scoped results.
+At the preserved V1 tip `67a5d68c`, the Windows Unix-only symlink test,
+missing FUSE development libraries, workspace formatting differences and
+lint of generated OpenNext output were recorded as wider repository issues.
+The V1 scoped core, formatting and Clippy checks passed at that revision.
+The investigation worker depends on the core example and Python. It needs
+neither a CLI server, FUSE nor a web build. Keep these wider checks visible
+without treating them as additional engine release gates.
 
-On Windows the repository-wide Rust test build fails at the existing Unix-only
-symlink import in apps/cli/src/store/remote_server.rs. All-feature workspace
-Clippy requires unavailable FUSE development libraries. Nightly workspace
-formatting reports pre-existing CLI differences. The default Windows debug CLI
-overflowed its stack during --help. The documentation test used a local binary
-linked with a larger stack. Full web lint includes generated .open-next files.
-No platform, CLI or web changes were made to conceal these results.
+The integrated source changes that picture. Nightly formatting passed.
+Lint of maintained web source passed with five warnings after excluding
+generated adapter output. Workspace tests still hit the Unix import on
+Windows. All-feature Clippy still requires FUSE. Scoped Clippy now flags
+the upstream parity expression in `strided.rs`. The debug CLI overflows
+the default Windows stack on help. The documentation check used a local
+larger stack. See the [migration report](../../development/repository-integration.md)
+for dependency, security and release-mode test results.
 
 ## Unexecuted DITS follow-up questions
 

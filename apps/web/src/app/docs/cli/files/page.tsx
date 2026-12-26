@@ -86,10 +86,10 @@ dits status`}
       <p>
         Restores required paths from the default source or a commit selected with
         <code> --source</code>. Use <code>--staged</code> to unstage and
-        <code> --worktree</code> to select the working tree explicitly. The
-        parser also accepts <code>--ours</code> and <code>--theirs</code>, but
-        both fail closed (nonzero exit, no file changes); merge-conflict restore
-        is not implemented.
+        <code> --worktree</code> to select the working tree explicitly.
+        For unresolved conflicts, review{" "}
+        <Link href="/docs/cli/branches">how to choose a side</Link>{" "}
+        before using <code>--ours</code> or <code>--theirs</code>.
       </p>
 
       <CodeBlock

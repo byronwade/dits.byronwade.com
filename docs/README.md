@@ -28,6 +28,9 @@ can describe an experimental command. [Archived plans](archive/README.md)
 remain available for context. The [API](api/README.md), [SDK](sdks/README.md)
 and [deployment](deployment/README.md) notes describe design boundaries.
 
+The [integration report](development/repository-integration.md) lists the
+moves, consolidations, verification results and remaining limitations.
+
 ## Scientific research
 
 | Task | Location |

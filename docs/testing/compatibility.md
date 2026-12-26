@@ -71,11 +71,13 @@ The pre-1.0 repository encoding is not a stable public contract for third-party
 readers or cross-version interoperability. Use the same reviewed build for an
 evaluation and retain the original source files.
 
-Local-filesystem clone is the only current repository-copy workflow. `push`,
-`pull`, `fetch`, and `sync` return a nonzero error for both local-path and Internet
-remotes without changing objects, refs, or the working tree. There are no current
-public SDK packages, hosted APIs, P2P transfer, remote VFS hydration, or network
-clone compatibility promises.
+Local filesystem clone is the current repository-copy workflow. For the
+[experimental receiver](../adr/0007-receiver-driven-sync.md) test compatible
+source builds with a trusted local or HTTP(S) source, a clean destination
+and a single fast-forward branch. Verify rejection of divergence and missing
+objects. Local-path `push` is experimental. Network `push`, standalone `fetch`
+and network clone are disabled. Public SDKs, hosted APIs, P2P and remote VFS
+hydration have no compatibility promises.
 
 ## Verification policy
 

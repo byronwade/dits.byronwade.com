@@ -87,3 +87,12 @@ tokens.json
 *.tfstate.*
 *.tfvars
 .terraform/
+
+# User-level tooling copied into a local development checkout
+.aws/
+.ssh/
+.codex/
+.netrc
+_netrc
+.pypirc
+.envrc

@@ -112,3 +112,13 @@ all 33 checkpoints using the cached publisher material and an in-memory ledger.
 The two release FastCDC benchmark cases passed on the updated checkout.
 No live verification, persistent worker, spending approval or release action
 was part of this migration. The existing acceptance decisions stand.
+
+## Public documentation checkpoint
+
+Reviewed the current source against local command help and disposable Windows
+repositories. Updated branch receive, conflict handling, CLI coverage and
+benchmark units in the product guides and web copy. The website now
+distinguishes the separate worker and workload-specific evidence from product
+capabilities. No site layout or application behavior changed. The initial
+documentation checks covered 110 default commands, maturity labels and local
+links. The final checks also compare the website command table to executable help.

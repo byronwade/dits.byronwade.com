@@ -63,8 +63,8 @@ Primary sources:
 
 Perforce and Unity Version Control set a high bar for operational behavior:
 locks, partial workspaces, access control, administrative tooling, geographic
-distribution, and support. Dits does not currently offer a working remote, a
-hosted control plane, or equivalent operations.
+distribution and support. Dits has a bounded [experimental receiver](../adr/0007-receiver-driven-sync.md).
+It lacks a hosted control plane and equivalent team operations.
 
 The correct near-term posture is not “replace Perforce.” It is:
 

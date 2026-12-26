@@ -33,9 +33,9 @@ semantic merge across creative tools.
 
 ## What is not a current workflow
 
-- Network clone and complete repository transfer.
-- Local-path or network `push`, `pull`, `fetch`, and `sync`; they fail
-  nonzero without changing repository data.
+- Network clone, network `push`, standalone `fetch` and full collaboration.
+  See [ADR 0007](../adr/0007-receiver-driven-sync.md) for experimental
+  fast-forward receive from a trusted source and local-path `push`.
 - P2P sharing, remote locks, hosted review, accounts, public APIs, or SDKs.
 - Working repository encryption; the early experiment is disabled and fails closed.
 - Destructive garbage collection; only read-only candidate reporting is available.

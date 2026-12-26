@@ -9,7 +9,7 @@ import { generateMetadata as genMeta } from "@/lib/seo";
 export const metadata: Metadata = genMeta({
   title: "Troubleshooting the Dits Alpha",
   description:
-    "Current troubleshooting guidance for package targets, local repositories, integrity checks, disabled remotes, report-only GC, and experimental paths.",
+    "Current troubleshooting guidance for package targets, local repositories, integrity checks, experimental transfer limits, report-only GC, and experimental paths.",
   canonical: "https://dits.byronwade.com/docs/troubleshooting",
 });
 
@@ -19,7 +19,7 @@ export default function TroubleshootingPage() {
       <DocPageHeader
         eyebrow="Support"
         title="Troubleshooting the Alpha"
-        description="Start with the current product boundary: local history works, while remote transfer, destructive GC, and supported repository encryption do not."
+        description="Check your installed build, local history and the limits of experimental transfers. Destructive GC and encryption setup remain disabled."
       />
 
       <Callout type="warning" title="Protect the evidence" className="not-prose my-6">
@@ -124,19 +124,21 @@ dits commit --message "Add file"`}
 
       <p>
         Preserve the worktree and <code>dits status</code> output before trying
-        another operation. <code>restore --ours/--theirs</code> fails closed
-        without changing files; merge-conflict resolution is not implemented.
-        Use an independently verified backup to recover important bytes instead
-        of guessing at internal state.
+        another operation. For an unresolved merge path in a matching source
+        build, <code>restore --ours</code> selects the checked-out version and
+        <code> restore --theirs</code> selects the incoming version. Inspect
+        the files before <code>merge --continue</code>. See{" "}
+        <Link href="/docs/cli/branches">branch and merge safety</Link>.
       </p>
 
-      <h2>Remote commands fail</h2>
+      <h2>Check a failed transfer</h2>
 
-      <Callout type="note" title="Expected fail-closed behavior" className="not-prose my-6">
-        <code>push</code>, <code>pull</code>, <code>fetch</code>, and
-        <code> sync</code> return nonzero for local-path and Internet remotes
-        without changing objects, refs, or the working tree. Network clone is
-        also unavailable. A configured URL is not a backup destination.
+      <Callout type="note" title="Check the destination and branch" className="not-prose my-6">
+        Network push, standalone fetch and network clone are disabled.
+        For <Link href="/docs/cli/remotes">experimental receive</Link>,
+        check the source version, trust boundary and whether the branch can
+        fast-forward. Use a fresh destination branch to inspect changes.
+        Push requires a local path.
       </Callout>
 
       <p>

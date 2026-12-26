@@ -47,7 +47,7 @@ const highlightNames = [
 
 function formatValue(entry: BenchmarkEntry): string {
   if (entry.unit === "mb_per_s") {
-    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} MB/s`;
+    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} MiB/s`;
   }
   if (entry.unit === "ops_per_s") {
     return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ops/s`;
@@ -179,14 +179,13 @@ export default function BenchmarksPage() {
               <div>
                 <Badge variant="outline">Still needed</Badge>
                 <h2 className="mt-4 text-3xl font-bold tracking-tight">
-                  The numbers buyers actually need
+                  What remains to measure
                 </h2>
                 <p className="mt-5 leading-7 text-muted-foreground">
-                  Local repository timings are a start. Dits still needs
-                  peak-memory evidence, real-media fidelity, cold/warm cache
-                  series, and competitive store-growth baselines on disclosed
-                  machines. Network measurements are impossible today because
-                  network transfer is not implemented.
+                  These timings cover local operations. Peak memory, cold
+                  and warm caches, broader media fidelity and representative
+                  network performance need separate tests. Experimental
+                  receiver measurements apply only to their recorded fixtures.
                 </p>
               </div>
               <Card>

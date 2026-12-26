@@ -2,11 +2,11 @@
 
 **Maturity:** Design
 
-The former scenario assumed remote push/pull, on-demand remote VFS hydration, changed-
-frame transfer, and unsourced size and latency figures. Those capabilities are not
-implemented. It remains a future acceptance scenario only after a complete authenticated
-repository protocol, bounded hydration, atomic refs, and reproducible performance
-evidence exist.
+The proposed workflow requires an authenticated team protocol, on-demand
+remote VFS hydration, atomic ref updates and reproducible performance
+evidence. The [experimental receiver](../adr/0007-receiver-driven-sync.md)
+offers a narrower one-way transfer from a trusted source. Earlier size
+and latency estimates remain unverified.
 
 See [`../STATUS.md`](../STATUS.md), the
 [current CLI reference](../user-guide/cli-reference.md), and
