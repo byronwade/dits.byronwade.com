@@ -7,9 +7,23 @@ Interpret each value with its profile, fixture, tool, method and exclusions.
 
 ## What it measures
 
-The universal metric is **store growth**: how many bytes a tool adds to its store when
-you commit version 2 (an edited file) on top of an already-stored version 1. Same input
-for every tool, measured the same way (`du` of the repo/store before/after).
+**Store growth** measures additional logical file bytes when a tool stores
+the edited version on top of the first. Directory-based runners sum file
+lengths before and after. The inputs match within each workload. The
+stream and frame demos report their own byte or reuse accounting.
+
+The generic Dits runner records both snapshots in `metrics.store_sizes`.
+Each contains `repository_bytes` for the entire `.dits` directory and
+`index_bytes` for its mutable staging index. Subtract the repository totals
+to recover the raw signed change. An index rewrite can free more space
+than the new history consumes. The runner charges growth outside the index
+plus any increase in index length. A decrease outside the index fails the
+measurement. For example, adding 4,547 bytes while the index shrinks by
+110,195 bytes costs 4,547 additional bytes and changes the total by
+−105,648 bytes. Treat `wire_bytes` here as a storage proxy. No network
+transfer is measured. Earlier captures without `store_sizes` used the net
+directory change. Preserve those captures and identify the method before
+comparing results.
 
 Workloads (`workloads.mjs`):
 
