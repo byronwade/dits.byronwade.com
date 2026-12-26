@@ -1,0 +1,3 @@
+# npm normalizes a bin script's shebang during installation. Keep the entire
+# launcher LF on Windows so a clean install leaves the release checkout clean.
+packages/npm/bin/dits text eol=lf
