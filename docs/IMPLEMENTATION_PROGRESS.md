@@ -59,3 +59,41 @@
   hardware, commit, method and independently regenerated dataset checksum.
   No comparison of speeds across machines. See research/evidence/review.md.
   Acceptance tally is 13 passed, 5 partial and 2 blocked. Remain experimental.
+
+## Release verification from 477bf121 on 2026-12-26
+
+- Preserved the branch, scientific protocol, core, original manifestations of
+  the three trials, replay and failure evidence. No worker or default approval
+  was started. Used an isolated offline test database for the three fresh
+  replays and revoked its local approval on completion.
+- Added research/release/openai_check.py and test_openai_check.py. The owner
+  provided organization and project identifiers and confirmed one eligible
+  GPT-5.4 mini response capped at USD 0.01. The scoped model list returned
+  95 entries. The project ID matched. The organization response label matched
+  across scoped and default contexts, differing from the ID. The project and
+  Costs administration requests returned HTTP 403.
+- One free count and one paid response completed at 18:31:36 UTC. The
+  expected answer validated. research/evidence/provider-check.json records
+  27 input tokens, zero cached and five output. Calculated USD 0.00004275
+  against a maximum reservation of USD 0.00016425. Halted the provider slot.
+  No automatic retry or second model invocation. The default queue remains
+  disabled. Codex authentication is unchanged.
+- A separate AI reviewer added independent-review.md, independent-review.py
+  and review-cuts.rs in research/evidence. Replicated all 27 pairs and the
+  prefix replay with the parallel core and a new stream under Rust 1.97.1.
+  Verified five controls, the golden vector, all omissions, the negative
+  suffix result and the photo reversal. The verifier refuses optimized Python
+  that would skip assertions. No human attestation is claimed.
+- Reran 12 engine tests, 10 release adapter tests, 12 core tests, two ignored
+  release benchmarks, Node audit, live USENIX retrieval and three separate
+  manifest replays. All passed. Scoped nightly fmt and Clippy passed. Both
+  Git Bash documentation checks passed after relinking the Windows debug
+  CLI with the documented stack setting. Web typecheck and production build
+  passed. Lint excluding generated .open-next files passed with five warnings.
+  The four wider failures in KNOWN_LIMITATIONS.md reproduced. No unrelated
+  platform code was changed.
+- Updated STATUS, DECISION_LOG, RESEARCH_ENGINE_ARCHITECTURE,
+  RESEARCH_BUDGET_POLICY, RESEARCH_OPERATIONS, KNOWN_LIMITATIONS,
+  V1_ACCEPTANCE_TESTS and the evidence index. At this checkpoint 15 gates
+  passed, four were partial and one blocked. The outstanding external inputs
+  are the isolated provider amount and capable-route grant terms.

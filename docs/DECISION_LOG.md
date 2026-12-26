@@ -32,8 +32,8 @@ The DITS workflow must control fixed numerical steps and reserve costs before wo
 Prefer a bounded Responses request for each advisory role if that service becomes
 eligible. No general agent loop. See [token accounting](https://developers.openai.com/api/docs/guides/token-counting)
 and [prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
-Offline fixtures exercise routing and usage contracts only. No live transport,
-Codex auth change, provider trace, secret storage or inferred credit entitlement.
+The initial implementation used offline fixtures. The isolated V1 verification
+below supersedes the initial provider status. Worker routing remains offline.
 
 ## Research promotion
 
@@ -41,3 +41,29 @@ Use prior measurements to motivate falsifiable questions only. No tuning after
 observing outcomes. Protocol changes require a reviewed commit, rerun golden,
 adversarial and independent tests, and retain superseded findings. No changes
 to CLI defaults or public savings claims follow automatically from a result.
+
+## 2026-12-26 · V1 provider verification
+
+The owner supplied the organization and DITS-Research project IDs and
+confirmed eligible unexpired credits, standard rates, a free count, no
+overages and one mini response capped at USD 0.01. Keep the
+[Responses API check](../research/release/openai_check.py) separate from
+worker scheduling so a release test cannot turn on ongoing spending.
+
+Use [explicit scope headers](https://developers.openai.com/api/reference/overview)
+on the fixed HTTPS origin. Pin the default key's project and organization
+response label to their scoped counterparts. Reject project drift, a
+conflicting ID-shaped organization value or changed response label.
+The successful request echoed the project ID. The response organization
+header differed from the supplied ID and matched across default and scoped
+requests. This confirms consistent routing under the supplied scope. It
+cannot establish the administration dashboard's name or grant terms.
+
+Use dated [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+and [GPT-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) candidates.
+Only mini was approved and invoked. Check the exact
+[input token count](https://developers.openai.com/api/docs/guides/token-counting)
+before dispatch. Keep unknown charges reserved. No retries. Compare the
+independent [Costs record](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage/methods/costs)
+to observed usage when supplied. Never equate model visibility with grant
+eligibility or a computed cost with a settled bill.

@@ -10,26 +10,38 @@ Results below concern the isolated engineering branch, never a product release.
 
 | # | Required observable result | Evidence and disposition |
 |---|---|---|
-| 1 | Authenticate the approved organization and DITS-Research project, verify permissions, rates and credits and reconcile a permitted request | Blocked. Only key presence was checked. |
-| 2 | Select eligible economical and capable routes and reject unknown or incompatible models | Partial. Two configurable fixtures, no verified provider models. |
-| 3 | Prove reservations, settlement and all ceilings with concurrent attempts and actual API usage | Partial. Local ledger and race tests pass. Provider settlement unverified. |
+| 1 | Authenticate the approved organization and DITS-Research project, verify permissions, rates and credits and reconcile a permitted request | Partial. Scoped authentication, owner-confirmed mini eligibility and rate check passed. Project administration and Costs returned HTTP 403. Owner reconciliation pending. |
+| 2 | Select eligible economical and capable routes and reject unknown or incompatible models | Partial. Both snapshots visible and both routes tested offline. Mini verified live. Credit eligibility for the capable route remains unconfirmed. |
+| 3 | Prove reservations, settlement and all ceilings with concurrent attempts and actual API usage | Partial. Transactions, limits, contention, real usage and computed cost verified. Independent provider settlement outstanding. |
 | 4 | Reopen SQLite and recover the same verified step and history | Pass. Reopen and crash tests. |
 | 5 | Retrieve the cited publisher record and PDF, validate metadata and digest, reject changed material | Pass. Live USENIX retrieval and altered source tests. |
 | 6 | Resolve a finding to a job, raw cases, procedure and cited source | Pass. Export supports links, knowledge and review challenge tests. |
 | 7 | Execute the real canonical chunker on matched original and edited bytes | Pass. Three recorded insertion trials. |
-| 8 | Match all four published-in-repository golden offsets, lengths and IDs | Pass. Cargo golden test and first case of each panel. |
+| 8 | Match all four published-in-repository golden offsets, lengths and IDs | Pass. Four golden triples agreed in both builds. Both existing 32 MiB release benchmarks also passed. |
 | 9 | Inject a wrong edited checksum and prohibit checkpoint advancement | Pass. test_corrupt_then_correct_and_replicate. |
 | 10 | Regenerate once, revalidate and stop after a second persistent error | Pass. Corruption and repeated timeout tests. |
 | 11 | Reproduce exported trials in fresh state with identical scientific outputs and reject altered results | Pass. Three fresh replays, Node audit and mismatch test. |
 | 12 | Recover original failed evidence and prevent its deletion through normal writes | Pass. Failed payload, immutable events and terminal timeout tests. |
 | 13 | Exit a worker process after reservation, expire its lease, recover the next step exactly once and fence stale output | Pass. Process exit 23 with simulated clock advance and stale-token tests. |
-| 14 | Obtain independent scientific review covering design, data, counterexamples, uncertainty and replication | Partial. Separate arithmetic implementations pass. No independent reviewer attestation. |
-| 15 | Stop unaffordable work before dispatch and retain state under each ceiling | Partial. Local suspension passes. Real provider costs unverified. |
+| 14 | Obtain independent scientific review covering design, data, counterexamples, uncertainty and replication | Pass. Separate AI reviewer implemented a fresh release-build procedure and examined design, data, uncertainty, replication and counterexamples. No human attestation. |
+| 15 | Stop unaffordable work before dispatch and retain state under each ceiling | Pass. Each limit suspended before dispatch in fault tests. A replay with the observed input count and a cap one nanodollar short blocked generation. No paid failure was induced. |
 | 16 | Finish after 11 verified steps, never retry success, refuse duplicate investigations | Pass. Three terminal jobs, recorded replay, deduplication tests. |
 | 17 | Run a standalone worker using persisted state without Codex IPC or credentials | Pass. Separate interpreter processes and CLI worker test. |
 | 18 | Start, pause, resume, stop and recover while protecting stale checkpoints | Pass. CLI exercise in insertion-1 and transition tests. |
-| 19 | Document and exercise setup, operation, recovery, review, billing and shutdown | Partial. Local runbook exercised. Live provider runbook awaits eligibility. |
-| 20 | Resolve critical defects and all mandatory gaps with reproducible checks | Blocked. See [limitations](KNOWN_LIMITATIONS.md). |
+| 19 | Document and exercise setup, operation, recovery, review, billing and shutdown | Partial. Setup, operation, recovery, review, scoped usage capture and stop exercised. Live provider reconciliation still pending. |
+| 20 | Resolve critical defects and all mandatory gaps with reproducible checks | Blocked. Provider settlement and capable-route eligibility remain open. See [limitations](KNOWN_LIMITATIONS.md). |
+
+## Rerun on 2026-12-26
+
+15 passed, 4 partial and 1 blocked. Acceptance requirements are unchanged.
+The approved generation has already run. Use the saved usage record for
+offline verification. Do not repeat the provider call.
+
+- [Independent scientific review](../research/evidence/independent-review.md)
+  and [verification code](../research/evidence/independent-review.py).
+- [Redacted provider result](../research/evidence/provider-check.json),
+  [financial control tests](../research/release/test_openai_check.py) and
+  [reconciliation instructions](RESEARCH_OPERATIONS.md).
 
 ## Evidence
 

@@ -116,7 +116,8 @@ Current.
 - [DITS research tooling](RESEARCH_OPERATIONS.md) is a standalone local
   developer experiment for paired byte-reuse trials. It requires a separately
   built probe, cached source and explicit local budget. Model responses are
-  fixtures. Live research billing and V1 release remain blocked. Use the
+  fixtures. The separate provider check succeeded once and is locked.
+  Research billing and V1 release remain blocked. Use the
   existing core tests without this tooling for normal product verification.
 
 - FACR video/photo identity and rendition experiments.

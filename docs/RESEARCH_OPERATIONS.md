@@ -23,14 +23,14 @@ node research/verify-evidence.mjs
 
 Use a clean build after any source change. The default Cargo target directory
 is required. On Unix the interpreter path is research/.venv/bin/python.
-No Python packages or API key are needed. The tests use temporary local
+The local worker and offline tests need no additional Python packages or API key. The tests use temporary local
 approvals, mocked sources and real bounded Rust executions. The Node audit
 reads checked-in evidence only.
 
 ## Run a bounded local study
 
 Review the [budget policy](RESEARCH_BUDGET_POLICY.md) first. Only run the
-approval line if authorizing these local limits. No command enables paid work.
+approval line if authorizing these local limits. The local study commands below cannot start paid work.
 
 ```powershell
 & $py -E research/engine.py literature
@@ -110,4 +110,65 @@ Inspect knowledge for current classifications and report for original evidence.
 On unexpected charges, suspected tampering, inconsistent results or a changed
 dependency, issue emergency, stop listeners, preserve evidence and inspect
 history and usage. Never paste keys or raw environment dumps into reports.
-The live integration is unavailable. See [limitations](KNOWN_LIMITATIONS.md).
+The separate one-shot provider verification is locked. See [limitations](KNOWN_LIMITATIONS.md).
+
+## V1 provider check and reconciliation
+
+The owner authorized exactly one GPT-5.4 mini generation. It completed at
+2026-12-26 18:31:36 UTC. **Do not repeat it.** The fixed provider ledger
+is halted. The research worker is separate and remains disabled. No grant
+expiry or additional spending allowance was supplied. See the
+[redacted observation](../research/evidence/provider-check.json).
+
+The following commands are offline. They neither invoke a model nor enable
+the worker. Run from the repository root after the setup above.
+
+```powershell
+& $py -I -m unittest discover -s research/release -v
+& $py -I research/release/openai_check.py status
+& $py -I research/release/openai_check.py stop
+python -I research/evidence/independent-review.py
+```
+
+The last command requires Rust 1.97.1 and cached dependencies. See the
+[independent review](../research/evidence/independent-review.md).
+The provider check uses HTTPS to api.openai.com, the existing application
+environment key and explicit organization and project headers. It makes
+no changes to desktop authentication. The metadata command can list
+models and check permissions without inference. Set OPENAI_ORG_ID and
+OPENAI_PROJECT_ID to the owner-confirmed identifiers for scoped checks.
+Never supply a key as a command argument. The ordinary key cannot read
+project administration or Costs on this account. Do not replace it with
+an administrator credential.
+
+The one-shot verification used a private approval in research/.state,
+an exclusive SQLite slot, a free exact input count and a 32-token output
+cap. The owner verified eligibility for the mini snapshot, standard rates,
+no overages and a one-cent total ceiling. The local approval window was
+ten minutes. It does not establish the provider grant expiry. The status
+command shows the original ceiling, maximum reservation, observed tokens,
+rate-based cost and any provider settlement, all amounts in USD nanodollars.
+The slot cannot be reused even after a failure or successful reconciliation.
+Stop blocks future dispatch and cannot recall an already sent request.
+Preserve research/.state/v1-provider.sqlite with restricted access.
+Never remove the ledger or change working copies to bypass the limit.
+
+For reconciliation, the owner should use the
+[Costs export](https://help.openai.com/en/articles/10478918-reviewing-api-usage-and-costs)
+filtered to DITS-Research, date, model and the isolated request. Confirm
+whether unrelated spend, rounding or credit offsets obscure the amount.
+Use only an independently established gross metered USD amount before grant
+offsets. Convert exactly to integer nanodollars by multiplying by 10^9.
+Do not enter a local estimate, a rounded zero or a pooled project total.
+Once the exact isolated amount is established, run the following offline
+command with that integer in $providerNanodollars.
+
+```powershell
+& $py -I research/release/openai_check.py reconcile $providerNanodollars
+& $py -I research/release/openai_check.py status
+```
+
+A mismatch persists as disputed and requires investigation. Matching
+settlement does not authorize another request. If isolation is unavailable,
+keep the gate open and obtain a provider-confirmed breakdown. Never send
+credentials, account exports containing unrelated costs or a raw error log.

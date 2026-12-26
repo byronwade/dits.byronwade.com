@@ -4,8 +4,11 @@
 
 ## Current authorizations
 
-The live API allowance is zero. No credential reader or provider transport is
-enabled. Codex authentication remains separate. An environment key's presence
+The remaining live allowance is zero. The owner approved one check capped at
+USD 0.01, with free token counting, eligible unexpired mini credits and no
+overages. That single generation completed and the provider ledger is halted.
+No research worker authorization follows from this approval. Codex
+authentication remains separate. An environment key's presence
 proves neither identity nor entitlement. The local approval example authorizes
 only synthetic accounting and bounded CPU tests in the selected database.
 The literature command contacts two fixed public USENIX addresses explicitly.
@@ -43,7 +46,23 @@ Emergency deletes approval, revokes active leases and suspends queued work.
 It never deletes charges. Raising limits requires a new local approval. A
 replacement approval cannot erase usage. No automatic purchases or overages.
 
-## Required before live operation
+## Closed V1 verification allowance
+
+The release adapter uses a single durable lifetime slot across both roles.
+It reserves all available test allowance before the free input count. Before
+generation it requires the uncached input charge plus the full output cap
+to fit every ceiling. A refused request stays suspended. Any ambiguous
+outcome retains its reservation. The owner-approved per-request, agent,
+investigation, daily and monthly test ceilings were each bounded by the
+same single USD 0.01 authorization. This is separate from synthetic units.
+
+The [record](../research/evidence/provider-check.json) shows 27 input tokens,
+zero cached tokens and five output tokens. At USD 0.75 and USD 4.50 per
+million input and output tokens, the maximum reservation for 32 output
+tokens was USD 0.00016425. The calculated cost is USD 0.00004275. Independent
+settlement remains outstanding. The remaining ceiling cannot fund more work.
+
+## Required before live research operation
 
 Obtain operator evidence of organization and DITS-Research IDs, credential
 scope, allowed services and model snapshots, runtime compatibility, credit
@@ -58,4 +77,4 @@ usage, preserve uncertain reservations across crashes, suspend on unknown
 pricing or identity, and demonstrate the same limits under concurrency.
 Require project usage reconciliation and an emergency-stop exercise. No
 provider alerts can substitute for local enforcement. Until these checks
-pass, no live model calls, credit use, or release.
+pass, no further live calls, credit use or release.

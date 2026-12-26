@@ -4,13 +4,24 @@
 
 ## Mandatory release blockers
 
-- No verified organization, project binding, eligible models or services,
-  credits, live usage reporting, approved financial limits or paid integration.
-  Offline fixture advice has no scientific authority. No provider transport,
-  production billing reconciliation or live planning and review has been tested.
-- Independent scientific review remains outstanding. A second calculation or
-  matching replay shares assumptions and solver code. Operator-supplied review
-  hashes are references only. The application does not authenticate reviewers.
+- The owner supplied organization and project IDs and confirmed credit
+  eligibility for one GPT-5.4 mini verification. The API accepted both
+  scope headers, returned the same organization label with and without
+  them and echoed the project ID. The organization label differs from the
+  supplied organization ID. The project administration and Costs endpoints
+  returned HTTP 403. Project name and grant eligibility therefore rely on
+  owner confirmation. Independent reconciliation of the metered amount
+  requires the owner's isolated provider expense record.
+- Standard GPT-5.4 was visible, with route selection tested offline. No owner
+  confirmation of credit eligibility for that second route, grant expiration
+  date or continuing research allowance was supplied. No further live call
+  is authorized. Worker advice remains synthetic.
+
+## Evidence boundaries
+
+- A separate AI reviewer completed an [independent computational
+  procedure](../research/evidence/independent-review.md). Both implementations
+  depend on the same canonical library. No human attestation is claimed.
 - Current automation selects from three DITS edits and one curated primary
   source. It cannot discover arbitrary new theories, validate new bibliographies
   or propose a reviewed protocol change without engineering work. The bounded
@@ -24,7 +35,15 @@
   locked dependencies and fixture. A changed PDF or source tree requires review.
   No compatibility guarantee exists for internal research state across revisions.
 
-## Verification constraints
+## Platform classification
+
+None of the four pre-existing checks below is a mandatory engine release
+gate. The investigation runtime uses dits-core directly with a Python
+worker. It has no CLI server, FUSE, Next.js or generated web dependency.
+The scoped core tests, formatting, Clippy, standalone worker, release
+benchmarks and separate review build passed. Keep the wider failures visible
+as platform and repository maintenance issues. Do not infer a clean workspace
+or general Windows CLI support from the scoped results.
 
 On Windows the repository-wide Rust test build fails at the existing Unix-only
 symlink import in apps/cli/src/store/remote_server.rs. All-feature workspace
@@ -36,8 +55,8 @@ No platform, CLI or web changes were made to conceal these results.
 
 ## Initial scientific roadmap
 
-1. Independently review the recorded study and repeat it on a separate build.
-   In particular, challenge seed independence and the file-length selection.
+1. Completed separate-build review, including seed and length selection.
+   Broader generalization remains unresolved.
 2. Preregister a DITS-only suffix sensitivity study varying distance to fixed
    boundaries and final chunk lengths. Check when the tail explanation fails.
 3. If justified, validate on a separately licensed, checksum-pinned media corpus.

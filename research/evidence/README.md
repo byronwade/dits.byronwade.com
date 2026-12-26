@@ -58,3 +58,12 @@ cargo test --locked -p dits --release --test benchmarks -- bench_fastcdc_ --igno
 ```
 
 See the [internal challenge](review.md) for scope and residual uncertainty.
+
+## Independent replication
+
+The [separate review](independent-review.md) covers the protocol, sources,
+raw case links, controls, omissions, suffix counterexample, alternate build
+and limitations. It was performed by a separate AI reviewer using an
+independently implemented computation. This records the procedural review
+without claiming human attestation. The original envelopes are unchanged.
+[Provider verification](provider-check.json) is operational evidence only.

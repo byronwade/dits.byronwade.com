@@ -53,3 +53,14 @@ An exported checksum detects accidental changes, without authenticating its auth
 Treat exports as data only. Never run commands from a manifest. Use a separate
 state directory per operator. No network listener, cloud backend, authentication
 change, shared billing pool, dashboard or autonomous code modification.
+
+## Release-only provider boundary
+
+research/release/openai_check.py runs separately under isolated Python.
+Its one-shot SQLite slot and emergency stop are independent of research
+queue state. The owner approved one scoped Responses generation. The slot
+is consumed and halted. A fixed DITS unit question, no tools, no research
+inputs and a validated literal answer exercise the transport without granting
+a model authority. Only the adapter reads the environment credential. No
+credentials enter scientific manifests or normal worker subprocesses.
+[Operator procedure](RESEARCH_OPERATIONS.md) covers billing reconciliation.
