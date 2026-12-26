@@ -1,5 +1,7 @@
 # DITS research baseline
 
+**Maturity:** Experimental
+
 Audit of 8b7ea8f4bead53a0ca7bdbda1ec1196aadc790b9 before implementation.
 The working tree already reported packages/npm/bin/dits modified. Exclude it.
 

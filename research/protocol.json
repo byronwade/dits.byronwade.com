@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "question": "For this DITS corpus does inserting one byte yield greater mean exact chunk reuse than fixed blocks?",
+  "hypothesis": "Mean paired reuse difference is positive.",
+  "alternative": "Mean paired reuse difference is zero or negative.",
+  "equation": "delta = (reused_CDC_bytes - reused_fixed_bytes) / edited_bytes",
+  "assumptions": "Each edited chunk present at least once in the original counts in full. No index or encoding overhead.",
+  "precision": "integer bytes, exact rational ratios",
+  "fixed_bytes": 65536,
+  "edit_hex": "ff",
+  "length": 300000,
+  "seeds": [305419896, 1, 2, 3, 4, 5, 6, 7],
+  "limits": "Synthetic LCG panel and one repository fixture. No population inference or physical validation.",
+  "criteria": "Exact agreement of stream and memory traces, golden vector, byte and identity accounting. Require same sign class after every single omission. Otherwise inconclusive.",
+  "max_attempts_per_step": 2,
+  "timeout_seconds": 10
+}
