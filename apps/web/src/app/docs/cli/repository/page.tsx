@@ -48,15 +48,15 @@ export default function RepositoryCommandsPage() {
       <DocPageHeader
         eyebrow="CLI Reference"
         title="Repository Commands"
-        description="Create and inspect local repositories. Local-filesystem clone is current; network repository exchange is not."
+        description="Create and inspect local repositories. Clone accepts a local filesystem path only."
       />
-
-      <Callout type="warning" title="Remotes fail closed" className="not-prose my-6">
-        <code>push</code>, <code>pull</code>, <code>fetch</code>, and
-        <code> sync</code> return a nonzero error for both local-path and Internet
-        remotes without changing objects, refs, or the working tree. Network
-        clone also fails. A saved remote URL is configuration, not a working
-        backup or collaboration channel.
+      <Callout type="warning" title="Back up before receiving changes" className="not-prose my-6">
+        Saving a remote records a location. In compatible source builds,
+        experimental <code>sync</code> and <code>pull</code> can fast-forward
+        one branch from a trusted local or HTTP(S) source. Push accepts local
+        paths only. These operations can change working files. Network push,
+        standalone fetch and network clone are disabled. See the{" "}
+        <Link href="/docs/cli/remotes">remote command guide</Link>.
       </Callout>
 
       <Table className="not-prose my-6">
@@ -118,7 +118,7 @@ dits clone /srv/repos/project ./review-copy --branch review`}
         If source and destination share a disk, account, or failure domain, they
         can be lost together. Use a separately managed backup process for
         important data and verify restored files independently. Clone copies
-        committed objects, refs, and local configuration—not working-tree
+        committed objects, refs, and local configuration, not working-tree
         changes, the index, locks, audit records, generated proxy/metadata
         caches, lifecycle records, or experimental project side stores.
       </Callout>

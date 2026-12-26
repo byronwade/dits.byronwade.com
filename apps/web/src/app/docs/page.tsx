@@ -31,7 +31,7 @@ const sections = [
   {
     icon: Terminal,
     title: "CLI reference",
-    description: "Commands and flags generated or checked against the current binary.",
+    description: "Commands checked against the source build, with examples and limits.",
     href: "/docs/cli-reference",
     label: "Current",
   },
@@ -52,7 +52,7 @@ const sections = [
   {
     icon: Waypoints,
     title: "Status and roadmap",
-    description: "What is current, experimental, roadmap, or historical—and the gates between them.",
+    description: "Current, experimental, design and historical capabilities and the gates between them.",
     href: "/docs/roadmap",
     label: "Read before adopting",
   },
@@ -69,8 +69,10 @@ export default function DocsPage() {
 
       <Callout type="warning" title="Alpha safety" className="not-prose my-6">
         Use Dits only on disposable or independently backed-up projects. Verify
-        restored files. Network <code>push</code>, <code>pull</code>, <code>fetch</code>,
-        <code> sync</code>, network clone, and P2P transfer are not implemented.
+        restored files. In matching source builds, experimental{" "}
+        <Link href="/docs/cli/remotes">one-way receive</Link> can fast-forward
+        one branch from a trusted source and change working files. Network
+        push, standalone fetch and network clone are disabled.
       </Callout>
 
       <div className="not-prose my-10 grid gap-4 md:grid-cols-2">
@@ -97,21 +99,28 @@ export default function DocsPage() {
       <h2>How to read these docs</h2>
 
       <p>
-        Capability labels are contracts: <strong>Current</strong> means a real local
-        command path with relevant tests; <strong>Experimental</strong> means runnable
-        but unstable or incompletely validated; <strong>Roadmap</strong> is not
-        implemented; and <strong>Historical</strong> is retained context rather than
-        current architecture.
+        <strong>Current</strong> means implemented and tested in the supported
+        product. <strong>Experimental</strong> covers bounded features with
+        documented limits. <strong>Design</strong> covers proposals and
+        scaffolding. <strong>Historical</strong> preserves earlier work.
       </p>
 
       <h2>Current product boundary</h2>
 
       <ul>
-        <li>The canonical engine is the Rust workspace under <code>apps/cli</code>.</li>
+        <li>The Rust workspace contains <code>packages/dits-core</code> and <code>apps/cli</code>.</li>
         <li>Local history, chunk storage, and exact checkout are the core alpha claim.</li>
         <li>MP4, FACR, photo, proxy, VFS, and semantic graph paths need broader proof.</li>
+        <li>The separate experimental research worker has no role in product operation.</li>
         <li>The former backend under <code>legacy/backend-crates</code> is historical.</li>
         <li>API, SDK, P2P, cloud, and deployment pages describe design unless explicitly promoted.</li>
+        <li>
+          The research agenda is{" "}
+          <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md">
+            RESEARCH.md
+          </Link>
+          . Structure-aware media measurements are experimental source-build evidence.
+        </li>
       </ul>
 
       <Callout type="note" title="Evidence standard" className="not-prose my-8">

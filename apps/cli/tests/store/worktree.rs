@@ -2,10 +2,7 @@
 
 use std::fs;
 
-use dits::{
-    core::FileMode,
-    store::{OverwritePolicy, OverwriteReason, RepoError},
-};
+use dits::store::{OverwritePolicy, OverwriteReason, RepoError};
 
 use crate::support::{media, Fixture};
 
@@ -331,6 +328,8 @@ fn a_tree_with_a_file_and_a_folder_of_the_same_name_is_refused() {
 #[test]
 fn the_executable_bit_is_the_only_mode_that_counts() {
     use std::os::unix::fs::PermissionsExt;
+
+    use dits::core::FileMode;
 
     let fixture = Fixture::new();
     let set_mode = |mode| {

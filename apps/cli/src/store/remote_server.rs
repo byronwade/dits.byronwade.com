@@ -347,7 +347,10 @@ pub async fn start_server(base_dir: PathBuf, bind: &str, port: u16) -> anyhow::R
 
 #[cfg(test)]
 mod tests {
-    use std::os::unix::fs::symlink;
+    #[cfg(unix)]
+    use std::os::unix::fs::{symlink as symlink_dir, symlink as symlink_file};
+    #[cfg(windows)]
+    use std::os::windows::fs::{symlink_dir, symlink_file};
 
     use axum::{
         body::Body,
@@ -435,7 +438,7 @@ mod tests {
         fs::write(&outside, b"should-not-leak").unwrap();
         let link = repo.join(".dits/objects/chunks/ab").join("cd".repeat(31));
         fs::remove_file(&link).unwrap();
-        symlink(&outside, &link).unwrap();
+        symlink_file(&outside, &link).unwrap();
 
         let app = Arc::new(RepoServer::new(tmp.path().to_path_buf())).router();
         let hash = "ab".to_string() + &"cd".repeat(31);
@@ -462,7 +465,7 @@ mod tests {
         let git = repo.join(".dits/objects/git");
         fs::create_dir_all(git.join("hooks")).unwrap();
         fs::write(git.join("hooks/local"), "private").unwrap();
-        symlink(&repo, tmp.path().join("linked")).unwrap();
+        symlink_dir(&repo, tmp.path().join("linked")).unwrap();
         let app = Arc::new(RepoServer::new(tmp.path().to_owned())).router();
         let (status, body) = call(app.clone(), "/repos/demo/object-list").await;
         assert_eq!(status, StatusCode::OK);

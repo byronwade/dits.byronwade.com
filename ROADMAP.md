@@ -1,6 +1,8 @@
 # Dits Roadmap
 
-**Maturity:** Execution plan. This document describes unfinished work.
+**Maturity:** Design
+
+This execution plan describes unfinished work.
 
 [docs/STATUS.md](docs/STATUS.md) is the authority for shipped behavior. This
 roadmap orders work by safety, compatibility, and proof. A later milestone does
@@ -19,6 +21,10 @@ Dits accepts a feature into the Current product only when it has:
 - user documentation generated from or checked against the implementation.
 
 ## Milestone 0 — credibility and data safety
+
+Track [experimental research verification](docs/testing/research-engine-v1.md)
+separately from product milestones. A local simulation cannot promote a
+product capability or satisfy the repository-format gate.
 
 **Outcome:** local add, commit, checkout, and inspection are safe enough to form
 the foundation of every later feature.
@@ -176,10 +182,7 @@ Until the earlier exit gates are met, do not prioritize:
 
 ## Progress reporting
 
-Milestone status is derived from accepted issues, conformance results, and the
-root workspace—not from phase names in marketing copy. Update, in order:
-
-1. implementation and tests;
-2. [docs/STATUS.md](docs/STATUS.md);
-3. this roadmap;
-4. the website status surfaces.
+Use accepted issues, conformance results and the implementation to assess
+each milestone. Follow the [change order](AGENTS.md#change-order) for product
+changes. The [scientific agenda](RESEARCH.md#standing-priorities) governs
+research priorities independently.

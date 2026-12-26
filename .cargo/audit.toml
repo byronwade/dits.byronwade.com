@@ -9,9 +9,9 @@
 ignore = [
     # bincode 1.x is unmaintained. It remains in the legacy-index/encrypted-
     # chunk readers and experimental in-process/QUIC demo framing. P2P product
-    # commands and repository remotes fail closed. Every remaining decoder now
-    # has an enclosing byte/allocation limit and matching writers enforce the
-    # same cap. Migration to a maintained format remains tracked separately
+    # commands and network push fail closed. The trusted receiver is experimental.
+    # Each remaining decoder has a byte/allocation limit. Matching writers
+    # enforce the same cap. Migration to a maintained format remains tracked separately
     # because bincode 2.x rewrites the API and encoding.
     "RUSTSEC-2025-0141",
 

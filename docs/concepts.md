@@ -251,6 +251,12 @@ a proprietary editing application or codec as its first move.
 
 ## 8. Deduplication metrics
 
+The [experimental research protocol](../research/experiments/byte-insertion.md) measures the
+fraction of edited bytes covered by exact chunks already present in one
+original. Its paired difference compares that fraction with fixed blocks.
+Storage growth, encoded output size and transfer savings require separate
+measurements.
+
 “Deduplication ratio” is ambiguous unless the formula is stated. Dits
 benchmarks should report at least:
 

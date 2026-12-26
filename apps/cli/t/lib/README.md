@@ -4,7 +4,10 @@ Shared utilities and helper functions for Dits CLI tests.
 
 ## Overview
 
-These libraries provide common functionality used across multiple test suites, following the Git test framework conventions.
+These are helpers in `apps/cli/t/lib`. The [top-level harness](../test-lib.sh)
+and its sibling helpers have distinct implementations. Use the imports from
+the actual test script and the [current guide](../../tests/README.md) for CI
+commands. A helper by itself establishes no test coverage.
 
 ## Libraries
 
@@ -22,22 +25,22 @@ These libraries provide common functionality used across multiple test suites, f
 **Functions**:
 - `test_create_chunking_file()` - Create test files with predictable chunk boundaries
 - `test_verify_chunking()` - Verify chunking results and deduplication
-- `test_chunk_sizes()` - Validate chunk size distributions
+- `test_chunking_sizes()` - Validate chunk size distributions
 
 ### `lib-repo.sh` - Repository Test Helpers
 **Purpose**: Common repository operations for tests
 **Functions**:
 - `test_repo_init()` - Initialize test repositories
 - `test_repo_commit_file()` - Add and commit files
-- `test_repo_verify_structure()` - Validate repository structure
-- `test_repo_status()` - Check repository status
+- `test_repo_file_content()` - Check file contents
+- `test_repo_is_clean()` - Check the working tree
 
 ### `lib-video.sh` - Video Processing Test Helpers
 **Purpose**: Video file handling and MP4-specific tests
 **Functions**:
-- `test_create_video_file()` - Generate test video files
-- `test_verify_video_chunks()` - Validate video-aware chunking
-- `test_mp4_structure()` - Check MP4 atom parsing
+- `test_create_minimal_mp4()` - Generate test video files
+- `test_mp4_roundtrip()` - Check MP4 reconstruction
+- `test_mp4_inspect()` - Check MP4 atom parsing
 
 ## Usage
 
@@ -52,8 +55,8 @@ test_description="Test my feature"
 . ./lib/test-lib.sh
 
 # Include specialized libraries as needed
-. ./lib/lib-repo.sh
-. ./lib/lib-chunking.sh
+. "$TEST_DIRECTORY/lib/lib-repo.sh"
+. "$TEST_DIRECTORY/lib/lib-chunking.sh"
 
 # Your tests here
 test_expect_success "my test" '
@@ -76,15 +79,14 @@ echo "test content" > test.txt
 ```bash
 # Use helper functions for common operations
 test_repo_init "my-repo"
-test_repo_commit_file "my-repo" "test.txt" "Test commit"
+test_repo_commit_file "my-repo" "test.txt" "Test content" "Test commit"
 ```
 
 ### Assertions
 ```bash
 # Use descriptive test names
-test_expect_success "file is properly chunked" '
-    "$DITS_BINARY" add test.bin &&
-    # Verify chunking results
+test_expect_success "stage a binary file in an initialized repository" '
+    "$DITS_BINARY" add test.bin
 '
 
 test_expect_failure "invalid operation fails" '

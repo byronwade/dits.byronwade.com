@@ -52,7 +52,7 @@ export default function AiDocsOverview() {
         <li>No model registry, experiment tracker, or pipeline orchestrator.</li>
         <li>No similarity-addressed object identity.</li>
         <li>No recompute service or reproducibility guarantee.</li>
-        <li>No network artifact transfer or hosted service.</li>
+        <li>No managed model distribution or hosted service.</li>
       </ul>
 
       <p>

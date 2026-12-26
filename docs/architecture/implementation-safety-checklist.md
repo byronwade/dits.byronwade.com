@@ -524,4 +524,4 @@ _________________________________
 - [Known Issues and Solutions](./known-issues-and-solutions.md)
 - [Edge Cases and Failure Modes](./edge-cases-failure-modes.md)
 - [Security Architecture](./security.md)
-- [Historical Hosted-Service Runbooks](../operations/runbooks/README.md)
+- [Historical Hosted-Service Runbooks](../archive/runbooks/README.md)

@@ -53,11 +53,11 @@ backup encryption.
 
 ## Network exposure
 
-Repository `push`, `pull`, `fetch`, and `sync` are not functional transports.
-They return a nonzero error for both local-path and Internet remotes without
-changing objects, refs, or the working tree. Network clone is also unavailable;
-only local-filesystem clone is current. No TLS, QUIC, P2P, or remote-authentication
-claim applies to repository exchange today.
+On matching source builds the [experimental receiver](../adr/0007-receiver-driven-sync.md)
+can import objects and fast-forward a branch via `sync` or `pull` from a
+trusted local or HTTP(S) source. Receiving into the current branch can write
+working files. Use an isolated copy and inspect a fresh branch first. `push`
+is local-path only. Network clone, standalone `fetch` and P2P are disabled.
 
 `dits serve` is a narrow embedded object server, not a secure remote. It binds to
 loopback by default (optional non-loopback `--bind`), has no authentication or

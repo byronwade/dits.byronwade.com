@@ -13,9 +13,9 @@ a reversible local evaluation:
 5. Compare bytes and run `dits fsck`.
 6. Record any metadata, symlink, permission, or media-format loss before expanding scope.
 
-Do not delete or rewrite the source system based on an alpha experiment. Network clone
-and transfer commands are unavailable; local filesystem clone is the only current copy
-workflow.
+Keep the source system intact. Use local filesystem clone for a repository
+copy. The [experimental receiver](../adr/0007-receiver-driven-sync.md)
+can advance one branch. Network clone remains unavailable.
 
 See [`../STATUS.md`](../STATUS.md),
 [Getting Started](../user-guide/getting-started.md), and the

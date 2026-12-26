@@ -35,17 +35,16 @@
 
 > [!WARNING]
 > **Alpha, v0.1.5.** Evaluate Dits on disposable or independently backed-up
-> projects, not as the only copy of important data. The local engine works;
-> Internet repository sync, P2P, hosted services, and official SDKs do not.
+> projects. Matching source builds can receive a branch from a trusted peer
+> experimentally. P2P transfer, hosted services and official SDKs remain unavailable.
 > See the [authoritative implementation status](docs/STATUS.md).
 
 ## What Dits is for
 
-Git is excellent at code and poor at big binary files. Every time a multi-gigabyte
-file changes, Git stores another whole copy, and Git LFS moves that problem to a
-separate store with pointer files, bandwidth quotas, and file locking. Most
-creative teams end up with folders named `final_v7_really_final` instead of a
-real history.
+Small edits to large binaries can produce large revisions, particularly
+after re-encoding. Git can compress and delta-pack objects. Git LFS stores
+payloads separately and keeps pointers in Git. Dits keeps the binary history
+locally and looks for identical chunks across versions.
 
 Dits is built for the files Git struggles with:
 
@@ -67,15 +66,16 @@ What that changes in practice:
 
 | The problem | What Dits does |
 |---|---|
-| Editing a 10 GB video, scene, or PSD stores another 10 GB on every commit | Splits the file into content-defined chunks and stores only the chunks that actually changed |
+| A small edit can create a large new revision | Splits eligible binaries at content-defined boundaries and reuses identical stored chunks |
 | Binary assets end up outside version control, or locked behind Git LFS | Keeps Git-style local history for binaries: `add`, `commit`, `log`, `diff`, branches, tags, and checkout |
 | Code and assets live in separate histories | Routes text-like files through embedded Git objects and large binary files through the Dits chunk store, in one local repository |
-| A corrupted or truncated object can go unnoticed | Verifies every stored object against its content-derived BLAKE3 identifier before trusting it |
+| A corrupted or truncated object can go unnoticed | Verifies Dits chunk digests on read and offers `dits fsck` for repository checks |
 
-How much a commit saves depends on the edit. Inserting, trimming, or changing
-part of an otherwise identical file usually reuses most chunks. Re-encoding,
-recompressing, or exporting a file again can change most or all of its bytes,
-and then most chunks are new.
+How much a commit saves depends on the edit. A local change can preserve
+long byte ranges. Re-encoding or recompressing can change most or all
+of them. In the [controlled insertion study](research/evidence/README.md),
+fixed blocks reused more bytes on average for the synthetic suffix edits.
+The separate photo gave the opposite result.
 
 <p align="center">
   <img src="docs/assets/readme/03-storage-models.svg" alt="Four storage models for the same large binary: Git stores another whole blob per version; Git LFS keeps a pointer in Git and the whole object in a separate store; Perforce and cloud folders keep file-level copies on a server or drive; Dits is local-first, with FastCDC chunks named by BLAKE3 in .dits/objects and reused by Git-shaped commits." width="100%" />
@@ -87,13 +87,10 @@ and then most chunks are new.
 <p align="center">
   <img src="docs/assets/readme/01-content-defined-chunking.svg" alt="Streaming FastCDC splits shot_010.mov into variable-size chunks A through E, each named by BLAKE3. A later edit inside former chunk C writes only new chunks F and G; chunks A, B, D, and E are reused from .dits/objects/chunks, while C is kept for the first commit." width="100%" />
 </p>
-<p align="center"><em>Streaming FastCDC chooses boundaries from the bytes themselves. BLAKE3 names each chunk. A later edit writes only the chunks whose bytes changed.</em></p>
+<p align="center"><em>Streaming FastCDC chooses boundaries from the bytes themselves. BLAKE3 names each chunk. The example reuses identical chunks. An edit can also shift boundaries and prevent reuse.</em></p>
 
-1. **Chunk.** FastCDC content-defined chunking splits each large binary file at
-   boundaries determined by the content itself. When bytes are inserted or
-   changed in one place, the boundaries elsewhere stay the same, so unchanged
-   regions still produce the same chunks. Large classified binaries stream
-   through the chunker so peak buffers track `max_size`, not the whole file.
+1. **Chunk.** FastCDC splits eligible binary files at content-defined
+   boundaries. After an insertion, later cuts can realign with the original.
 2. **Address.** Each chunk is hashed with BLAKE3. That hash is the chunk's
    identity, so identical chunks are stored once and reads can be verified.
 3. **Record.** A commit records a manifest of the chunks that make up each file,
@@ -110,12 +107,12 @@ and then most chunks are new.
 <p align="center">
   <img src="docs/assets/readme/07-hybrid-workflow.svg" alt="One Dits commit stores text-like files such as engine.cpp, shade.glsl, export.py, and project.toml as embedded Git objects, and large binaries such as shot_010.mov, sky.exr, weights.safetensors, and wing.sldasm as FastCDC chunks. Checkout reconstructs both sides from the same HEAD." width="100%" />
 </p>
-<p align="center"><em>Hybrid storage is current. Text can keep line-oriented Git history. Large binaries use chunked BLAKE3 objects. One commit names both, so code and assets are snapshotted together.</em></p>
+<p align="center"><em>Dits can store text as embedded Git objects and large binaries as BLAKE3-addressed chunks. One commit names both, so code and assets are snapshotted together.</em></p>
 
 <p align="center">
   <img src="docs/assets/readme/06-revision-compounding.svg" alt="Side-by-side structural comparison: whole-file copies accumulate another complete object at revision 1, 10, and 50, while a Dits chunk store keeps identical FastCDC chunks once and writes new chunks only for changed byte ranges. Footer states this is scaling behavior, not a savings percentage." width="100%" />
 </p>
-<p align="center"><em>Whole-file copies grow with the revision count. A chunk store grows by changed regions. This is architecture, not a measured percentage. Re-encoding still writes mostly new chunks.</em></p>
+<p align="center"><em>This diagram compares storage layouts. The additional payload depends on exact chunk reuse, which can be low after re-encoding.</em></p>
 
 <p align="center">
   <img src="docs/assets/readme/04-verified-byte-recipes.svg" alt="Experimental research diagram of RecipeV1: an immutable source file stays as chunks; a small verified program pins the source manifest and path, copies ranges, applies a bounded edit, and records the output length and BLAKE3; readers reconstruct the exact result and check the full-file digest. Ordinary FastCDC chunks remain the fallback." width="100%" />
@@ -180,16 +177,17 @@ The exact command-by-command boundary lives in
 ## Status: alpha v0.1.5
 
 Dits is an alpha. Local history, chunked storage, and verification work today.
-Network `push`, `fetch`, and network clone are disabled; experimental source
-builds can exchange one branch with a trusted local path or HTTP(S) source.
+Network `push`, standalone `fetch` and network clone are disabled. Experimental
+source builds can receive one branch by fast-forward from a trusted path or
+HTTP(S) source. Only local paths support `push`. See the [receiver limits](docs/adr/0007-receiver-driven-sync.md).
 Treat the repository format as unstable, and keep independent backups.
 
 | Layer | Status | Goal |
 |---|---|---|
 | Exact source history | **Current alpha** | Verifiable local history and reconstruction for mixed text and binary projects |
 | Media-aware storage | **Current + experimental** | Preserve exact masters while representing supported structure and derived renditions separately |
-| Reproducible asset graph | **Research** | Make edits, dependencies, timelines, and provenance explicit and interoperable |
-| Verified collaboration | **Roadmap** | Exchange missing objects and update refs safely over an open, transport-independent protocol |
+| Reproducible asset graph | **Design** | Make edits, dependencies, timelines, and provenance explicit and interoperable |
+| Verified collaboration | **Design** | Exchange missing objects and update refs safely over an open, transport-independent protocol |
 
 The longer-term direction is closer to **Git plus a reproducible build graph for
 media** than another cloud drive or Git LFS wrapper: being able to ask which
@@ -202,7 +200,7 @@ that answer on another machine. Dits does not claim that today. Read the
 </p>
 <p align="center"><em>Direction, not a shipped team product. Experimental source builds can fast-forward one branch from a trusted local or HTTP(S) source. Network <code>push</code>, <code>fetch</code>, and network clone remain disabled.</em></p>
 
-## Evidence, not adjectives
+## Recorded benchmarks
 
 The latest checked-in [benchmark artifact](benchmarks/latest.json) was recorded
 on an Intel Xeon Linux runner at commit `15a8bda`. It includes both component
@@ -210,17 +208,17 @@ microbenchmarks and a bounded 32 MiB repository scenario:
 
 | Measurement | Observed result |
 |---|---:|
-| BLAKE3 hashing, 1 MiB blocks | 6,713.14 MB/s |
-| FastCDC chunking, 32 MiB input | 1,086.61 MB/s |
-| Streaming add of a 32 MiB binary | 213.21 ms · 150.09 MB/s |
+| BLAKE3 hashing, 1 MiB blocks | 6,713.14 MiB/s |
+| FastCDC chunking, 32 MiB input | 1,086.61 MiB/s |
+| Streaming add of a 32 MiB binary | 213.21 ms · 150.09 MiB/s |
 | Commit after the 32 MiB add | 3.10 ms |
 | Checkout of the 32 MiB binary | 22.47 ms |
 | Append-like 33 MiB revision | 428 existing chunks reused · 5 new chunks |
 
-In that synthetic append-like mutation, about **98.8% of the resulting chunk
-set was already present**. That is a concrete example of content-defined
-chunking resynchronizing around unchanged bytes, not a promise that every media
-edit will deduplicate similarly.
+The synthetic revision appended 1 MiB and changed a middle byte. Of 433
+resulting chunks, 428 were already present. This measures the share of chunks
+by count. The [insertion study](research/experiments/byte-insertion.md)
+uses a different workload and counts bytes.
 
 These results are not claims about production-scale repositories, network
 performance, memory use, or universal storage savings. See the
@@ -255,9 +253,13 @@ to follow its progress and help the right builders find it.
 | [Implementation status](docs/STATUS.md) | What is Current, Experimental, Design, or Historical |
 | [Getting started](docs/user-guide/getting-started.md) | Install, evaluate, restore, and verify safely |
 | [Core concepts](docs/concepts.md) | Objects, manifests, commits, refs, and repository vocabulary |
+| [Repository map](docs/architecture/repository.md) | Product, research and deployment boundaries |
+| [Documentation guide](docs/README.md) | Owners of each topic and archived material |
 | [Active architecture](docs/architecture/active-architecture.md) | Live workspace and dependency boundaries |
 | [Roadmap](ROADMAP.md) | Dependency-ordered delivery gates and linked issues |
 | [Product direction](REVIEW-AND-VISION.md) | Audience, positioning, competitive context, and decisions |
+| [Research engine](research/README.md) | Experimental, separately operated V1 tooling and offline checks |
+| [Study evidence](research/evidence/README.md) | Bounded insertion results, including the suffix counterexample |
 | [Research agenda](RESEARCH.md) | Open questions, evaluation rules, and affiliation limits |
 | [Contributing](CONTRIBUTING.md) | Newcomer paths, setup, checks, and pull-request expectations |
 | [Security](SECURITY.md) | Alpha limitations and private vulnerability reporting |

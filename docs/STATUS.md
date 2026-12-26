@@ -50,8 +50,10 @@ Named limitations:
 - Reflog recording covers commit and checkout actions. Other ref-changing
   commands may not yet append entries; when a reflog file is absent, `dits
   reflog` labels and displays a limited view reconstructed from commit history.
-- `restore --ours/--theirs` fails closed; merge-conflict resolution is not
-  implemented.
+- Matching source builds can select one side of an unresolved conflict with
+  `restore --ours <path>` or `restore --theirs <path>`. These operations can
+  replace working files or honor a deletion. Preserve both versions first.
+  See [conflict limits](architecture/merge-conflicts.md).
 - Destructive GC is disabled. `dits gc --dry-run` reports candidate unreachable
   objects; it does not delete objects or locks. Reachability and a quarantine
   policy must be complete before deletion is enabled.
@@ -113,6 +115,13 @@ Current.
 
 ## Experimental or feature-gated
 
+- [DITS research tooling](operations/research-engine/README.md) is a standalone local
+  developer experiment for paired byte-reuse trials. It requires a separately
+  built probe, cached source and explicit local budget. Model responses are
+  fixtures. The separate provider check succeeded once and is locked.
+  The [V1 release criteria](testing/research-engine-v1.md) remain open.
+  The [three completed trials](../research/evidence/README.md) measure
+  byte reuse on a fixed panel. The product builds and runs independently.
 - [Verified byte recipes](adr/0005-verified-byte-recipes.md) keep an immutable
   source and describe an exact result. Readers validate sizes, limits and the
   full file digest. A small edit is possible only when the output has useful
@@ -123,7 +132,8 @@ Current.
   require writes to every changed byte. Keep independent backups.
 - [One-way receive](adr/0007-receiver-driven-sync.md) supports trusted local
   and HTTP(S) sources. `sync` and `pull` receive one branch by fast-forward.
-  `push` accepts local paths only. The default checks the graph. An incremental
+  `push` accepts local paths only. `fetch-objects` copies objects without
+  updating refs. The default checks the graph. An incremental
   transfer relies on a previously verified local tip.
 - Source peers advertise recipe generation 10. Older readers can reject
   newer operations. Preserve the original and use a current reader to export
@@ -188,8 +198,9 @@ Not available:
 
 1. State Current, Experimental, Design, or Historical near the top of a
    capability document.
-2. Do not describe network transfer, P2P, remote locks, hosted APIs, SDKs, or
-   cloud tiers as usable today.
+2. Limit network claims to experimental one-way receive between trusted,
+   compatible peers. P2P, remote locks, hosted APIs, SDKs and cloud tiers
+   remain unavailable.
 3. Do not treat a demo transport as complete repository semantics.
 4. Do not treat perceptual similarity as exact identity.
 5. Distinguish measured, modeled, projected, and example figures.

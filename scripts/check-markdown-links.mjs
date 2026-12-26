@@ -9,16 +9,15 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const tracked = execFileSync(
   "git",
-  ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
+  ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "--",
+    "*.md", "*.mdc", "*.mdx", "apps/cli/t/README"],
   {
     cwd: root,
     encoding: "utf8",
   },
 )
-  .trim()
-  .split("\n")
-  .filter(Boolean)
-  .filter((file) => !file.startsWith("legacy/"));
+  .split("\0")
+  .filter(Boolean);
 
 const markdownLink = /(?<!!)\[[^\]]*\]\(([^)]+)\)/g;
 const failures = [];
@@ -62,4 +61,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`✓ ${tracked.length} maintained Markdown files have resolvable relative links.`);
+console.log(`✓ ${tracked.length} Markdown and rule files have resolvable relative links.`);

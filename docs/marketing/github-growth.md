@@ -88,8 +88,9 @@ One credible workflow is more shareable than a long speculative feature list.
 > I am building Dits, an open-source Rust VCS for projects where code lives
 > beside large media and binary assets. The current alpha provides Git-shaped
 > local history using FastCDC and BLAKE3-addressed storage, with verified local
-> reconstruction paths. Network sync and the semantic media graph are roadmap,
-> not shipped. I am looking for pipeline engineers, technical artists, and
+> reconstruction paths. Trusted one-way receive is experimental in compatible
+> source builds. The full semantic media graph remains a design. I am looking
+> for pipeline engineers, technical artists, and
 > storage/VCS developers willing to challenge the format with real fixtures and
 > failure cases.
 

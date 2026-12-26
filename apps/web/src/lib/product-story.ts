@@ -2,7 +2,7 @@ export const PRODUCT_POSITIONING = {
   category: "Open, local-first version control for large media and asset pipelines.",
   tagline: "Version the source. Explain every result.",
   description:
-    "Dits gives mixed code-and-media projects Git-shaped local history with chunked, content-addressed storage. Exact local workflows work today; semantic media and team sync are roadmap.",
+    "Dits gives mixed code and media projects Git-shaped local history with chunked, content-addressed storage. Structure-aware media versions and trusted one-way receive are experimental. Team services and the full semantic media graph remain design work.",
   version: "v0.1.5 alpha",
 } as const;
 
@@ -21,13 +21,13 @@ export const PRODUCT_LAYERS = [
   },
   {
     title: "Reproducible asset graph",
-    status: "Experimental",
+    status: "Design",
     description:
-      "Explicit edits, dependencies, frames, timelines, and renditions instead of treating every output as an unrelated blob.",
+      "Experimental byte recipes describe certain exact media versions. A complete graph linking edits, dependencies and renditions remains a proposal.",
   },
   {
     title: "Open collaboration protocol",
-    status: "Roadmap",
+    status: "Design",
     description:
       "Verified object exchange, resumable transfer, atomic refs, identity, authorization, and lock leases across interchangeable transports.",
   },
@@ -39,11 +39,13 @@ export const CURRENT_CAPABILITIES = [
   "Hybrid handling for text and large binary assets",
   "Byte-exact local reconstruction and integrity-oriented reads",
   "MP4 structure-aware code plus experimental FACR, photo, proxy, and VFS paths",
+  "npm installation on matching platforms, with a Rust source build for other targets",
 ] as const;
 
 export const CURRENT_LIMITATIONS = [
   "Alpha software: evaluate on disposable or independently backed-up projects",
-  "Network push, fetch, and network clone do not transfer repository data",
+  "Source builds offer experimental one-way receive from trusted peers and local-path push",
+  "Network push, standalone fetch, and network clone do not transfer repository data",
   "P2P, QUIC transport, a hosted service, public SDKs, and NLE plug-ins are not shipped",
   "FACR, photo edit logs, proxies, VFS, and broad media compatibility remain experimental",
 ] as const;
@@ -75,12 +77,12 @@ export const PRODUCT_MILESTONES = [
 export const MEASURED_BENCHMARKS = [
   {
     name: "BLAKE3 hashing",
-    value: "6,713.14 MB/s",
+    value: "6,713.14 MiB/s",
     detail: "1 MiB input, 200 iterations · Linux Xeon · 2026-08-04",
   },
   {
     name: "FastCDC streaming",
-    value: "1,102.98 MB/s",
+    value: "1,102.98 MiB/s",
     detail: "32 MiB input, 5 iterations · Linux Xeon · 2026-08-04",
   },
   {
@@ -109,7 +111,7 @@ export const CORE_FAQS = [
   {
     question: "Can my team push and pull today?",
     answer:
-      "Source builds can push to a local path and receive one branch from a trusted local or HTTP(S) source. Both require a fast-forward. The experimental server has no authentication. Keep it on loopback or an isolated, trusted network.",
+      "Not as a team workflow. Network push, the separate fetch command, and network clone are disabled. Experimental source builds can receive one branch with sync or pull, by fast-forward only, from a trusted local or HTTP(S) source. push accepts local paths only. P2P fails closed. dits serve has no authentication and binds to 127.0.0.1 by default.",
   },
   {
     question: "Is Dits safe for production?",

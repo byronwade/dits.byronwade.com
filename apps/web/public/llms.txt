@@ -23,7 +23,9 @@ Current product version: 0.1.5 alpha
 
 ## Capability boundary
 
-Current work is local and offline. Network push, pull, fetch, sync, P2P repository transfer, hosted services, official SDKs, and NLE plug-ins are not shipped. Media-aware FACR, proxy, photo, and VFS paths are experimental. Do not infer a capability from a placeholder command, design page, legacy crate, or test fixture.
+The CLI works offline. Matching source builds support experimental one-way fast-forward receive from a trusted local or HTTP(S) source and local-path push. Network push, standalone fetch, network clone and P2P are disabled. The embedded server is unauthenticated and defaults to loopback. Never expose it publicly. Hosted services, supported SDKs and NLE plug-ins remain unavailable. FACR, proxy, photo and VFS paths are experimental.
+
+The separate DITS research worker is experimental. Controlled byte-reuse results apply to their stated workloads. They do not establish universal savings or confer product capabilities.
 
 ## Preferred citations
 

@@ -2,7 +2,7 @@
 # check-cli-docs.sh — enforce "real or roadmap" documentation.
 #
 # Fails if:
-#   * a real command from `dits --help` is not mentioned in the CLI reference,
+#   * a real command from `dits --help` is absent from either maintained reference,
 #   * a known-fabricated command name reappears as if it were real,
 #   * a canonical architecture/research document is missing, or
 #   * a canonical document omits its maturity label.
@@ -29,14 +29,23 @@ COMMANDS="$("$BIN" --help 2>/dev/null \
   | awk '{print $1}' \
   | grep -vE '^(help)$')"
 
+# The site renders its table and JSON-LD from the same rows. Group telemetry
+# subcommands by the top-level token emitted by clap.
+WEB_REF="apps/web/src/app/docs/cli-reference/page.tsx"
+web_commands="$(sed -nE 's/^[[:space:]]*\{ name: "([a-z0-9-]+)( [^"]*)?", description: .*$/\1/p' "$WEB_REF")"
+
 count=0
 missing=()
+missing_web=()
 for cmd in $COMMANDS; do
   count=$((count+1))
   # Accept the command if it appears anywhere in the reference (as `cmd` or
   # `dits cmd`).
   if ! grep -qE "(\`${cmd}\`|dits ${cmd})" "$REF"; then
     missing+=("$cmd")
+  fi
+  if [[ $'\n'"$web_commands"$'\n' != *$'\n'"$cmd"$'\n'* ]]; then
+    missing_web+=("$cmd")
   fi
 done
 
@@ -53,6 +62,13 @@ done
 # Experimental, Design, or Research. STATUS.md is itself the maturity source.
 CANONICAL_DOCS=(
   "docs/concepts.md"
+  "docs/architecture/repository.md"
+  "docs/architecture/research-engine.md"
+  "docs/operations/research-engine/README.md"
+  "docs/testing/research-engine-v1.md"
+  "research/README.md"
+  "research/experiments/byte-insertion.md"
+  "research/evidence/README.md"
   "docs/data-structures/manifest-spec.md"
   "docs/architecture/active-architecture.md"
   "docs/performance/engineering-plan.md"
@@ -76,6 +92,11 @@ if (( ${#missing[@]} > 0 )); then
   printf '    %s\n' "${missing[@]}"
   status=1
 fi
+if (( ${#missing_web[@]} > 0 )); then
+  echo "✗ Commands from the binary missing in $WEB_REF:"
+  printf '    %s\n' "${missing_web[@]}"
+  status=1
+fi
 if (( ${#fabricated_hits[@]} > 0 )); then
   echo "✗ Fabricated/non-existent commands documented as real in $REF:"
   printf '    %s\n' "${fabricated_hits[@]}"
@@ -93,7 +114,7 @@ if (( ${#unlabelled_docs[@]} > 0 )); then
 fi
 
 if (( status == 0 )); then
-  echo "✓ CLI docs match the binary ($count commands documented)."
+  echo "✓ CLI and web references cover the binary ($count commands documented)."
   echo "✓ Canonical architecture documents are present and maturity-labelled."
 fi
 exit $status

@@ -115,10 +115,12 @@ max_size = 524288`}
 dits remote --verbose`}
       />
       <p>
-        Recording a remote works, but <code>push</code>, <code>pull</code>,{" "}
-        <code>fetch</code>, and <code>sync</code> fail closed without transferring data
-        in this alpha. Sparse-checkout also uses a separate <code>.dits/config</code>{" "}
-        file; it is not managed by <code>dits config</code>.
+        Saving a remote records a location. In compatible source builds,
+        <code>sync</code> and <code>pull</code> can receive one branch by
+        fast-forward from a trusted source. Review the{" "}
+        <Link href="/docs/cli/remotes">experimental transfer limits</Link>{" "}
+        first. Sparse checkout uses a separate <code>.dits/config</code> file
+        outside <code>dits config</code>.
       </p>
 
       <h2>Unsupported repository settings</h2>

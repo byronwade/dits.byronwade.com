@@ -171,7 +171,7 @@ only when a verified remote object source is wired through the same read path.
 
 ### P2P and remote transport: `apps/cli/src/p2p`, remote commands
 
-**Maturity:** Scaffolding/Design.
+**Maturity:** Design for P2P and a general protocol.
 
 [Trusted one-way receive](../adr/0007-receiver-driven-sync.md) is experimental.
 Network push and P2P remain disabled. A general protocol still needs
@@ -238,7 +238,7 @@ web documentation -> invented command behavior
 | FUSE | Experimental/feature-gated | `fuser` feature |
 | Local HTTP serve | Current utility | serve command |
 | Local push and trusted branch receive | Experimental | `STATUS.md` |
-| Network push, fetch and remote clone | Disabled | `STATUS.md` |
+| Network push, standalone fetch and remote clone | Disabled | `STATUS.md` |
 | P2P/QUIC repository transfer | Design/scaffolding | p2p/stream modules |
 | Hosted REST/DB/worker platform | Historical | `legacy/backend-crates` |
 | Public SDK ecosystem | Design | no stable public protocol |
@@ -307,6 +307,12 @@ A new writer must not silently emit a format older readers can misinterpret.
 - Keep quarantine/recovery options.
 
 ## 8. Documentation boundary
+
+The [repository map](repository.md) describes ownership outside the runtime.
+The [experimental investigation worker](research-engine.md)
+is developer tooling outside the product runtime. A Rust example depends on
+the public core library. Neither the core nor the CLI depends on the worker,
+its SQLite state or a model provider.
 
 Current user documentation may describe only:
 

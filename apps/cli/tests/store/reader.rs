@@ -71,17 +71,12 @@ fn a_damaged_chunk_is_an_error_and_never_wrong_bytes() {
     let entry = entry(&fixture, "take.raw");
     let damaged = &entry.chunks[1];
     let hex = damaged.hash.to_hex();
-    let stored = walkdir::WalkDir::new(fixture.repo.dits_dir().join("objects"))
-        .into_iter()
-        .filter_map(Result::ok)
-        .find(|file| {
-            file.path()
-                .to_string_lossy()
-                .replace('/', "")
-                .ends_with(&hex)
-        })
-        .unwrap()
-        .into_path();
+    let stored = fixture
+        .repo
+        .dits_dir()
+        .join("objects/chunks")
+        .join(&hex[..2])
+        .join(&hex[2..]);
     let mut bytes = std::fs::read(&stored).unwrap();
     bytes[100] ^= 1;
     std::fs::remove_file(&stored).unwrap();

@@ -2,7 +2,7 @@
 
 **Maturity:** Current
 
-Current security behavior is local path/ref validation, content verification, advisory locks, audit-log inspection, and fail-closed handling of disabled encryption and remote transfer. Authentication, authorization, tenant isolation, hosted audit policy, remote lock leases, and secure public serving are not Current.
+Current security behavior is local path/ref validation, content verification, advisory locks, audit-log inspection, and fail-closed handling of disabled encryption. The [experimental receiver](../adr/0007-receiver-driven-sync.md) requires a trusted source. Authentication, authorization, tenant isolation, hosted audit policy, remote lock leases, and secure public serving are not Current.
 
 See [`../STATUS.md`](../STATUS.md), the
 [active architecture](active-architecture.md), and

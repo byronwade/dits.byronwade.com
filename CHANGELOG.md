@@ -1,6 +1,6 @@
 # Changelog
 
-**Maturity:** Historical planning record with current-alpha corrections
+**Maturity:** Historical
 
 This file was started as a release-plan draft, and older entries are not proof
 that a capability shipped. The authoritative current product boundary is
@@ -17,8 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Current alpha corrections
 
-- Local `push`, `pull`, `fetch`, and `sync` fail nonzero without changing
-  objects, refs, or the working tree. Network clone is not implemented.
+- Matching source builds offer experimental fast-forward `sync` and `pull`
+  from trusted local or HTTP(S) sources, local-path `push` and object-only
+  `fetch-objects`. Network push, standalone `fetch` and network clone remain
+  disabled. See [ADR 0007](docs/adr/0007-receiver-driven-sync.md).
+- The separate [research tool](research/README.md) and its archived insertion
+  results have independent verification and release gates. They introduce
+  no change to the CLI or repository format.
 - The QUIC path is an in-process experimental demonstration, not a complete
   repository transport or remote-ref protocol.
 - FUSE mount/unmount is experimental, local-only, and available only in source

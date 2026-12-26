@@ -1,0 +1,355 @@
+{
+  "type": "injected errors only, excluded from research findings",
+  "code": "5c71f67fda951135580bacc6f6517547d6e43352",
+  "policy": {
+    "enabled": true,
+    "month": 80,
+    "day": 60,
+    "investigation": 18,
+    "planner": 10,
+    "solver": 48,
+    "reviewer": 20,
+    "models": {
+      "planner": "mock-small",
+      "reviewer": "mock-large"
+    }
+  },
+  "failed": [
+    {
+      "at": 1798309223,
+      "kind": "preregistered",
+      "detail": {
+        "fingerprint": "2a9e1035f2842cb7c6f3bb953e10e0e2dc3e9ab19677296228669626fa657986"
+      }
+    },
+    {
+      "at": 1798309223,
+      "kind": "claimed",
+      "detail": {
+        "model": "mock-small",
+        "role": "planner",
+        "step": 0
+      }
+    },
+    {
+      "at": 1798309223,
+      "kind": "error",
+      "detail": {
+        "cause": "TimeoutExpired",
+        "correction": "regenerate from pinned inputs and revalidate once",
+        "evidence": {
+          "controls": [],
+          "duration_ns": 156000000
+        },
+        "outcome": "queued",
+        "step": 0
+      }
+    },
+    {
+      "at": 1798309223,
+      "kind": "claimed",
+      "detail": {
+        "model": "mock-small",
+        "role": "planner",
+        "step": 0
+      }
+    },
+    {
+      "at": 1798309223,
+      "kind": "error",
+      "detail": {
+        "cause": "TimeoutExpired",
+        "correction": "manual review required",
+        "evidence": {
+          "controls": [],
+          "duration_ns": 172000000
+        },
+        "outcome": "failed",
+        "step": 0
+      }
+    }
+  ],
+  "corrected": [
+    {
+      "at": 1798309222,
+      "kind": "preregistered",
+      "detail": {
+        "fingerprint": "5c9ce2739c683b4852e0964f772352bafd3977e037b0fe84166c264a6f5ff6da"
+      }
+    },
+    {
+      "at": 1798309222,
+      "kind": "claimed",
+      "detail": {
+        "model": "mock-small",
+        "role": "planner",
+        "step": 0
+      }
+    },
+    {
+      "at": 1798309222,
+      "kind": "verified",
+      "detail": {
+        "outcome": "queued",
+        "regenerated": false,
+        "step": 0
+      }
+    },
+    {
+      "at": 1798309222,
+      "kind": "claimed",
+      "detail": {
+        "model": "local",
+        "role": "solver",
+        "step": 1
+      }
+    },
+    {
+      "at": 1798309222,
+      "kind": "error",
+      "detail": {
+        "cause": "dataset mismatch",
+        "correction": "regenerate from pinned inputs and revalidate once",
+        "evidence": {
+          "duration_ns": 187000000,
+          "raw": {
+            "edited": {
+              "memory": [
+                [
+                  0,
+                  70930,
+                  "eb5bcffdaf7945131ae95b7236cb53ea6c46ee571a2ef87d582d310e6e000f38"
+                ],
+                [
+                  70930,
+                  63867,
+                  "d9ed96f2100507b1e4e023547df92f153387175f0d02bac69d2691f0b9ea6aa9"
+                ],
+                [
+                  134797,
+                  112090,
+                  "d0fe5f0c6351af0069b64809fee2c52e49428d4f30afb42bab1c1bcc764ccc53"
+                ],
+                [
+                  246887,
+                  53114,
+                  "26077d705f927b8453ea190c10fad0863e74462a156ac877411c3471a8a689cd"
+                ]
+              ],
+              "stream": [
+                [
+                  0,
+                  70930,
+                  "eb5bcffdaf7945131ae95b7236cb53ea6c46ee571a2ef87d582d310e6e000f38"
+                ],
+                [
+                  70930,
+                  63867,
+                  "d9ed96f2100507b1e4e023547df92f153387175f0d02bac69d2691f0b9ea6aa9"
+                ],
+                [
+                  134797,
+                  112090,
+                  "d0fe5f0c6351af0069b64809fee2c52e49428d4f30afb42bab1c1bcc764ccc53"
+                ],
+                [
+                  246887,
+                  53114,
+                  "26077d705f927b8453ea190c10fad0863e74462a156ac877411c3471a8a689cd"
+                ]
+              ]
+            },
+            "elapsed_ns": 93999999,
+            "index": 0,
+            "original": {
+              "memory": [
+                [
+                  0,
+                  70929,
+                  "8978a66833daad5e84929e2bbe0c57e5db7a8d0a5fd575c51b8ec10f51f221cc"
+                ],
+                [
+                  70929,
+                  63867,
+                  "d9ed96f2100507b1e4e023547df92f153387175f0d02bac69d2691f0b9ea6aa9"
+                ],
+                [
+                  134796,
+                  112090,
+                  "d0fe5f0c6351af0069b64809fee2c52e49428d4f30afb42bab1c1bcc764ccc53"
+                ],
+                [
+                  246886,
+                  53114,
+                  "26077d705f927b8453ea190c10fad0863e74462a156ac877411c3471a8a689cd"
+                ]
+              ],
+              "stream": [
+                [
+                  0,
+                  70929,
+                  "8978a66833daad5e84929e2bbe0c57e5db7a8d0a5fd575c51b8ec10f51f221cc"
+                ],
+                [
+                  70929,
+                  63867,
+                  "d9ed96f2100507b1e4e023547df92f153387175f0d02bac69d2691f0b9ea6aa9"
+                ],
+                [
+                  134796,
+                  112090,
+                  "d0fe5f0c6351af0069b64809fee2c52e49428d4f30afb42bab1c1bcc764ccc53"
+                ],
+                [
+                  246886,
+                  53114,
+                  "26077d705f927b8453ea190c10fad0863e74462a156ac877411c3471a8a689cd"
+                ]
+              ]
+            },
+            "sha256": [
+              "980da8f2fe1a82321da95060b1b6d7a15fb90d23adc76aecaaa79861e02eb73a",
+              "deliberate test corruption"
+            ]
+          }
+        },
+        "outcome": "queued",
+        "step": 1
+      }
+    },
+    {
+      "at": 1798309222,
+      "kind": "claimed",
+      "detail": {
+        "model": "local",
+        "role": "solver",
+        "step": 1
+      }
+    },
+    {
+      "at": 1798309222,
+      "kind": "verified",
+      "detail": {
+        "outcome": "queued",
+        "regenerated": true,
+        "step": 1
+      }
+    },
+    {
+      "at": 1798309222,
+      "kind": "stop",
+      "detail": {
+        "step": 2
+      }
+    }
+  ],
+  "verified_after_retry": {
+    "duration_ns": 329000000,
+    "metrics": {
+      "cdc_bytes": 229071,
+      "delta": "229071/300001",
+      "edited_bytes": 300001,
+      "fixed_bytes": 0
+    },
+    "raw": {
+      "edited": {
+        "memory": [
+          [
+            0,
+            70930,
+            "eb5bcffdaf7945131ae95b7236cb53ea6c46ee571a2ef87d582d310e6e000f38"
+          ],
+          [
+            70930,
+            63867,
+            "d9ed96f2100507b1e4e023547df92f153387175f0d02bac69d2691f0b9ea6aa9"
+          ],
+          [
+            134797,
+            112090,
+            "d0fe5f0c6351af0069b64809fee2c52e49428d4f30afb42bab1c1bcc764ccc53"
+          ],
+          [
+            246887,
+            53114,
+            "26077d705f927b8453ea190c10fad0863e74462a156ac877411c3471a8a689cd"
+          ]
+        ],
+        "stream": [
+          [
+            0,
+            70930,
+            "eb5bcffdaf7945131ae95b7236cb53ea6c46ee571a2ef87d582d310e6e000f38"
+          ],
+          [
+            70930,
+            63867,
+            "d9ed96f2100507b1e4e023547df92f153387175f0d02bac69d2691f0b9ea6aa9"
+          ],
+          [
+            134797,
+            112090,
+            "d0fe5f0c6351af0069b64809fee2c52e49428d4f30afb42bab1c1bcc764ccc53"
+          ],
+          [
+            246887,
+            53114,
+            "26077d705f927b8453ea190c10fad0863e74462a156ac877411c3471a8a689cd"
+          ]
+        ]
+      },
+      "elapsed_ns": 94000000,
+      "index": 0,
+      "original": {
+        "memory": [
+          [
+            0,
+            70929,
+            "8978a66833daad5e84929e2bbe0c57e5db7a8d0a5fd575c51b8ec10f51f221cc"
+          ],
+          [
+            70929,
+            63867,
+            "d9ed96f2100507b1e4e023547df92f153387175f0d02bac69d2691f0b9ea6aa9"
+          ],
+          [
+            134796,
+            112090,
+            "d0fe5f0c6351af0069b64809fee2c52e49428d4f30afb42bab1c1bcc764ccc53"
+          ],
+          [
+            246886,
+            53114,
+            "26077d705f927b8453ea190c10fad0863e74462a156ac877411c3471a8a689cd"
+          ]
+        ],
+        "stream": [
+          [
+            0,
+            70929,
+            "8978a66833daad5e84929e2bbe0c57e5db7a8d0a5fd575c51b8ec10f51f221cc"
+          ],
+          [
+            70929,
+            63867,
+            "d9ed96f2100507b1e4e023547df92f153387175f0d02bac69d2691f0b9ea6aa9"
+          ],
+          [
+            134796,
+            112090,
+            "d0fe5f0c6351af0069b64809fee2c52e49428d4f30afb42bab1c1bcc764ccc53"
+          ],
+          [
+            246886,
+            53114,
+            "26077d705f927b8453ea190c10fad0863e74462a156ac877411c3471a8a689cd"
+          ]
+        ]
+      },
+      "sha256": [
+        "980da8f2fe1a82321da95060b1b6d7a15fb90d23adc76aecaaa79861e02eb73a",
+        "409d6a8a6ff93b99524f70a3f8010cd2e2a68322b6a0007cb2557bbea0c8f054"
+      ]
+    }
+  }
+}

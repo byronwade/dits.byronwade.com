@@ -19,22 +19,21 @@ export default function InstallationPage() {
       <DocPageHeader
         eyebrow="Getting started"
         title="Installation"
-        description="The v0.1.5 npm artifact packages Apple Silicon macOS and Windows x64. Other targets currently require a source build."
+        description="Install the local alpha from a matching npm package or build the Rust CLI from source."
       />
 
       <Callout type="warning" title="Alpha software" className="not-prose my-6">
-        Installation makes a local CLI available; it does not provide a hosted
-        account, team remote, or backup. Protect important source data independently.
+        The CLI runs locally. Keep independent backups and test restoration
+        before using important files.
       </Callout>
 
       <h2>Install from npm</h2>
 
       <Callout type="note" title="Packaged platforms" className="not-prose my-6">
-        The published v0.1.5 artifact contains <strong>darwin-arm64</strong> and
-        <strong> win32-x64</strong> binaries. It does not contain Linux, Intel
-        macOS, or Windows arm64 binaries. The release workflow already builds the
-        full platform matrix (including Linux glibc/musl), and future publishes
-        refuse an incomplete binary set.
+        Check the exact package version and binary list before installing.
+        The v0.1.5 npm artifact contains <strong>darwin-arm64</strong> and{" "}
+        <strong>win32-x64</strong> only. If your platform is missing, use a
+        source build.
       </Callout>
 
       <CodeBlock
@@ -44,8 +43,8 @@ dits --version`}
       />
 
       <p>
-        On either packaged target, the launcher requires Node.js 16 or later.
-        Equivalent package-manager commands are:
+        On each packaged target, the launcher requires Node.js 16 or later.
+        You can also install with Bun, pnpm or Yarn.
       </p>
 
       <CodeBlock
@@ -55,12 +54,22 @@ pnpm install -g @byronwade/dits
 yarn global add @byronwade/dits`}
       />
 
-      <h2>Build the repository source</h2>
+      <h2>Release targets and source builds</h2>
+      <p>
+        The{" "}
+        <a href="https://github.com/byronwade/dits.byronwade.com/blob/v0.1.7/.github/workflows/release.yml">
+          release workflow at tag v0.1.7
+        </a>{" "}
+        targets macOS on Apple silicon and Intel, Linux x64 and arm64
+        with glibc or musl, and Windows x64 and arm64. A particular
+        package can include fewer targets. The CLI and npm package
+        can also have different version numbers.
+      </p>
 
       <CodeBlock
         language="bash"
-        code={`git clone https://github.com/byronwade/dits.git
-cd dits
+        code={`git clone https://github.com/byronwade/dits.byronwade.com.git
+cd dits.byronwade.com
 cargo build --locked --release -p dits
 ./target/release/dits --version`}
       />

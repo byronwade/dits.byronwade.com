@@ -1,9 +1,9 @@
 # Comparative Benchmarks
 
-Real, one-machine, reproducible comparison of dits against the tools people actually
-use for large media — **git-lfs, restic, borg, xdelta3** — plus dits' own engine.
-Every number on the website's `/benchmarks` page comes from here. Nothing is projected
-or cited; if a number is shown, it was measured on one machine, or it isn't shown.
+Compare Dits with Git LFS, restic, borg and xdelta3 on declared workloads.
+The [showcase capture](latest.json) records commit `d022ba3f` on an Apple
+M2 Pro. [CI runs](ci-latest.json) have separate metadata and scope.
+Interpret each value with its profile, fixture, tool, method and exclusions.
 
 ## What it measures
 
@@ -13,15 +13,15 @@ for every tool, measured the same way (`du` of the repo/store before/after).
 
 Workloads (`workloads.mjs`):
 
-| id | what it is | who it's honest about |
-|----|------------|-----------------------|
-| `reexport` | small edit, full NLE-style re-export | **dits-generic loses** — re-encode shifts every byte |
-| `metadata` | rename / container tag change | CDC tools handle it well; dits marginally ahead |
-| `facr-regrade` | re-color a few frames (FACR) | dits ~98% — frame-addressed dedup |
-| `stream` | edit 2s of an HLS stream | dits re-ships ~1 of N segments |
-| `trim` | non-destructive trim | dits **0 bytes** (manifest reference) |
-| `photo` | non-destructive photo edit | dits **0 bytes** (edit log) |
-| `grade-all` | whole-clip color grade | **everyone loses** ~0% — total rewrite |
+| Workload | Edit | What to check |
+| --- | --- | --- |
+| `reexport` | Full NLE-style re-export after a small edit | A new encode can change most bytes. |
+| `metadata` | Rename or container tag | Compare stored overhead and reusable regions. |
+| `facr-regrade` | Recolor a few frames | Account for the prepared frame representation. |
+| `stream` | Edit two seconds of HLS | Count changed segments separately from transport overhead. |
+| `trim` | Non-destructive trim | A reference can avoid a new media payload. Metadata still matters. |
+| `photo` | Non-destructive photo edit | An edit log differs from a fully encoded file. |
+| `grade-all` | Whole-clip grade | Retain unfavorable full rewrites as controls. |
 
 Two extra series are produced by the **showcase** profile only:
 
@@ -40,7 +40,7 @@ npm run build:cli
 benchmarks/comparative/media/gen-media.sh small     # CI-sized fixtures
 # benchmarks/comparative/media/gen-media.sh full     # larger, for showcase
 
-# 3a. CI profile — fast regression guard, asserts the dits FACR wins still hold
+# 3a. CI profile — fast regression guard, checks the declared FACR thresholds
 npm run bench:comparative
 
 # 3b. Showcase profile — CI matrix PLUS the cumulative + scaling sweeps (slow, manual)
@@ -113,7 +113,7 @@ The "engine throughput" section of the page is fed by a **different** harness:
 ## Media
 
 Generated once by `gen-media.sh` with deterministic ffmpeg sources, then sha256-pinned
-in `media/manifest.json`. The blobs are git-ignored (`media/.gitignore`); regenerate
+in `media/manifest.json`. The shared `photo.png` is tracked for replay. Other generated media are ignored. Regenerate
 them with the script. ffmpeg is not bit-reproducible across versions, so content-defined
 chunking is sensitive to byte-identical input — hence "generate once and cache."
 

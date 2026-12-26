@@ -93,7 +93,7 @@ const commandCategories = [
     description: "Stage, restore, and diff files",
     icon: Files,
     href: "/docs/cli/files",
-    commands: ["add", "restore", "diff"],
+    commands: ["add", "restore", "diff", "clean", "recover"],
     color: "text-success",
     bgColor: "bg-success/10",
   },
@@ -111,7 +111,7 @@ const commandCategories = [
     description: "View commits, logs, and file history",
     icon: History,
     href: "/docs/cli/history",
-    commands: ["log", "show", "commit", "diff"],
+    commands: ["log", "show", "commit", "diff", "capture", "edit", "combine", "cat", "view"],
     color: "text-warning",
     bgColor: "bg-warning/10",
   },
@@ -120,13 +120,13 @@ const commandCategories = [
     description: "Configure remotes and receive verified objects from trusted sources",
     icon: Cloud,
     href: "/docs/cli/remotes",
-    commands: ["push", "pull", "fetch", "fetch-objects", "sync"],
+    commands: ["push", "pull", "fetch", "fetch-objects", "sync", "serve"],
     color: "text-brand",
     bgColor: "bg-brand/10",
   },
   {
     title: "File Locking",
-    description: "Lock files for exclusive editing in teams",
+    description: "Manage advisory local locks",
     icon: Lock,
     href: "/docs/cli/locks",
     commands: ["lock", "unlock", "locks"],
@@ -156,7 +156,12 @@ const commandCategories = [
     description: "Video-specific operations and timelines",
     icon: Video,
     href: "/docs/cli/video",
-    commands: ["inspect", "segment", "assemble", "roundtrip", "video-init", "video-add-clip", "video-show", "video-list"],
+    commands: [
+      "inspect", "segment", "assemble", "roundtrip", "video-init", "video-add-clip", "video-show", "video-list",
+      "facr-demo", "facr-add", "facr-checkout", "facr-trim", "facr-import-edl", "facr-import-otio", "stream-demo",
+      "photo-add", "photo-edit", "photo-render", "grade", "dc-shift", "prepare-hevc", "relight", "opus-gain",
+      "samples", "reverse", "prepare-jpeg", "jpeg-shift", "matrix-scale", "look", "render", "derive", "reproduce",
+    ],
     color: "text-brand",
     bgColor: "bg-brand/10",
   },
@@ -236,87 +241,119 @@ const commandCategories = [
 
 const allCommands = [
   // Repository
-  { name: "init", description: "Initialize a new repository", category: "Repository", status: "stable" },
+  { name: "init", description: "Initialize a new repository", category: "Repository", status: "current" },
   { name: "clone", description: "Clone from a local filesystem path; network URLs fail nonzero", category: "Repository", status: "local only" },
   { name: "remote", description: "Store and inspect remote names and URLs; no data transfer", category: "Repository", status: "config only" },
-  { name: "status", description: "Show working tree status", category: "Repository", status: "stable" },
+  { name: "status", description: "Show working tree status", category: "Repository", status: "current" },
   // Files
-  { name: "add", description: "Add files to staging area", category: "Files", status: "stable" },
-  { name: "restore", description: "Restore or unstage paths; --ours/--theirs fail closed", category: "Files", status: "stable" },
-  { name: "diff", description: "Show changes between commits", category: "Files", status: "stable" },
+  { name: "add", description: "Add files to staging area", category: "Files", status: "current" },
+  { name: "restore", description: "Restore or unstage paths, or select one side of an unresolved conflict", category: "Files", status: "current" },
+  { name: "diff", description: "Show changes between commits", category: "Files", status: "current" },
+  { name: "clean", description: "Remove untracked files. Preview with --dry-run first.", category: "Files", status: "current" },
+  { name: "recover", description: "Roll back interrupted in-place updates using the recovery journal", category: "Files", status: "experimental" },
   // History
-  { name: "commit", description: "Record changes to the repository", category: "History", status: "stable" },
-  { name: "log", description: "Show commit history", category: "History", status: "stable" },
-  { name: "show", description: "Show various types of objects", category: "History", status: "stable" },
-  { name: "tag", description: "Create, list, or delete tags", category: "History", status: "stable" },
+  { name: "commit", description: "Record changes to the repository", category: "History", status: "current" },
+  { name: "log", description: "Show commit history", category: "History", status: "current" },
+  { name: "show", description: "Show various types of objects", category: "History", status: "current" },
+  { name: "tag", description: "Create, list, or delete tags", category: "History", status: "current" },
   // Branches
-  { name: "branch", description: "List, create, or delete branches", category: "Branches", status: "stable" },
-  { name: "switch", description: "Switch to a branch", category: "Branches", status: "stable" },
-  { name: "checkout", description: "Switch branches or restore files", category: "Branches", status: "stable" },
-  { name: "merge", description: "Merge branches", category: "Branches", status: "stable" },
-  { name: "stash", description: "Stash changes temporarily", category: "Branches", status: "stable" },
-  { name: "reset", description: "Reset HEAD to a specific state", category: "Branches", status: "stable" },
+  { name: "branch", description: "List, create, or delete branches", category: "Branches", status: "current" },
+  { name: "switch", description: "Switch to a branch", category: "Branches", status: "current" },
+  { name: "checkout", description: "Switch branches or restore files", category: "Branches", status: "current" },
+  { name: "merge", description: "Merge branches", category: "Branches", status: "current" },
+  { name: "stash", description: "Stash changes temporarily", category: "Branches", status: "current" },
+  { name: "reset", description: "Reset HEAD to a specific state", category: "Branches", status: "current" },
   // Advanced Git Operations
-  { name: "rebase", description: "Rebase commits", category: "Advanced Git", status: "stable" },
-  { name: "cherry-pick", description: "Apply specific commits", category: "Advanced Git", status: "stable" },
-  { name: "bisect", description: "Binary search for bugs", category: "Advanced Git", status: "stable" },
-  { name: "reflog", description: "Show reflog; records commit/checkout, may reconstruct history", category: "Advanced Git", status: "stable" },
-  { name: "blame", description: "Show authorship by line", category: "Advanced Git", status: "stable" },
-  { name: "show", description: "Show various types of objects", category: "Advanced Git", status: "stable" },
-  { name: "grep", description: "Search repository content", category: "Advanced Git", status: "stable" },
-  { name: "worktree", description: "Manage multiple worktrees", category: "Advanced Git", status: "stable" },
-  { name: "sparse-checkout", description: "Check out only specified paths", category: "Advanced Git", status: "stable" },
-  { name: "hooks", description: "Manage Git hooks", category: "Advanced Git", status: "stable" },
-  { name: "archive", description: "Create archives", category: "Advanced Git", status: "stable" },
-  { name: "describe", description: "Describe commits with tags", category: "Advanced Git", status: "stable" },
-  { name: "shortlog", description: "Summarize git log output", category: "Advanced Git", status: "stable" },
+  { name: "rebase", description: "Rebase commits", category: "Advanced Git", status: "current" },
+  { name: "cherry-pick", description: "Apply specific commits", category: "Advanced Git", status: "current" },
+  { name: "bisect", description: "Narrow down a change with local history checks", category: "Advanced Git", status: "current" },
+  { name: "reflog", description: "Show reflog; records commit/checkout, may reconstruct history", category: "Advanced Git", status: "current" },
+  { name: "blame", description: "Show authorship by line", category: "Advanced Git", status: "current" },
+  { name: "grep", description: "Search repository content", category: "Advanced Git", status: "current" },
+  { name: "worktree", description: "Manage multiple worktrees", category: "Advanced Git", status: "current" },
+  { name: "sparse-checkout", description: "Check out only specified paths", category: "Advanced Git", status: "current" },
+  { name: "hooks", description: "Manage local hook templates without automatic execution", category: "Advanced Git", status: "current" },
+  { name: "archive", description: "Create archives", category: "Advanced Git", status: "current" },
+  { name: "describe", description: "Describe commits with tags", category: "Advanced Git", status: "current" },
+  { name: "shortlog", description: "Summarize git log output", category: "Advanced Git", status: "current" },
   { name: "maintenance", description: "Maintenance helper; pack/repack/prefetch fail closed", category: "Advanced Git", status: "limited" },
-  { name: "completions", description: "Generate shell completions", category: "Advanced Git", status: "stable" },
+  { name: "completions", description: "Generate shell completions", category: "Advanced Git", status: "current" },
   // Remotes
-  { name: "push", description: "Fast-forward one branch in a local destination. Network push is disabled.", category: "Remotes", status: "local only" },
+  { name: "push", description: "Fast-forward one branch in a local destination. Network push is disabled.", category: "Remotes", status: "experimental" },
   { name: "pull", description: "Receive one branch from a trusted path or HTTP(S) source by fast-forward.", category: "Remotes", status: "experimental" },
   { name: "fetch", description: "Disabled; fails nonzero without downloading objects or updating refs", category: "Remotes", status: "disabled" },
   { name: "fetch-objects", description: "Copy missing objects reachable from a trusted source’s HEAD without moving refs.", category: "Remotes", status: "experimental" },
   { name: "sync", description: "Receive one branch by fast-forward. Use --into with a fresh name to leave working files alone.", category: "Remotes", status: "experimental" },
+  { name: "serve", description: "Serve objects and refs without authentication. Keep the default loopback binding. Never expose publicly.", category: "Remotes", status: "experimental" },
   // Locks
-  { name: "lock", description: "Lock files for exclusive editing", category: "Locks", status: "stable" },
-  { name: "unlock", description: "Release file locks", category: "Locks", status: "stable" },
-  { name: "locks", description: "List active locks", category: "Locks", status: "stable" },
+  { name: "lock", description: "Record an advisory local file lock", category: "Locks", status: "current" },
+  { name: "unlock", description: "Release file locks", category: "Locks", status: "current" },
+  { name: "locks", description: "List active locks", category: "Locks", status: "current" },
   // VFS
   { name: "mount", description: "Experimental local FUSE mount; absent from default builds", category: "VFS", status: "feature gated" },
   { name: "unmount", description: "Experimental local FUSE unmount; absent from default builds", category: "VFS", status: "feature gated" },
-  { name: "cache-stats", description: "Show VFS cache statistics", category: "VFS", status: "stable" },
+  { name: "cache-stats", description: "Show VFS cache statistics", category: "VFS", status: "current" },
   // P2P
   { name: "p2p", description: "Disabled; every operation fails before changing repository, directory, cache, socket, or mount state", category: "P2P", status: "disabled" },
   // Video
-  { name: "inspect", description: "Inspect MP4/MOV structure", category: "Video", status: "stable" },
-  { name: "inspect-file", description: "Inspect file dedup stats", category: "Video", status: "stable" },
-  { name: "segment", description: "Segment video into chunks", category: "Video", status: "stable" },
-  { name: "assemble", description: "Reassemble segmented video", category: "Video", status: "stable" },
-  { name: "roundtrip", description: "Test MP4 deconstruct/reconstruct", category: "Video", status: "stable" },
-  { name: "video-init", description: "Initialize video timeline project", category: "Video", status: "stable" },
-  { name: "video-add-clip", description: "Add clip to video timeline", category: "Video", status: "stable" },
-  { name: "video-show", description: "Show a video timeline", category: "Video", status: "stable" },
-  { name: "video-list", description: "List all video projects", category: "Video", status: "stable" },
+  { name: "inspect", description: "Inspect MP4/MOV structure", category: "Video", status: "current" },
+  { name: "inspect-file", description: "Inspect file dedup stats", category: "Video", status: "current" },
+  { name: "segment", description: "Segment video into chunks", category: "Video", status: "experimental" },
+  { name: "assemble", description: "Reassemble segmented video", category: "Video", status: "experimental" },
+  { name: "roundtrip", description: "Test MP4 deconstruct/reconstruct", category: "Video", status: "experimental" },
+  { name: "video-init", description: "Initialize video timeline project", category: "Video", status: "experimental" },
+  { name: "video-add-clip", description: "Add clip to video timeline", category: "Video", status: "experimental" },
+  { name: "video-show", description: "Show a video timeline", category: "Video", status: "experimental" },
+  { name: "video-list", description: "List all video projects", category: "Video", status: "experimental" },
+  // Experimental source builds
+  { name: "capture", description: "Ingest a known-length stream on a new branch", category: "Versions", status: "experimental" },
+  { name: "edit", description: "Describe a supported byte splice, repeat, trim or transform", category: "Versions", status: "experimental" },
+  { name: "combine", description: "Combine sibling edits only when both orders agree", category: "Versions", status: "experimental" },
+  { name: "cat", description: "Read a file or range from a revision without checkout", category: "Versions", status: "experimental" },
+  { name: "view", description: "Serve a single seekable revision on loopback", category: "Versions", status: "experimental" },
+  { name: "derive", description: "Record a local FFmpeg export receipt", category: "Media", status: "experimental" },
+  { name: "reproduce", description: "Recreate a recorded export and verify exact bytes", category: "Media", status: "experimental" },
+  { name: "grade", description: "Adjust lighting for supported raw pixels and containers", category: "Media", status: "experimental" },
+  { name: "dc-shift", description: "Adjust progressive ProRes 422 luma under a size policy", category: "Media", status: "experimental" },
+  { name: "prepare-hevc", description: "Create a separate video-only MP4 using FFmpeg and libx265", category: "Media", status: "experimental" },
+  { name: "relight", description: "Change lighting on a prepared HEVC source", category: "Media", status: "experimental" },
+  { name: "opus-gain", description: "Adjust Ogg Opus output gain without transcoding", category: "Media", status: "experimental" },
+  { name: "samples", description: "Transform supported PCM, coordinate or repeated fields", category: "Media", status: "experimental" },
+  { name: "reverse", description: "Mirror a supported photo or reverse PCM frames or records", category: "Media", status: "experimental" },
+  { name: "prepare-jpeg", description: "Prepare a separate coefficient-preserving JPEG", category: "Media", status: "experimental" },
+  { name: "jpeg-shift", description: "Shift luma on supported baseline JPEG inputs", category: "Media", status: "experimental" },
+  { name: "matrix-scale", description: "Adjust JPEG or ProRes luma quantization matrices", category: "Media", status: "experimental" },
+  { name: "look", description: "Record a color table alongside an unchanged master", category: "Media", status: "experimental" },
+  { name: "render", description: "Apply a recorded table locally to a supported source", category: "Media", status: "experimental" },
+  { name: "facr-demo", description: "Demonstrate frame reuse with a synthetic clip", category: "FACR", status: "experimental" },
+  { name: "facr-add", description: "Ingest video into the frame store with FFmpeg", category: "FACR", status: "experimental" },
+  { name: "facr-checkout", description: "Reconstruct a playable video with FFmpeg", category: "FACR", status: "experimental" },
+  { name: "facr-trim", description: "Describe a frame range in a new manifest", category: "FACR", status: "experimental" },
+  { name: "facr-import-edl", description: "Import a supported CMX3600 edit list", category: "FACR", status: "experimental" },
+  { name: "facr-import-otio", description: "Import a supported OTIO timeline", category: "FACR", status: "experimental" },
+  { name: "stream-demo", description: "Demonstrate incremental streaming in process", category: "FACR", status: "experimental" },
+  { name: "photo-add", description: "Start an experimental photo history using FFmpeg", category: "Photo", status: "experimental" },
+  { name: "photo-edit", description: "Append edits to a photo manifest", category: "Photo", status: "experimental" },
+  { name: "photo-render", description: "Render a derived image with FFmpeg", category: "Photo", status: "experimental" },
   // Proxies
-  { name: "proxy-generate", description: "Generate proxy files for videos", category: "Proxies", status: "stable" },
-  { name: "proxy-status", description: "Show proxy generation status", category: "Proxies", status: "stable" },
-  { name: "proxy-list", description: "List all generated proxies", category: "Proxies", status: "stable" },
-  { name: "proxy-delete", description: "Delete generated proxies", category: "Proxies", status: "stable" },
+  { name: "proxy-generate", description: "Generate proxy files for videos", category: "Proxies", status: "experimental" },
+  { name: "proxy-status", description: "Show proxy generation status", category: "Proxies", status: "experimental" },
+  { name: "proxy-list", description: "List all generated proxies", category: "Proxies", status: "experimental" },
+  { name: "proxy-delete", description: "Delete generated proxies", category: "Proxies", status: "experimental" },
   // Metadata
-  { name: "meta-scan", description: "Scan and extract file metadata", category: "Metadata", status: "stable" },
-  { name: "meta-show", description: "Show metadata for a file", category: "Metadata", status: "stable" },
-  { name: "meta-list", description: "List all stored metadata", category: "Metadata", status: "stable" },
+  { name: "meta-scan", description: "Scan and extract file metadata", category: "Metadata", status: "current" },
+  { name: "meta-show", description: "Show metadata for a file", category: "Metadata", status: "current" },
+  { name: "meta-list", description: "List all stored metadata", category: "Metadata", status: "current" },
   // Dependencies
-  { name: "dep-check", description: "Check project file dependencies", category: "Dependencies", status: "stable" },
-  { name: "dep-graph", description: "Show dependency graph", category: "Dependencies", status: "stable" },
-  { name: "dep-list", description: "List all project files", category: "Dependencies", status: "stable" },
+  { name: "dep-check", description: "Check project file dependencies", category: "Dependencies", status: "current" },
+  { name: "dep-graph", description: "Show dependency graph", category: "Dependencies", status: "current" },
+  { name: "dep-list", description: "List all project files", category: "Dependencies", status: "current" },
   // Storage
-  { name: "freeze-init", description: "Initialize lifecycle tracking", category: "Storage", status: "stable" },
-  { name: "freeze-status", description: "Show storage tier status", category: "Storage", status: "stable" },
-  { name: "freeze", description: "Move chunks to colder storage", category: "Storage", status: "stable" },
-  { name: "thaw", description: "Restore chunks from cold storage", category: "Storage", status: "stable" },
-  { name: "freeze-policy", description: "Set or view lifecycle policy", category: "Storage", status: "stable" },
+  { name: "freeze-init", description: "Initialize lifecycle tracking", category: "Storage", status: "current" },
+  { name: "freeze-status", description: "Show storage tier status", category: "Storage", status: "current" },
+  { name: "freeze", description: "Move chunks to colder storage", category: "Storage", status: "current" },
+  { name: "thaw", description: "Restore chunks from cold storage", category: "Storage", status: "current" },
+  { name: "freeze-policy", description: "Set or view lifecycle policy", category: "Storage", status: "current" },
   // Encryption
   { name: "encrypt-init", description: "Disabled; fails nonzero without changing repository or keystore data", category: "Encryption", status: "disabled" },
   { name: "encrypt-status", description: "Report whether a legacy experimental keystore is present", category: "Encryption", status: "diagnostic" },
@@ -324,18 +361,18 @@ const allCommands = [
   { name: "logout", description: "Clear a legacy experimental on-disk key cache", category: "Encryption", status: "legacy only" },
   { name: "change-password", description: "Disabled; fails nonzero without changing the keystore", category: "Encryption", status: "disabled" },
   // Audit
-  { name: "audit", description: "Show audit log", category: "Audit", status: "stable" },
-  { name: "audit-stats", description: "Show audit statistics", category: "Audit", status: "stable" },
-  { name: "audit-export", description: "Export audit log to JSON", category: "Audit", status: "stable" },
+  { name: "audit", description: "Show audit log", category: "Audit", status: "current" },
+  { name: "audit-stats", description: "Show audit statistics", category: "Audit", status: "current" },
+  { name: "audit-export", description: "Export audit log to JSON", category: "Audit", status: "current" },
   // Maintenance
   { name: "gc", description: "Read-only unreachable-object report; destructive deletion is disabled", category: "Maintenance", status: "diagnostic" },
-  { name: "fsck", description: "Verify repository integrity", category: "Maintenance", status: "stable" },
-  { name: "repo-stats", description: "Show repository statistics", category: "Maintenance", status: "stable" },
-  { name: "config", description: "Get and set configuration", category: "Maintenance", status: "stable" },
+  { name: "fsck", description: "Verify repository integrity", category: "Maintenance", status: "current" },
+  { name: "repo-stats", description: "Show repository statistics", category: "Maintenance", status: "current" },
+  { name: "config", description: "Get and set configuration", category: "Maintenance", status: "current" },
   // Telemetry
-  { name: "telemetry enable", description: "Enable telemetry data collection", category: "Telemetry", status: "stable" },
-  { name: "telemetry disable", description: "Disable telemetry data collection", category: "Telemetry", status: "stable" },
-  { name: "telemetry status", description: "Show current telemetry settings", category: "Telemetry", status: "stable" },
+  { name: "telemetry enable", description: "Enable telemetry data collection", category: "Telemetry", status: "current" },
+  { name: "telemetry disable", description: "Disable telemetry data collection", category: "Telemetry", status: "current" },
+  { name: "telemetry status", description: "Show current telemetry settings", category: "Telemetry", status: "current" },
 ];
 
 export default function CLIReferencePage() {
@@ -346,7 +383,7 @@ export default function CLIReferencePage() {
     items: allCommands.map((cmd, index) => ({
       name: cmd.name,
       description: cmd.description,
-      url: `/docs/cli-reference#${cmd.name}`,
+      url: `/docs/cli-reference#${cmd.name.replaceAll(" ", "-")}`,
       position: index + 1,
     })),
   });
@@ -417,7 +454,7 @@ export default function CLIReferencePage() {
       />
 
       <Callout type="important" className="not-prose my-6">
-        <strong>Source builds can update working files during a transfer.</strong>{" "}
+        <strong>Experimental transfers can update working files.</strong>{" "}
         <code>pull</code> and <code>sync</code> can fast-forward one branch from a
         trusted path or HTTP(S) source. Use <code>--dry-run</code> first. Local
         pushes can update the destination checkout. Network push, network clone,
@@ -441,8 +478,8 @@ export default function CLIReferencePage() {
 
       <h2>Command Categories</h2>
       <p>
-        Commands are organized into logical categories. Click on a category to see
-        detailed documentation for each command.
+        Start with a category for examples. The table below also covers
+        experimental source commands and disabled operations.
       </p>
 
       <div className="not-prose grid gap-4 md:grid-cols-2 lg:grid-cols-3 my-8">
@@ -480,8 +517,10 @@ export default function CLIReferencePage() {
 
       <h2>Quick Reference Table</h2>
       <p>
-        All commands at a glance. Use the category pages above for detailed documentation
-        with examples and options.
+        This table follows the source build. Check <code>dits &lt;command&gt; --help</code>{" "}
+        on your installed version. Feature-gated operations require a suitable
+        build. Media experiments have format and tool dependencies. Keep the
+        original files and verify every reconstruction.
       </p>
 
       <Table className="not-prose my-6">
@@ -495,7 +534,7 @@ export default function CLIReferencePage() {
         </TableHeader>
         <TableBody>
           {allCommands.map((cmd) => (
-            <TableRow key={cmd.name}>
+            <TableRow key={cmd.name} id={cmd.name.replaceAll(" ", "-")}>
               <TableCell className="font-mono font-medium">{cmd.name}</TableCell>
               <TableCell>{cmd.description}</TableCell>
               <TableCell>
@@ -505,7 +544,7 @@ export default function CLIReferencePage() {
               </TableCell>
               <TableCell>
                 <Badge
-                  variant={cmd.status === "stable" ? "default" : "secondary"}
+                  variant={cmd.status === "current" ? "default" : "secondary"}
                   className="text-xs"
                 >
                   {cmd.status}

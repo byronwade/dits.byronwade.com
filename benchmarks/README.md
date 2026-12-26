@@ -3,7 +3,7 @@
 This repo logs lightweight performance benchmarks as test-like runners so we can:
 
 - Track performance changes over time
-- Surface real numbers as "facts" on the website
+- Give the website a commit, machine, method and raw results for each measured value
 
 ## Run
 
@@ -44,3 +44,8 @@ Benchmarks should print a single line in this format so the collector can find i
 DITS_BENCH: {"suite":"...","name":"...","metric":"...","unit":"...","value":123}
 ```
 
+See the [benchmark policy](../docs/performance/benchmarks.md) for revision
+and machine scope, units and interpretation of recipe-based growth. Use a
+separate checkout for captures. The historical evidence in
+[the insertion study](../research/evidence/README.md) has its own protocol
+and must never be refreshed by a product benchmark run.

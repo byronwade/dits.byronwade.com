@@ -54,7 +54,10 @@ export default function ChunkingPage() {
       <Callout type="note" title="No universal savings percentage" className="not-prose my-8">
         Storage growth depends on the corpus, edit pattern, chunk profile,
         compression, encryption, and object overhead. Dits does not publish a
-        representative end-to-end savings claim yet.
+        representative end-to-end savings claim yet. In a separate DITS
+        study, fixed blocks reused more bytes on average after a one-byte
+        append to the synthetic inputs. The photo fixture favored Dits.
+        The experiment measured reused bytes before storage overhead.
       </Callout>
 
       <h2>Current limitations</h2>

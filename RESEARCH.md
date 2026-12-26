@@ -2,17 +2,58 @@
 
 **Maturity:** Design
 
-This document describes the open research program around Dits. It is an agenda,
-not a claim that the questions below are solved. Implemented behavior is defined
-by the code, its tests, and [`docs/STATUS.md`](docs/STATUS.md). Where this file
-mentions a measurement, it points to the checked-in evidence and the commit or
-record that produced it.
+DITS is the only research program. Its scientific goal is to find fundamentally
+better ways to represent, store, reconstruct, verify and distribute digital
+information. This agenda governs research priorities. [Implementation status](docs/STATUS.md)
+governs product claims. The [V1 engine](research/README.md) currently evaluates
+a bounded byte-reuse protocol. Changing priorities does not activate workers,
+authorize spending or add new capabilities.
 
 Dits is maintained by Byron Wade as an independent open-source project at
 <https://github.com/byronwade/dits>. It is dual-licensed under
 [Apache-2.0](LICENSE) OR [MIT](LICENSE-MIT). The project does not claim an
 academic affiliation, institutional sponsorship, peer review, or unpublished
 benchmark results.
+
+## Standing priorities
+
+| Direction | An open question | Evidence that would matter |
+| --- | --- | --- |
+| Fundamental information representation | What information must a reader retain to reconstruct a particular version exactly? | An explicit model and decoder, total description size including shared state, and independent byte-exact reconstruction. |
+| Novel compression and structural reuse | Where does structure reduce total storage beyond existing compression and deduplication? | Matched baselines, including full rewrites, with payload, metadata, compute and retrieval costs counted. |
+| Distributed storage and reconstruction | How little data must move to reconstruct a verified version when parts are unavailable? | A stated failure model, bytes exchanged, recovery cost, integrity checks and failure cases. |
+| Mathematical identity and verification | What can a reader verify about the bytes, their representation and their provenance? | Precise equivalence conditions, explicit trust assumptions and reproducible conformance tests separating exact identity from similarity. |
+| Intelligent information retrieval and reuse | Can a reader find useful existing material efficiently without confusing candidates with verified matches? | Recall, false positives, lookup latency, index cost and exact checks on every reused result. |
+
+These directions leave the choice of method open. The media and repository
+questions below provide concrete DITS workloads.
+
+## Selecting investigations
+
+1. Review prior DITS results, including failures, and the closest published
+   methods. State the specific new question and what would distinguish an
+   advance from an established result. Repeat only for a documented reason
+   such as independent replication, a contradiction or a new boundary case.
+2. Favor scientific novelty, defensible mathematics and a feasible experiment.
+   Define the baseline, expected improvement, resource costs, controls,
+   falsification rule, reproducibility requirements and stopping limit in
+   advance. Consider practical implementation and the potential impact across
+   real workloads. Ambitious language carries no weight.
+3. Evaluate feasibility, measurement quality, novelty and comparative advantage
+   separately. Report regressions and uncertainty. Require independent
+   verification before accepting a claim. If a hypothesis fails, retire it
+   within its tested scope, preserve the negative result and revisit dependent
+   claims. Leave unresolved questions open when evidence is insufficient.
+
+Use eligible, explicitly approved research resources only for DITS under the
+[budget policy](docs/operations/research-engine/budget-policy.md). Select few
+high-value investigations. Neither document volume nor feature count measures
+scientific progress.
+
+The [ranked investigation roadmap](docs/research/investigation-roadmap.md)
+applies these priorities. The [readiness assessment](docs/operations/research-engine/readiness.md)
+identifies what the current protocol can actually run. All proposed questions
+remain unstarted.
 
 ## What Dits is
 
@@ -24,7 +65,7 @@ content-defined chunking and stored as immutable objects addressed by BLAKE3
 hashes. Unchanged chunks are reused across revisions, and objects are verified
 against their content-derived identifiers when they are read.
 
-The longer-term research goal is an open creative history: a record that can
+One application of this research is an open creative history that can
 connect an exact master to the edits, dependencies, tools, settings, and
 derived renditions that produced a result, and that another implementation can
 verify.
@@ -56,7 +97,18 @@ treat them as shipped:
 See [`docs/STATUS.md`](docs/STATUS.md) for the command-level boundary and named
 limitations.
 
-## Research questions
+## Recorded investigations
+
+The [experimental application](research/README.md) tested one-byte insertions
+under a [fixed protocol](research/experiments/byte-insertion.md). The
+[separately reproduced results](research/evidence/independent-review.md) favor
+content-defined chunking on the prefix and middle synthetic panels. The
+suffix panel favors the fixed blocks on average. The photo behaves differently.
+These are workload-specific byte counts. Disk savings, general media behavior
+and transfer costs remain separate questions. Follow the [engineering review
+process](docs/development/contributing.md#research-to-product) for any proposed change.
+
+## DITS workloads and open questions
 
 ### 1. Content-defined chunking for large media
 
@@ -200,8 +252,10 @@ bash scripts/check-cli-docs.sh
 ```
 
 Benchmark reproduction is described in
-[`docs/performance/benchmarks.md`](docs/performance/benchmarks.md). Media
-experiment scripts live under [`benchmarks/media/evidence/Research-record.md`](benchmarks/media/evidence/Research-record.md).
+[`docs/performance/benchmarks.md`](docs/performance/benchmarks.md). See the
+[media experiment record](benchmarks/media/evidence/Research-record.md)
+for assumptions and results. The [offline checks](research/README.md#verify-offline)
+audit the V1 insertion trials separately.
 
 ## Affiliation and results statement
 

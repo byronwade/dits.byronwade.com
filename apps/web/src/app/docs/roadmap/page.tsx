@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { DocPageHeader } from "@/components/doc-page-header";
 import { Badge } from "@/components/ui/badge";
@@ -34,9 +35,10 @@ export default function RoadmapPage() {
       />
 
       <Callout type="warning" title="v0.1.5 alpha" className="not-prose my-6">
-        Evaluate on disposable or independently backed-up projects. The local
-        engine is the current product; working network transfer, P2P, a hosted
-        service, SDKs, and plug-ins are not shipped.
+        Evaluate on disposable or independently backed-up projects. Published
+        binaries can predate the experimental receiver in source builds.
+        Network push, standalone fetch and network clone are disabled. P2P,
+        hosting, public SDKs and plug-ins remain design work.
       </Callout>
 
       <div className="not-prose my-10 grid gap-4 lg:grid-cols-2">
@@ -104,6 +106,29 @@ export default function RoadmapPage() {
         Explicit source, edit, dependency, timeline, and rendition records that
         survive at least one real game/virtual-production workflow and one
         post-production workflow.
+      </p>
+
+      <h3>Experimental structure-aware media versions</h3>
+      <p>
+        In a source build, a 98-byte instruction described a brightness change
+        to a 1 TB raw movie. The movie repeated 16 source frames to make
+        500,000 frames. The edit changed 500,000,000,000 media bytes. New
+        objects occupied 2,503 bytes and the loopback HTTP exchange used
+        3,576 bytes with the source already present.
+      </p>
+      <p>
+        The <Link href="/how-it-works">method and limits</Link> describe
+        the 256-update trial and 475 recorded-media cases. Independent
+        encodes can leave almost no reusable bytes. See the{" "}
+        <Link href="https://github.com/byronwade/dits.byronwade.com/blob/924431afdf72514d4c0888ca2f03e77ffe329176/benchmarks/media/evidence/Research-record.md">
+          research record
+        </Link>,{" "}
+        <Link href="https://github.com/byronwade/dits.byronwade.com/blob/924431afdf72514d4c0888ca2f03e77ffe329176/benchmarks/media/evidence/Dits-evidence-checkpoint.zip">
+          raw evidence
+        </Link>{" "}
+        and <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md">
+          research agenda
+        </Link>.
       </p>
 
       <h3>Gate 4: verified collaboration</h3>

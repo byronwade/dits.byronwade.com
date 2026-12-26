@@ -41,10 +41,13 @@ The v0.1.5 alpha includes a local Rust CLI with:
 Use the alpha only on disposable or independently backed-up projects. The
 authoritative matrix is [`docs/STATUS.md`](../STATUS.md).
 
-## Not shipped
+Matching source builds support experimental one-way branch reception from a
+trusted local or HTTP(S) source. Push is limited to local paths.
 
-- working network `push`, `pull`, `fetch`, `sync`, or network clone;
-- peer-to-peer transfer or QUIC delta transport;
+## Unavailable
+
+- network `push`, standalone `fetch` and network clone
+- P2P repository transfer or a production QUIC repository protocol
 - a hosted Dits service;
 - supported public SDKs or NLE/DCC plug-ins;
 - stable cross-tool semantic-media formats;

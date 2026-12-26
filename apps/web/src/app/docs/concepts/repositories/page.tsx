@@ -34,14 +34,17 @@ export default function RepositoriesPage() {
 
       <h2>Local paths only</h2>
       <p>
-        Local filesystem clone and object-transfer paths exist. Internet remotes,
-        partial network clone, remote hydration, and hosted repositories are not
-        functional product capabilities.
+        Local filesystem clone is the current repository-copy workflow. Experimental
+        source builds can receive one branch with sync or pull, by fast-forward
+        only, from a trusted local or HTTP(S) source. Network clone, remote
+        hydration, and hosted repositories are not functional product capabilities.
       </p>
 
-      <Callout type="warning" title="A remote-looking command is not a backup" className="not-prose my-8">
-        Verify where data was written and restore it independently. Network push,
-        pull, fetch, sync, network clone, and P2P do not transfer repository data.
+      <Callout type="warning" title="Check that you can restore your backup" className="not-prose my-8">
+        Verify where data was written and restore it independently. In
+        compatible source builds, experimental sync and pull can fast-forward
+        one branch from a trusted source. Preserve the other branches and
+        working files you need separately.
       </Callout>
 
       <h2>Format maturity</h2>

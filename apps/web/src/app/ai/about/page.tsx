@@ -51,10 +51,9 @@ export default function AiAboutPage() {
             <div>
               <h2 className="text-3xl font-bold tracking-tight">The hard boundary</h2>
               <p className="mt-5 leading-7 text-muted-foreground">
-                Generic CDC often reuses little across diffuse tensor updates.
-                Dits has no tensor-aware format, experiment tracker, model
-                registry, orchestration layer, remote transfer, or validated AI
-                benchmark corpus. Those are open research questions.
+                A diffuse tensor update can leave few byte-identical chunks.
+                Dits has no tensor-aware format, model registry, training pipeline
+                or validated AI benchmark corpus. These are potential Dits workloads.
               </p>
             </div>
           </div>

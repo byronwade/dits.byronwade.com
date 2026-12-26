@@ -22,29 +22,31 @@ export default function BranchingPage() {
         Creating a branch records another name for a commit. Shared immutable
         chunks remain shared. Switching updates the working tree to the selected
         state; actual cost depends on changed files, object availability, and the
-        filesystem—not an “instant” guarantee.
+        filesystem, not an “instant” guarantee.
       </p>
 
       <h2>Text and binary changes</h2>
       <p>
         Text-oriented paths can use familiar line merge behavior. Opaque binary
         assets do not have a universally safe automatic merge. Local locks are
-        advisory only; <code>restore --ours/--theirs</code> fails closed and does
-        not resolve conflicts. Future semantic records may enable narrower
-        domain-aware conflicts.
+        advisory only. Selecting one side of a conflict can replace or delete
+        a file. Preserve both versions before resolving it.
       </p>
 
       <h2>Merge safety</h2>
       <p>
         Inspect status and diffs, commit or stash intentional local work, and keep
         independent backups during alpha evaluation.{" "}
-        <code>restore --ours/--theirs</code> fails closed with no worktree or
-        index changes; merge-conflict resolution is not implemented.
+        Use <code>dits restore --ours &lt;path&gt;</code> or{" "}
+        <code>dits restore --theirs &lt;path&gt;</code> to select a version
+        of an unresolved merge path. Verify the result before continuing.
       </p>
 
       <Callout type="warning" title="No shared remote branch workflow yet" className="not-prose my-8">
-        Local branches and merges work independently of a service. Network push,
-        pull, fetch, remote refs, and remote branch protection are roadmap.
+        Local branches and merges work offline. In compatible source builds,
+        experimental <code>sync</code> and <code>pull</code> can fast-forward
+        one branch from a trusted local or HTTP(S) source. Network push,
+        standalone fetch and shared branch protection remain unavailable.
       </Callout>
     </div>
   );

@@ -1,0 +1,41 @@
+{
+  "purpose": "V1 release verification only",
+  "utc": "2026-12-26T18:31:36Z",
+  "owner_confirmed": "DITS-Research, eligible unexpired mini credits, standard rates, no overages, free count, one response capped at USD 0.01",
+  "grant_expiry_date": null,
+  "scope": {
+    "models_http": 200,
+    "model_count": 95,
+    "organization_id_sent": true,
+    "organization_header_equal_to_id": false,
+    "same_organization_header_scoped_and_default": true,
+    "project_header_equal_to_id": true,
+    "project_lookup_http": 403,
+    "project_costs_http": 403
+  },
+  "currency_unit": "USD nanodollar",
+  "rates_per_token": {
+    "input": 750,
+    "cached": 75,
+    "output": 4500
+  },
+  "generation_calls": 1,
+  "input_count_calls": 1,
+  "output_validated": true,
+  "halted": true,
+  "worker_enabled": false,
+  "run": {
+    "at": 1798309896,
+    "model": "gpt-5.4-mini-2026-03-17",
+    "ceiling": 10000000,
+    "reserved": 164250,
+    "status": "measured",
+    "input": 27,
+    "cached": 0,
+    "output": 5,
+    "computed": 42750,
+    "provider": null,
+    "response_sha256": "2516a2d3edb71917618bf40a3ede1a14c555f876410cac54b1a0d2cfa185a48a"
+  },
+  "billing_evidence": "Metered usage times standard rates. Independent billing total pending."
+}

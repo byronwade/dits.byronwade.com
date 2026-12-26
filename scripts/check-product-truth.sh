@@ -22,6 +22,7 @@ PUBLIC_PATHS=(
   packages/npm/README.md
   packages/npm/package.json
   packages/npm/lib
+  apps/web/public/llms.txt
   apps/web/src/app
   apps/web/src/components
   apps/web/src/lib
@@ -44,7 +45,7 @@ search_public_lines() {
   if [[ "$HAS_RIPGREP" -eq 1 ]]; then
     rg -n \
       --glob '*.md' --glob '*.tsx' --glob '*.ts' --glob '*.js' \
-      --glob '*.json' --glob '*.yml' \
+      --glob '*.json' --glob '*.yml' --glob '*.txt' \
       "$pattern" "${PUBLIC_PATHS[@]}"
   else
     grep -RnsE -- "$pattern" "${PUBLIC_PATHS[@]}"
@@ -71,16 +72,26 @@ file_contains() {
   fi
 }
 
-while IFS= read -r doc; do
-  if ! sed -n '1,12p' "$doc" \
-    | grep -qE '^\*\*Maturity:\*\* (Current|Experimental|Design|Historical)$'; then
-    echo "✗ Maintained document lacks an exact near-top maturity label: $doc"
-    status=1
-  fi
-done < <(
-  git ls-files --cached --others --exclude-standard 'docs/*.md' 'docs/**/*.md' \
-    | grep -vE '^docs/superpowers/|(^|/)AGENTS\.md$'
-)
+# One pass avoids starting several processes per document in Git Bash.
+if ! git ls-files --cached --others --exclude-standard 'docs/*.md' 'docs/**/*.md' |
+  awk '
+    /(^|\/)AGENTS\.md$/ { next }
+    {
+      found = 0
+      for (i = 1; i <= 12 && (getline line < $0) > 0; i++) {
+        sub(/\r$/, "", line)
+        if (line ~ /^\*\*Maturity:\*\* (Current|Experimental|Design|Historical)$/) found = 1
+      }
+      close($0)
+      if (!found) {
+        print "✗ Maintained document lacks an exact near-top maturity label: " $0
+        failed = 1
+      }
+    }
+    END { exit failed }
+  '; then
+  status=1
+fi
 
 deny() {
   local label="$1"
@@ -116,10 +127,36 @@ require() {
   fi
 }
 
+# A product build must never need the research application or a provider key.
+if git grep -qE 'OPENAI_API_KEY|research/(engine\.py|release/|\.state/)|research_probe' -- \
+    apps/cli/src apps/cli/Cargo.toml packages/dits-core/src packages/dits-core/Cargo.toml \
+    packages/dits-wasm/src apps/web/src packages/npm/lib; then
+  echo "✗ Product code references a research-only entry point, state or credential."
+  status=1
+fi
+for private in research/.state/research.sqlite research/.state/research.sqlite-wal \
+    research/outputs/result.dat research/private/auth.json research/datasets/raw.bin \
+    research/local.json research/release/approval.json research/.env apps/web/.dev.vars \
+    research/example.sqlite3-shm research/example.db-journal; do
+  if ! git check-ignore -q --no-index -- "$private"; then
+    echo "✗ Missing runtime exclusion for $private"
+    status=1
+  fi
+done
+if [[ -n "$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)" ]]; then
+  echo "✗ A tracked file matches repository ignore rules. Inspect locally before publishing."
+  status=1
+fi
+require .dockerignore '^research/'
+
 deny "Missing shell installer is advertised" \
   'raw\.githubusercontent\.com/byronwade/dits/main/install\.sh'
 deny "Dits is described as production-ready" \
   'Dits is production-ready|DITS is production-ready'
+deny "Blanket remote-transfer denial contradicts experimental trusted receive" \
+  '([Nn]o working network transfer|[Nn]o network transfer ships|[Rr]emote (commands|transfer) fail(s)? closed|network (transfer|repository exchange) is not implemented|[Pp]ush, pull, fetch, and sync return nonzero)'
+deny "Conflict-side restore is incorrectly described as disabled" \
+  'restore --ours/--theirs.{0,17}fail|--ours/--theirs fail closed|merge-conflict resolution is not implemented'
 deny "A stale exact test-count claim is public" \
   '469 automated tests|120\+ automated tests'
 deny "The product is described as a shipped distributed VCS" \

@@ -2,7 +2,8 @@
 #
 # This Dockerfile compiles the local CLI from source and places it in a small
 # Debian runtime image. It is not a published or supported Dits image, does not
-# add a hosted service or working remotes, and is not a Windows distribution.
+# add a hosted service or credentials, and is not a Windows distribution.
+# The same experimental trusted receiver limits apply as in a source build.
 #
 #   docker build -t dits .
 #   docker run --rm -v "$PWD:/data" dits init
@@ -21,7 +22,7 @@ FROM rust:1.94-bookworm AS builder
 WORKDIR /usr/src/dits
 
 # Copy the workspace. .dockerignore keeps target/, node_modules, the web app,
-# and the quarantined legacy/ crates out of the build context.
+# research and its private state, and the legacy/ crates out of the build context.
 COPY . .
 
 # The official rust:bookworm image is built on buildpack-deps, which already

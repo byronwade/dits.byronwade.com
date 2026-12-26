@@ -46,8 +46,10 @@ fn log_can_start_from_all_branches() {
 #[test]
 fn a_reader_that_stops_early_is_not_an_error() {
     let project = Project::new();
-    for number in 0..3 {
-        project.commit_file("a.txt", &format!("{number}\n"), &"long message ".repeat(4000));
+    // Keep the pipe output large but each command below the Windows limit.
+    let message = "long message ".repeat(2000);
+    for number in 0..6 {
+        project.commit_file("a.txt", &format!("{number}\n"), &message);
     }
     let mut log = Command::new(env!("CARGO_BIN_EXE_dits"))
         .arg("log")

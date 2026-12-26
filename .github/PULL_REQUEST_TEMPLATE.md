@@ -10,6 +10,12 @@ addresses it.
 - Media fidelity impact: None / Describe exact-source and derived-asset behavior
 - Security or recovery impact: None / Describe failure and rollback behavior
 
+## Research handoff, if applicable
+
+- Link the finding, original evidence digest, independent review and limitations.
+- Identify the separate proposal, ADR and compatibility impact, benchmark
+  comparison and release decision. Keep credentials and operational data out.
+
 ## Evidence
 
 - Tests or fixtures added:
@@ -22,7 +28,7 @@ addresses it.
 - [ ] I updated `docs/STATUS.md` if current behavior changed.
 - [ ] I updated concepts, architecture, an ADR, or the roadmap where required.
 - [ ] I updated CLI/user docs and website/package copy after implementation truth.
-- [ ] I labeled unshipped behavior as Experimental or Roadmap.
+- [ ] I labeled unshipped behavior as Experimental, Design or Historical as appropriate.
 - [ ] I did not turn a component benchmark into a product-level claim.
 
 ## Safety checklist

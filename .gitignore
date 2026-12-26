@@ -24,8 +24,15 @@ Thumbs.db
 
 # Env files
 .env
+.env*
+.dev.vars
 .env.local
 .env.*.local
+secrets.json
+
+# OpenNext / Wrangler (Cloudflare Workers) build output
+.open-next/
+.wrangler/
 
 # Logs
 *.log
@@ -55,3 +62,37 @@ tmp/corpus/
 
 # Local scratch / manual test repos — never commit
 /tmp/
+
+# Local repositories, secrets and SQLite state (including WAL and journals)
+.dits/
+.dev.vars*
+.secrets/
+credentials.json
+auth.json
+tokens.json
+*.token
+*.key
+*.pem
+*.p12
+*.pfx
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.db.bak
+*.sqlite*.bak
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+
+# User-level tooling copied into a local development checkout
+.aws/
+.ssh/
+.codex/
+.netrc
+_netrc
+.pypirc
+.envrc

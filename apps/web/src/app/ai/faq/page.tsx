@@ -52,7 +52,7 @@ const faqs = [
   {
     question: "Can Dits sync artifacts between training nodes?",
     answer:
-      "No. Network push, pull, fetch, sync, network clone, and P2P transfer are not implemented in the current product.",
+      "Dits has no training-cluster sync service or model-aware transfer policy. In compatible source builds, experimental sync and pull can fast-forward one branch from a trusted local or HTTP(S) source. Network push, standalone fetch and network clone are disabled.",
   },
   {
     question: "What evidence would move this forward?",

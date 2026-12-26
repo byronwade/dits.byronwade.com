@@ -45,6 +45,10 @@ The chunker does not:
 - make content from different users safe to co-deduplicate;
 - prove a throughput, memory, or storage-savings figure without a benchmark.
 
+The [controlled byte-insertion trials](../../research/evidence/README.md)
+measure exact reuse against fixed blocks. Their counterexample bounds the
+claim to the tested edit locations and inputs.
+
 ## Verification
 
 `packages/dits-core/tests/golden.rs` fixes a deterministic default-profile input

@@ -72,5 +72,7 @@ Security vulnerabilities belong in
 the process described in [`SECURITY.md`](SECURITY.md), not a public bug report.
 
 Research proposals and reproductions should follow the agenda and evaluation
-rules in [`RESEARCH.md`](RESEARCH.md). If Dits contributes to published work,
+rules in [`RESEARCH.md`](RESEARCH.md). Follow the [review process](docs/development/contributing.md#research-to-product)
+before proposing a product change. The [engine checks](research/README.md#verify-offline)
+work without credentials. If Dits contributes to published work,
 cite it using [`CITATION.cff`](CITATION.cff).

@@ -40,12 +40,13 @@ Security-relevant code maintained in this repository is in scope, including:
 
 - `packages/dits-core`;
 - `apps/cli`;
-- `packages/npm`; and
-- `packages/dits-wasm` and `apps/web` where they contain maintained security-relevant
-  code.
+- `packages/npm`, `packages/dits-wasm` and `apps/web` where they contain
+  maintained security-relevant code, and
+- the standalone research worker and its financial controls.
 
-DitsHub, a hosted API or service, public SDKs, remote repository exchange, P2P
-transfer, and third-party services are not shipped Dits products and are out of scope.
+Include reports about the experimental trusted receiver. Keep credentials,
+private data and live databases out of reports. No hosted DitsHub service,
+public SDK, P2P transfer service or third-party service is operated here.
 See [`docs/STATUS.md`](docs/STATUS.md) for the authoritative product boundary.
 
 ## Important alpha limitations

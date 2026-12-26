@@ -47,7 +47,7 @@ const highlightNames = [
 
 function formatValue(entry: BenchmarkEntry): string {
   if (entry.unit === "mb_per_s") {
-    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} MB/s`;
+    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} MiB/s`;
   }
   if (entry.unit === "ops_per_s") {
     return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ops/s`;
@@ -179,14 +179,13 @@ export default function BenchmarksPage() {
               <div>
                 <Badge variant="outline">Still needed</Badge>
                 <h2 className="mt-4 text-3xl font-bold tracking-tight">
-                  The numbers buyers actually need
+                  What remains to measure
                 </h2>
                 <p className="mt-5 leading-7 text-muted-foreground">
-                  Local repository timings are a start. Dits still needs
-                  peak-memory evidence, real-media fidelity, cold/warm cache
-                  series, and competitive store-growth baselines on disclosed
-                  machines. Network measurements are impossible today because
-                  network transfer is not implemented.
+                  These timings cover local operations. Measure peak memory, cold
+                  and warm caches, and fidelity across more real media. The
+                  experimental receiver has results on controlled fixtures.
+                  Production network performance remains unmeasured.
                 </p>
               </div>
               <Card>
@@ -213,17 +212,91 @@ export default function BenchmarksPage() {
           </div>
         </section>
 
+        <section className="container py-20 sm:py-24">
+          <div className="mx-auto max-w-3xl">
+            <StatusPill tone="warning">Experimental</StatusPill>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight">
+              Structure-aware media research
+            </h2>
+            <p className="mt-5 leading-7 text-muted-foreground">
+              The{" "}
+              <Link className="underline" href="https://github.com/byronwade/dits.byronwade.com/blob/924431afdf72514d4c0888ca2f03e77ffe329176/benchmarks/media/evidence/Dits-evidence-checkpoint.zip">
+                December 26, 2026 evidence archive
+              </Link>{" "}
+              records source builds on a shared Linux x86-64 host with an
+              Intel Xeon Platinum 8573C. Tests used synthetic or public inputs.
+              HTTP counts include both directions and headers on loopback.
+            </p>
+            <ul className="mt-6 space-y-3 text-sm leading-6 text-muted-foreground">
+              <li>
+                A brightness increase of 17 changed 500,000,000,000 media
+                bytes in a 1 TB raw movie. A 98-byte instruction produced
+                2,503 bytes of new objects and 3,576 HTTP bytes with the
+                source already present. The movie repeated 16 frames to
+                make 500,000 frames.
+              </li>
+              <li>
+                With both repositories primed, 256 local changes to the movie
+                exchanged 920,234 HTTP bytes. The recipes totaled 29,184 bytes.
+              </li>
+              <li>
+                The required byte checks passed for 475 cases using public
+                camera, photo, speech and 3D inputs. Some workflows required
+                substantial new payloads.
+              </li>
+              <li>
+                In a separate{" "}
+                <Link className="underline" href="https://github.com/byronwade/dits.byronwade.com/blob/9b2af4f4ab963b9f7b5f5f469fa2f549d5a323cd/benchmarks/comparative/latest.json">
+                  June 3, 2026 comparison on an Apple M2 Pro
+                </Link>, generic chunking reported 0% deduplication on a
+                finished-clip re-export and a whole-clip color grade.
+              </li>
+            </ul>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/924431afdf72514d4c0888ca2f03e77ffe329176/benchmarks/media/evidence/Research-record.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research record"
+                  />
+                }
+              >
+                Research record
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research agenda"
+                  />
+                }
+              >
+                Research agenda
+              </Button>
+            </div>
+          </div>
+        </section>
+
         <section className="container py-16 text-center">
           <h2 className="text-3xl font-bold tracking-tight">Reproduce before you repeat</h2>
           <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-            Run <code className="rounded bg-muted px-1.5 py-0.5">npm run bench</code> from
-            the repository root, then inspect the machine-readable artifact.
+            For the CLI and Node benchmarks, run{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5">npm run bench</code>{" "}
+            in a disposable checkout. This writes benchmark summaries.
+            The media experiments use the separate records linked above.
           </p>
           <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
             <Button
               render={
                 <Link
-                  href="https://github.com/byronwade/dits/blob/main/benchmarks/latest.json"
+                  href="https://github.com/byronwade/dits.byronwade.com/blob/main/benchmarks/latest.json"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="View raw results"

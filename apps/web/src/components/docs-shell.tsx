@@ -100,11 +100,12 @@ export function DocsShell({
               className="mx-auto flex w-full max-w-5xl min-w-0 flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8 md:px-10 lg:py-10"
             >
               {isDesignArchive && (
-                <Callout type="warning" title="Design archive — not shipped">
-                  This page describes a future or historical network, API, P2P,
-                  or deployment surface. The current product is a local alpha;
-                  there is no working network transfer, hosted server, public
-                  API/SDK, or deployable service.
+                <Callout type="warning" title="Design archive">
+                  This page describes proposed or historical functionality.
+                  The local alpha supports experimental one-way receive in
+                  source builds. Network push, standalone fetch, network
+                  clone, hosted services, public APIs and P2P transfer
+                  remain unavailable.
                 </Callout>
               )}
               {children}
