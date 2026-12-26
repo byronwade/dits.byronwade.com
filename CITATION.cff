@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "If Dits contributes to your work, please cite this repository."
 type: software
+version: 0.1.5
 title: "Dits: open-source version control for large files, media, video, and asset pipelines"
 authors:
   - family-names: Wade
@@ -24,3 +25,9 @@ keywords:
   - VFX
   - media provenance
   - creative tools
+abstract: >-
+  Dits is an alpha, local-first version-control system for projects that mix
+  source code with large binary and media assets. It combines Git-shaped local
+  history with FastCDC content-defined chunking and BLAKE3 content-addressed
+  storage. The repository also documents an open research agenda for
+  verification, provenance, and hybrid text and binary history.

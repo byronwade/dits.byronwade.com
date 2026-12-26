@@ -28,6 +28,7 @@
   <a href="docs/STATUS.md"><strong>What works</strong></a> ·
   <a href="https://dits.byronwade.com"><strong>Website</strong></a> ·
   <a href="ROADMAP.md"><strong>Roadmap</strong></a> ·
+  <a href="RESEARCH.md"><strong>Research</strong></a> ·
   <a href="CONTRIBUTING.md"><strong>Contribute</strong></a> ·
   <a href="https://github.com/sponsors/byronwade"><strong>Sponsor</strong></a>
 </p>
@@ -232,8 +233,20 @@ to follow its progress and help the right builders find it.
 | [Active architecture](docs/architecture/active-architecture.md) | Live workspace and dependency boundaries |
 | [Roadmap](ROADMAP.md) | Dependency-ordered delivery gates and linked issues |
 | [Product direction](REVIEW-AND-VISION.md) | Audience, positioning, competitive context, and decisions |
+| [Research agenda](RESEARCH.md) | Open questions, evaluation rules, and affiliation limits |
 | [Contributing](CONTRIBUTING.md) | Newcomer paths, setup, checks, and pull-request expectations |
 | [Security](SECURITY.md) | Alpha limitations and private vulnerability reporting |
+| [Code of Conduct](CODE_OF_CONDUCT.md) | Community standards and how to raise a conduct concern |
+| [Citation](CITATION.cff) | How to cite this repository |
+
+## Open research
+
+Dits is maintained as an independent open-source project. The research agenda,
+including content-defined chunking for large media, verification and provenance,
+hybrid text and binary history, reproducible evaluation, and the limits of the
+current alpha, is in [`RESEARCH.md`](RESEARCH.md). That document does not claim
+an academic affiliation or unpublished results. Capability claims remain
+governed by [`docs/STATUS.md`](docs/STATUS.md).
 
 ## License
 
