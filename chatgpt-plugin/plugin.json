@@ -26,7 +26,7 @@
       "requires_local_executor": true,
       "interface": {
         "displayName": "Dits",
-        "shortDescription": "Manage local media version history",
+        "shortDescription": "Local media version history",
         "longDescription": "Use Dits to inspect and manage local repositories for large video, audio, 3D, design, and dataset files. The skill guides safe use of the installed Dits CLI and distinguishes current, experimental, and unavailable capabilities.",
         "developerName": "Byron Wade",
         "category": "Developer Tools",
