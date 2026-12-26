@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import os
 import subprocess
 import tempfile
@@ -63,10 +64,28 @@ def shared_fixture(home, first, second):
     edited = {"cut.txt": b"Second cut\n", "take.mov": base["take.mov"] + b"!"}
     prior = record(first, "Before", base)
     verify(second, prior, base, "initial")
+    log_path = root / ".dits/logs/HEAD"
+    original_log = json.loads(log_path.read_bytes())["entries"]
+    require(original_log, "original reflog missing")
     current = record(second, "After", edited)
     require(current != prior, "second revision missing")
     verify(first, prior, base, "parent")
     verify(first, current, edited, "updated")
+    updated_log = json.loads(log_path.read_bytes())["entries"]
+    require(updated_log[-len(original_log):] == original_log, "reflog rewrite changed previous timestamps")
+
+    scratch = root / "cut.txt"
+    draft = b"Uncommitted text for timestamp compatibility\n"
+    scratch.write_bytes(draft)
+    run(first, "stash", "push")
+    require(scratch.read_bytes() == edited["cut.txt"], "stash did not restore the base")
+    before = snapshot()
+    for cmd in [("stash", "list"), ("stash", "show"), ("reflog",), ("log",), ("show", current)]:
+        output = run(first, *cmd)
+        require(output and output == run(second, *cmd), f"cross-reader output mismatch for {cmd[0]}")
+    require(before == snapshot(), "reading stash or history changed repository metadata")
+    run(second, "stash", "pop")
+    require(scratch.read_bytes() == draft, "cross-reader stash lost bytes")
 
 
 if __name__ == "__main__":
@@ -79,4 +98,4 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="dits-compatibility-") as scratch:
         shared_fixture(Path(scratch, "upgrade"), old, new)
         shared_fixture(Path(scratch, "rollback"), new, old)
-    print("Both directions passed. Six ZIPs, text and media bytes, history, integrity and metadata checked.")
+    print("Both directions passed. Six ZIPs, text and media bytes, stash, reflog, history, integrity and metadata checked.")

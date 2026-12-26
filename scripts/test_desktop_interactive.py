@@ -16,10 +16,35 @@ import sys
 import tempfile
 import time
 import tomllib
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from test_desktop_plugin import AppServer, REPO, exercise, require
+
+
+@contextmanager
+def operator_console():
+    # A click in classic Windows QuickEdit can suspend the whole test while
+    # the server continues to expire requests. Only change this input handle.
+    import ctypes
+    import msvcrt
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    handle = ctypes.c_void_p(msvcrt.get_osfhandle(sys.stdin.fileno()))
+    original = ctypes.c_uint32()
+    if not kernel.GetConsoleMode(handle, ctypes.byref(original)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    quick_edit, extended = 0x0040, 0x0080
+    if not original.value & quick_edit:
+        yield
+        return
+    if not kernel.SetConsoleMode(handle, (original.value | extended) & ~quick_edit):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        yield
+    finally:
+        if not kernel.SetConsoleMode(handle, original.value):
+            raise ctypes.WinError(ctypes.get_last_error())
 
 
 def operator_ready():
@@ -130,10 +155,11 @@ class Interactive:
                 and set(properties) == {"confirm"} and properties["confirm"].get("type") == "boolean"):
             print("Unexpected elicitation. Cancelled.", flush=True)
             return {"action": "cancel"}
+        started = time.monotonic()
         print(text, flush=True)
         print("Respond within 90 seconds. Exercise one decline and one acceptance.", flush=True)
         answer = input("Operator decision [accept/decline, anything else cancels] ").strip()
-        if answer not in ("accept", "decline"):
+        if time.monotonic() - started >= 90 or answer not in ("accept", "decline"):
             return {"action": "cancel"}
         self.decisions.append(answer)
         if answer == "accept":
@@ -193,12 +219,13 @@ def main():
     parser.add_argument("--read-only", action="store_true", help="never enroll write capabilities")
     args = parser.parse_args()
     require(args.read_only or sys.stdin.isatty(), "human terminal required")
-    if not args.read_only:
-        operator_ready()
     stack = ExitStack()
     case = Interactive(args.profile.resolve(strict=True), stack, read_only=args.read_only)
     try:
         with stack:
+            if not args.read_only:
+                stack.enter_context(operator_console())
+                operator_ready()
             scratch = stack.enter_context(tempfile.TemporaryDirectory(prefix="dits-human-", dir=REPO / "target"))
             exercise(args.desktop_runtime.resolve(strict=True), args.cli.resolve(strict=True),
                      Path(scratch), interactive=case)

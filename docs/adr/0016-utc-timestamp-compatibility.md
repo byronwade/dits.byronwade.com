@@ -81,10 +81,15 @@ versions. The original release toolchain is unknown.
   malformed data and boundary cases. Do not update expected values from
   the candidate.
 - [Rebuild the historical vectors](../../scripts/verify_commit_timestamps.py)
-  with full Git history and cached historical crates, offline. The old
-  dependency belongs only in the temporary verifier.
+  by running `python -B -I scripts/verify_commit_timestamps.py` with
+  full Git history and cached historical crates, offline. The temporary
+  verifier also compares the candidate's UTC text, stored JSON, readback
+  and log date against Chrono for each of 146,097 days from 1900 through
+  2299. It rotates seven offsets and six fractions. The old dependency
+  belongs only in the temporary verifier.
 - [Test two-way repository exchange](../../scripts/test_cli_interop.py)
   with independent old and new executables. Check history, integrity,
-  exported bytes and the absence of metadata writes on read.
+  stash transfer, reflog retention, exported bytes and the absence of
+  metadata writes on read.
 - Run the existing RustSec policy unchanged. Leave other pre-1.0 repository
   and independent release decisions open until their own gates pass.

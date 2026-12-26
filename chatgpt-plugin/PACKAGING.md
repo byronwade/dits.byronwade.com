@@ -67,7 +67,9 @@ if ($LASTEXITCODE) { throw 'Signed-in read checks failed' }
 if ($LASTEXITCODE) { throw 'Signed-in operator check incomplete' }
 ```
 
-The second command waits up to ten minutes for Enter before opening a
+The second command temporarily disables classic Windows console QuickEdit
+to keep mouse selection from freezing the test. It restores the original
+input mode on exit. It waits up to ten minutes for Enter before opening a
 temporary installation. It creates two disposable repositories, enables
 reference creation only for this test and relays native host confirmation
 forms to the terminal. Inspect the repository, action, name and full commit
