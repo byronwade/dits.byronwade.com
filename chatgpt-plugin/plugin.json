@@ -1,0 +1,42 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dits",
+  "version": "0.1.0",
+  "description": "Operate local Dits repositories for large media and asset version control through natural-language workflows.",
+  "author": {
+    "name": "Byron Wade",
+    "url": "https://byronwade.com"
+  },
+  "homepage": "https://dits.byronwade.com",
+  "repository": "https://github.com/byronwade/dits",
+  "license": "Apache-2.0 OR MIT",
+  "keywords": [
+    "dits",
+    "media-version-control",
+    "git",
+    "large-files",
+    "video",
+    "audio",
+    "3d-assets",
+    "local-first",
+    "developer-tools"
+  ],
+  "extensions": {
+    "com.openai": {
+      "requires_local_executor": true,
+      "interface": {
+        "displayName": "Dits",
+        "shortDescription": "Local media version history",
+        "longDescription": "Use Dits to inspect and manage local repositories for large video, audio, 3D, design, and dataset files. The skill guides safe use of the installed Dits CLI and distinguishes current, experimental, and unavailable capabilities.",
+        "developerName": "Byron Wade",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Inspect local Dits repositories",
+          "Review commits, branches, and file differences",
+          "Verify repository integrity",
+          "Manage media asset history with explicit approval"
+        ]
+      }
+    }
+  }
+}
