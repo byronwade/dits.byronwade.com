@@ -112,7 +112,7 @@ export default function CodeOfConductPage() {
                     <li>
                         <strong>1. Report:</strong> Instances of abusive, harassing, or otherwise
                         unacceptable behavior may be reported through the{" "}
-                        <a href="https://github.com/byronwade/dits/issues/new?template=conduct-contact.yml" className="text-brand">
+                        <a href="https://github.com/byronwade/dits.byronwade.com/issues/new?template=conduct-contact.yml" className="text-brand">
                             Code of Conduct contact form
                         </a>. GitHub issues are public, so omit sensitive details and ask a
                         maintainer to arrange a private follow-up channel.
@@ -198,10 +198,10 @@ export default function CodeOfConductPage() {
 
             <Callout type="tip" title="Questions?" className="not-prose my-6">
                 Ask a general question in{" "}
-                <a href="https://github.com/byronwade/dits/issues/new/choose" className="underline">
+                <a href="https://github.com/byronwade/dits.byronwade.com/issues/new/choose" className="underline">
                     GitHub issue forms
                 </a>. For a conduct report, use the{" "}
-                <a href="https://github.com/byronwade/dits/issues/new?template=conduct-contact.yml" className="underline">
+                <a href="https://github.com/byronwade/dits.byronwade.com/issues/new?template=conduct-contact.yml" className="underline">
                     details-free contact form
                 </a>{" "}
                 only to request a private follow-up channel.

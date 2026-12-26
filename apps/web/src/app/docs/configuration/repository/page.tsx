@@ -115,10 +115,13 @@ max_size = 524288`}
 dits remote --verbose`}
       />
       <p>
-        Recording a remote works, but <code>push</code>, <code>pull</code>,{" "}
-        <code>fetch</code>, and <code>sync</code> fail closed without transferring data
-        in this alpha. Sparse-checkout also uses a separate <code>.dits/config</code>{" "}
-        file; it is not managed by <code>dits config</code>.
+        Recording a remote works. Network <code>push</code>, the separate{" "}
+        <code>fetch</code> command, and network clone are disabled. Experimental
+        source builds can receive one branch with <code>sync</code> or{" "}
+        <code>pull</code>, by fast-forward only, from a trusted local or HTTP(S)
+        source. <code>push</code> accepts local paths only. Sparse-checkout also
+        uses a separate <code>.dits/config</code> file; it is not managed by{" "}
+        <code>dits config</code>.
       </p>
 
       <h2>Unsupported repository settings</h2>

@@ -9,7 +9,7 @@ import { generateMetadata as genMeta } from "@/lib/seo";
 export const metadata: Metadata = genMeta({
   title: "Dits Security Model - Local Alpha",
   description:
-    "The current Dits trust boundary, integrity checks, disabled encryption and transfer paths, telemetry behavior, and safe evaluation guidance.",
+    "The current Dits trust boundary, integrity checks, disabled encryption, limited transfer paths, telemetry behavior, and safe evaluation guidance.",
   canonical: "https://dits.byronwade.com/docs/architecture/security",
 });
 
@@ -79,9 +79,12 @@ Get-FileHash path/to/file -Algorithm SHA256  # PowerShell`}
 
       <h2>Network surfaces</h2>
       <p>
-        <code>push</code>, <code>pull</code>, <code>fetch</code>, and <code>sync</code>{" "}
-        are disabled and return nonzero without transferring data or changing a
-        repository. Local-path clone works; network clone does not.
+        Network <code>push</code>, the separate <code>fetch</code> command, and
+        network clone are disabled. They return nonzero without changing a
+        repository. Experimental source builds can receive one branch with{" "}
+        <code>sync</code> or <code>pull</code>, by fast-forward only, from a
+        trusted local or HTTP(S) source. <code>push</code> accepts local paths
+        only. P2P fails closed. Local-path clone works.
       </p>
       <Callout type="important" title="Do not expose dits serve" className="not-prose my-6">
         The experimental <code>dits serve</code> utility is unauthenticated and has no
@@ -121,7 +124,7 @@ dits telemetry disable`}
         <li>Keep an independent source copy and test restores before relying on them.</li>
         <li>Run with the least filesystem privileges practical.</li>
         <li>Do not place secrets in a repository assumed to be encrypted by Dits.</li>
-        <li>Do not treat a configured remote as a backup; transfer is disabled.</li>
+        <li>Do not treat a configured remote as a backup. Network push, standalone fetch, and network clone are disabled.</li>
         <li>Record the exact Dits version when preserving or exchanging a repository.</li>
         <li>Re-run integrity checks after interruption, migration, or suspected damage.</li>
       </ol>
@@ -129,14 +132,14 @@ dits telemetry disable`}
       <h2>Reporting security issues</h2>
       <p>
         Use the details-free{" "}
-        <Link href="https://github.com/byronwade/dits/issues/new?template=security-contact.yml">
+        <Link href="https://github.com/byronwade/dits.byronwade.com/issues/new?template=security-contact.yml">
           security contact form
         </Link>{" "}
         to ask a maintainer to arrange private follow-up. The request is public,
         so include no vulnerability details, proof of concept, secrets, affected
         data, paths, or logs. The project does not promise a bounty, response
         deadline, embargo window, or remediation SLA. General bugs can be filed in the{" "}
-        <Link href="https://github.com/byronwade/dits/issues">public issue tracker</Link>.
+        <Link href="https://github.com/byronwade/dits.byronwade.com/issues">public issue tracker</Link>.
       </p>
     </div>
   );

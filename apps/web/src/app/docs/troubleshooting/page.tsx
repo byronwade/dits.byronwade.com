@@ -9,7 +9,7 @@ import { generateMetadata as genMeta } from "@/lib/seo";
 export const metadata: Metadata = genMeta({
   title: "Troubleshooting the Dits Alpha",
   description:
-    "Current troubleshooting guidance for package targets, local repositories, integrity checks, disabled remotes, report-only GC, and experimental paths.",
+    "Current troubleshooting guidance for packaged platforms, local repositories, integrity checks, limited remotes, report-only GC, and experimental paths.",
   canonical: "https://dits.byronwade.com/docs/troubleshooting",
 });
 
@@ -61,11 +61,13 @@ dits --version`}
       />
 
       <p>
-        The published v0.1.5 package contains only Apple-silicon macOS and
-        Windows x64 binaries. Linux, Intel macOS, and Windows ARM64 require a
-        source build. On an unsupported target, the package launcher reports that
-        no matching binary is present; reinstalling the same artifact does not
-        add one. See <Link href="/docs/installation">installation status</Link>.
+        Current npm release 0.1.7 of <code>@byronwade/dits</code> is prebuilt for
+        macOS (Apple Silicon and Intel), Linux (x64 and arm64, glibc and musl),
+        and Windows (x64 and arm64). The binary still reports{" "}
+        <code>dits 0.1.5</code>. On a target outside those eight archives, the
+        launcher reports that no matching binary is present; reinstalling the
+        same artifact does not add one. See{" "}
+        <Link href="/docs/installation">installation status</Link>.
       </p>
 
       <h3>A source build fails</h3>
@@ -132,11 +134,14 @@ dits commit --message "Add file"`}
 
       <h2>Remote commands fail</h2>
 
-      <Callout type="note" title="Expected fail-closed behavior" className="not-prose my-6">
-        <code>push</code>, <code>pull</code>, <code>fetch</code>, and
-        <code> sync</code> return nonzero for local-path and Internet remotes
-        without changing objects, refs, or the working tree. Network clone is
-        also unavailable. A configured URL is not a backup destination.
+      <Callout type="note" title="What remote commands do" className="not-prose my-6">
+        Network <code>push</code>, the separate <code>fetch</code> command, and
+        network clone are disabled. They return nonzero without changing objects,
+        refs, or the working tree. Experimental source builds can receive one
+        branch with <code>sync</code> or <code>pull</code>, by fast-forward only,
+        from a trusted local or HTTP(S) source. <code>push</code> accepts local
+        paths only. The published npm binary may not include that receive path.
+        A configured URL is not a backup destination.
       </Callout>
 
       <p>
@@ -252,8 +257,8 @@ dits unlock path/to/file --force`}
       <h2>Report a reproducible problem</h2>
 
       <p>
-        Search <Link href="https://github.com/byronwade/dits/issues">GitHub issues</Link>
-        and <Link href="https://github.com/byronwade/dits/issues/new/choose">structured issue forms</Link>.
+        Search <Link href="https://github.com/byronwade/dits.byronwade.com/issues">GitHub issues</Link>
+        and <Link href="https://github.com/byronwade/dits.byronwade.com/issues/new/choose">structured issue forms</Link>.
         A new report should include the exact command and error, Dits version,
         platform details, expected behavior, and a minimal fixture you have
         permission to share. Remove secrets, personal data, proprietary media,

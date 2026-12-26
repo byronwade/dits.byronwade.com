@@ -19,7 +19,7 @@ export default function InstallationPage() {
       <DocPageHeader
         eyebrow="Getting started"
         title="Installation"
-        description="The v0.1.5 npm artifact packages Apple Silicon macOS and Windows x64. Other targets currently require a source build."
+        description="The CLI reports v0.1.5 alpha. Current npm release 0.1.7 is prebuilt for macOS, Linux, and Windows."
       />
 
       <Callout type="warning" title="Alpha software" className="not-prose my-6">
@@ -30,11 +30,17 @@ export default function InstallationPage() {
       <h2>Install from npm</h2>
 
       <Callout type="note" title="Packaged platforms" className="not-prose my-6">
-        The published v0.1.5 artifact contains <strong>darwin-arm64</strong> and
-        <strong> win32-x64</strong> binaries. It does not contain Linux, Intel
-        macOS, or Windows arm64 binaries. The release workflow already builds the
-        full platform matrix (including Linux glibc/musl), and future publishes
-        refuse an incomplete binary set.
+        Install with <code>npm install -g @byronwade/dits</code>. Current npm
+        release <strong>0.1.7</strong> (published 2026-06-12) contains prebuilt
+        binaries for macOS (Apple Silicon and Intel), Linux (x64 and arm64,
+        glibc and musl), and Windows (x64 and arm64):{" "}
+        <strong>darwin-arm64</strong>, <strong>darwin-x64</strong>,{" "}
+        <strong>linux-x64</strong>, <strong>linux-arm64</strong>,{" "}
+        <strong>linux-x64-musl</strong>, <strong>linux-arm64-musl</strong>,{" "}
+        <strong>win32-x64</strong>, and <strong>win32-arm64</strong>. The GitHub
+        release v0.1.7 ships the same eight archives. The binary still reports{" "}
+        <code>dits 0.1.5</code>. There is no crates.io package, Homebrew tap,
+        curl installer, or official Docker image.
       </Callout>
 
       <CodeBlock
@@ -44,7 +50,7 @@ dits --version`}
       />
 
       <p>
-        On either packaged target, the launcher requires Node.js 16 or later.
+        On each packaged target, the launcher requires Node.js 16 or later.
         Equivalent package-manager commands are:
       </p>
 
@@ -59,8 +65,8 @@ yarn global add @byronwade/dits`}
 
       <CodeBlock
         language="bash"
-        code={`git clone https://github.com/byronwade/dits.git
-cd dits
+        code={`git clone https://github.com/byronwade/dits.byronwade.com.git
+cd dits.byronwade.com
 cargo build --locked --release -p dits
 ./target/release/dits --version`}
       />

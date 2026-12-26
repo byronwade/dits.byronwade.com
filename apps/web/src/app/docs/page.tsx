@@ -52,7 +52,7 @@ const sections = [
   {
     icon: Waypoints,
     title: "Status and roadmap",
-    description: "What is current, experimental, roadmap, or historical—and the gates between them.",
+    description: "What is current, experimental, roadmap, or historical, and the gates between them.",
     href: "/docs/roadmap",
     label: "Read before adopting",
   },
@@ -69,8 +69,11 @@ export default function DocsPage() {
 
       <Callout type="warning" title="Alpha safety" className="not-prose my-6">
         Use Dits only on disposable or independently backed-up projects. Verify
-        restored files. Network <code>push</code>, <code>pull</code>, <code>fetch</code>,
-        <code> sync</code>, network clone, and P2P transfer are not implemented.
+        restored files. Network <code>push</code>, the separate <code>fetch</code>{" "}
+        command, and network clone are disabled. Experimental source builds can
+        receive one branch with <code>sync</code> or <code>pull</code>, by
+        fast-forward only, from a trusted local or HTTP(S) source.{" "}
+        <code>push</code> accepts local paths only. P2P fails closed.
       </Callout>
 
       <div className="not-prose my-10 grid gap-4 md:grid-cols-2">
@@ -112,6 +115,13 @@ export default function DocsPage() {
         <li>MP4, FACR, photo, proxy, VFS, and semantic graph paths need broader proof.</li>
         <li>The former backend under <code>legacy/backend-crates</code> is historical.</li>
         <li>API, SDK, P2P, cloud, and deployment pages describe design unless explicitly promoted.</li>
+        <li>
+          The research agenda is{" "}
+          <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md">
+            RESEARCH.md
+          </Link>
+          . Structure-aware media measurements are experimental source-build evidence.
+        </li>
       </ul>
 
       <Callout type="note" title="Evidence standard" className="not-prose my-8">

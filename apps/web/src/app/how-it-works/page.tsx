@@ -140,7 +140,10 @@ export default function HowItWorksPage() {
                   <p className="text-sm leading-6 text-muted-foreground">
                     HTTP comes first. Bundles, QUIC, or peer transports are optional
                     later only if they preserve the same semantics and pass one
-                    conformance suite. No network transfer ships today.
+                    conformance suite. Network push, standalone fetch, and network
+                    clone are disabled. Experimental source builds can receive one
+                    branch by fast-forward from a trusted local or HTTP(S) source.
+                    P2P fails closed.
                   </p>
                 </CardContent>
               </Card>
@@ -169,6 +172,106 @@ export default function HowItWorksPage() {
                 Never confuse a proxy, decoded frame, or perceptual match with the
                 exact archival source.
               </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-y border-border">
+          <div className="container py-20 sm:py-24">
+            <div className="mx-auto max-w-3xl text-center">
+              <StatusPill tone="warning">Experimental</StatusPill>
+              <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight sm:text-5xl">
+                A small instruction can name a large exact result
+              </h2>
+              <p className="mt-5 text-pretty text-lg leading-8 text-muted-foreground">
+                Verified byte recipes keep an immutable source and describe an
+                exact result. Readers validate sizes, limits, and the full file
+                digest. This is source-build evidence, not a released feature.
+              </p>
+            </div>
+            <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>1 TB raw movie, +17 brightness</CardTitle>
+                  <CardDescription>
+                    500,000 frames drawn from a loop of 16 source frames.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="text-sm leading-6 text-muted-foreground">
+                  500,000,000,000 changed media bytes, a 98-byte instruction,
+                  2,503 new objects, and 3,576 HTTP bytes. Seven lighting keys on
+                  the same movie used a 275-byte instruction for 489,183,694,421
+                  changed media bytes.
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>256 updates, then a public cohort</CardTitle>
+                  <CardDescription>
+                    After both repositories were primed.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="text-sm leading-6 text-muted-foreground">
+                  256 sequential local changes exchanged 920,234 HTTP bytes in
+                  total. The recipes totaled 29,184 bytes. Median edit 0.426 s,
+                  median sync 0.726 s. 475 recorded-media cases passed across
+                  public camera, photo, speech, and 3D inputs. Some required
+                  substantial new payload.
+                </CardContent>
+              </Card>
+            </div>
+            <div className="mx-auto mt-8 max-w-3xl space-y-4 text-sm leading-6 text-muted-foreground">
+              <p>
+                A standard video decoder can carry out a global brightness edit
+                from a shared instruction inside a prepared MP4. Preparation takes
+                time and space, requires compatible decoders and seekable MP4
+                readers, and the current preparation path covers the video track
+                alone.
+              </p>
+              <p>
+                Limits from the same record: time-based seeks failed in early
+                raw/Y4M tests. Arbitrary independent encodes can have almost no
+                reusable bytes. A first transfer still needs the source. Decoding,
+                verification, or producing a conventional export can cost a full
+                pass. On the comparative showcase (Apple M2 Pro, 2026-06-03),
+                generic chunking stored 0% reuse for a finished-clip re-export and
+                a whole-clip color grade. There is no evidence sufficient to claim
+                priority over prior work. No GPU or production-network performance
+                is claimed. Checkpoint 26 December 2026, shared Linux x86-64 host,
+                Intel Xeon Platinum 8573C. No user media was uploaded.
+              </p>
+            </div>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/benchmarks/media/evidence/Research-record.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research record"
+                    prefetch={false}
+                  />
+                }
+              >
+                Research record
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research agenda"
+                    prefetch={false}
+                  />
+                }
+              >
+                Research agenda
+                <ArrowRight data-icon="inline-end" />
+              </Button>
             </div>
           </div>
         </section>

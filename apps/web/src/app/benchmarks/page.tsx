@@ -185,8 +185,11 @@ export default function BenchmarksPage() {
                   Local repository timings are a start. Dits still needs
                   peak-memory evidence, real-media fidelity, cold/warm cache
                   series, and competitive store-growth baselines on disclosed
-                  machines. Network measurements are impossible today because
-                  network transfer is not implemented.
+                  machines. Published collaboration measurements do not exist.
+                  Network push, standalone fetch, and network clone are disabled.
+                  Experimental source builds can receive one branch by fast-forward
+                  from a trusted local or HTTP(S) source. That path is not a
+                  production-network benchmark.
                 </p>
               </div>
               <Card>
@@ -213,6 +216,73 @@ export default function BenchmarksPage() {
           </div>
         </section>
 
+        <section className="container py-20 sm:py-24">
+          <div className="mx-auto max-w-3xl">
+            <StatusPill tone="warning">Experimental</StatusPill>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight">
+              Structure-aware media research
+            </h2>
+            <p className="mt-5 leading-7 text-muted-foreground">
+              Checkpoint 26 December 2026. Source builds on a shared Linux x86-64
+              host (Intel Xeon Platinum 8573C), using synthetic or public fixtures.
+              Not a released feature. No user media was uploaded. No claim of
+              priority over prior work.
+            </p>
+            <ul className="mt-6 space-y-3 text-sm leading-6 text-muted-foreground">
+              <li>
+                1 TB raw movie, +17 brightness: 500,000,000,000 changed media
+                bytes, a 98-byte instruction, 2,503 new objects, 3,576 HTTP bytes.
+                The movie has 500,000 frames drawn from a loop of 16 source frames.
+              </li>
+              <li>
+                256 sequential local changes on that movie: 920,234 HTTP bytes in
+                total for the 256 updates after both repositories were primed. The
+                256 recipes totaled 29,184 bytes.
+              </li>
+              <li>
+                475 recorded-media cases passed across the public camera, photo,
+                speech, and 3D input cohort. Some cases required substantial new
+                payload.
+              </li>
+              <li>
+                Generic chunking on the Apple M2 Pro showcase (2026-06-03) stored
+                0% reuse for a finished-clip re-export and a whole-clip color
+                grade. Arbitrary independent encodes can have almost no reusable
+                bytes. A first transfer still needs the source.
+              </li>
+            </ul>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/benchmarks/media/evidence/Research-record.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research record"
+                  />
+                }
+              >
+                Research record
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research agenda"
+                  />
+                }
+              >
+                Research agenda
+              </Button>
+            </div>
+          </div>
+        </section>
+
         <section className="container py-16 text-center">
           <h2 className="text-3xl font-bold tracking-tight">Reproduce before you repeat</h2>
           <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
@@ -223,7 +293,7 @@ export default function BenchmarksPage() {
             <Button
               render={
                 <Link
-                  href="https://github.com/byronwade/dits/blob/main/benchmarks/latest.json"
+                  href="https://github.com/byronwade/dits.byronwade.com/blob/main/benchmarks/latest.json"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="View raw results"

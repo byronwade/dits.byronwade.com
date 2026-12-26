@@ -46,7 +46,7 @@ const additionalFaqs = [
   {
     question: "Why wait to build remote sync?",
     answer:
-      "A remote multiplies format and data-safety mistakes. Dits first needs deterministic objects, crash-safe writes, recovery behavior, and conformance fixtures; then the protocol can add verified transfer, resumability, atomic refs, identity, authorization, and lock leases.",
+      "A remote multiplies format and data-safety mistakes. Network push, standalone fetch, and network clone stay disabled. Experimental source builds can already receive one branch with sync or pull, by fast-forward only, from a trusted local or HTTP(S) source. A team protocol still needs resumability, atomic refs, identity, authorization, and lock leases.",
   },
   {
     question: "How can I help?",

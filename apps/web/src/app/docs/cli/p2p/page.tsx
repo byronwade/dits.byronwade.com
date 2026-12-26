@@ -6,7 +6,7 @@ import { CodeBlock } from "@/components/ui/code-block";
 import { DocPageHeader } from "@/components/doc-page-header";
 
 export const metadata: Metadata = {
-  title: "P2P Commands — Disabled Alpha Scaffolding",
+  title: "P2P Commands - Disabled Alpha Scaffolding",
   description:
     "Current behavior of the disabled Dits P2P command surface and the safety gates required before peer transfer can ship.",
   robots: { index: false, follow: true },
@@ -61,8 +61,11 @@ Error: P2P sharing is design scaffolding in this alpha and is disabled.`}
 
       <Callout type="note" title="Need to copy a repository today" className="not-prose my-6">
         Use <Link href="/docs/cli/repository">local-filesystem clone</Link> or an
-        independently verified backup. Remote <code>push</code>, <code>pull</code>,{" "}
-        <code>fetch</code>, and <code>sync</code> also fail closed in this alpha.
+        independently verified backup. P2P fails closed. Network <code>push</code>,
+        the separate <code>fetch</code> command, and network clone are disabled.
+        Experimental source builds can receive one branch with <code>sync</code> or{" "}
+        <code>pull</code>, by fast-forward only, from a trusted local or HTTP(S)
+        source. <code>push</code> accepts local paths only.
       </Callout>
     </div>
   );

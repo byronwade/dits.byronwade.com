@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { DocPageHeader } from "@/components/doc-page-header";
 import { Badge } from "@/components/ui/badge";
@@ -35,8 +36,9 @@ export default function RoadmapPage() {
 
       <Callout type="warning" title="v0.1.5 alpha" className="not-prose my-6">
         Evaluate on disposable or independently backed-up projects. The local
-        engine is the current product; working network transfer, P2P, a hosted
-        service, SDKs, and plug-ins are not shipped.
+        engine is the current product. Network push, standalone fetch, and
+        network clone are disabled. P2P fails closed. A hosted service, SDKs,
+        and plug-ins are not shipped.
       </Callout>
 
       <div className="not-prose my-10 grid gap-4 lg:grid-cols-2">
@@ -104,6 +106,29 @@ export default function RoadmapPage() {
         Explicit source, edit, dependency, timeline, and rendition records that
         survive at least one real game/virtual-production workflow and one
         post-production workflow.
+      </p>
+
+      <h3>Experimental: structure-aware media versions</h3>
+      <p>
+        Verified byte recipes are experimental source-build evidence, not a
+        released feature and not a priority claim. On 26 December 2026, a 1 TB
+        raw movie with a +17 brightness edit recorded 500,000,000,000 changed
+        media bytes through a 98-byte instruction (2,503 new objects, 3,576 HTTP
+        bytes). The movie has 500,000 frames drawn from a loop of 16 source
+        frames. 256 sequential local changes exchanged 920,234 HTTP bytes in
+        total after both repositories were primed. 475 recorded-media cases
+        passed; some required substantial new payload. Generic chunking still
+        stored 0% reuse on a finished-clip re-export and a whole-clip color
+        grade. Independent encodes can have almost no reusable bytes. A first
+        transfer still needs the source. See the{" "}
+        <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/benchmarks/media/evidence/Research-record.md">
+          research record
+        </Link>{" "}
+        and{" "}
+        <Link href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md">
+          research agenda
+        </Link>
+        .
       </p>
 
       <h3>Gate 4: verified collaboration</h3>

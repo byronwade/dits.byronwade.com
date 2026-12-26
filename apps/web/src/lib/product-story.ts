@@ -2,7 +2,7 @@ export const PRODUCT_POSITIONING = {
   category: "Open, local-first version control for large media and asset pipelines.",
   tagline: "Version the source. Explain every result.",
   description:
-    "Dits gives mixed code-and-media projects Git-shaped local history with chunked, content-addressed storage. Exact local workflows work today; semantic media and team sync are roadmap.",
+    "Dits gives mixed code-and-media projects Git-shaped local history with chunked, content-addressed storage. Exact local workflows work today. Structure-aware media versions are experimental, and team collaboration is roadmap.",
   version: "v0.1.5 alpha",
 } as const;
 
@@ -23,7 +23,7 @@ export const PRODUCT_LAYERS = [
     title: "Reproducible asset graph",
     status: "Experimental",
     description:
-      "Explicit edits, dependencies, frames, timelines, and renditions instead of treating every output as an unrelated blob.",
+      "Experimental verified byte recipes and structure-aware media versions, plus early edit, dependency, and rendition records. Not a released feature.",
   },
   {
     title: "Open collaboration protocol",
@@ -39,6 +39,7 @@ export const CURRENT_CAPABILITIES = [
   "Hybrid handling for text and large binary assets",
   "Byte-exact local reconstruction and integrity-oriented reads",
   "MP4 structure-aware code plus experimental FACR, photo, proxy, and VFS paths",
+  "npm package @byronwade/dits 0.1.7, prebuilt for macOS (Apple Silicon and Intel), Linux (x64 and arm64, glibc and musl), and Windows (x64 and arm64)",
 ] as const;
 
 export const CURRENT_LIMITATIONS = [
@@ -109,7 +110,7 @@ export const CORE_FAQS = [
   {
     question: "Can my team push and pull today?",
     answer:
-      "Source builds can push to a local path and receive one branch from a trusted local or HTTP(S) source. Both require a fast-forward. The experimental server has no authentication. Keep it on loopback or an isolated, trusted network.",
+      "Not as a team workflow. Network push, the separate fetch command, and network clone are disabled. Experimental source builds can receive one branch with sync or pull, by fast-forward only, from a trusted local or HTTP(S) source. push accepts local paths only. P2P fails closed. dits serve has no authentication and binds to 127.0.0.1 by default.",
   },
   {
     question: "Is Dits safe for production?",

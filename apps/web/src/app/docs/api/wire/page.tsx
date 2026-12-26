@@ -13,7 +13,7 @@ export default function WireProtocolDesignPage() {
     <DesignBoundaryPage
       title="Wire Protocol Design Boundary"
       summary="A future repository protocol must preserve object integrity and atomic ref semantics before transport optimization matters."
-      status="No stable Dits wire format, negotiation protocol, authenticated repository service, remote-ref transaction, or network clone exists. Push, pull, fetch, and sync return nonzero without changes. The in-process QUIC stream demo is an experiment, not a repository protocol."
+      status="No stable Dits wire format, negotiation protocol, authenticated repository service, remote-ref transaction, or network clone exists. Network push, the separate fetch command, and network clone are disabled. Experimental source builds can receive one branch with sync or pull, by fast-forward only, from a trusted local or HTTP(S) source. push accepts local paths only. P2P fails closed. The in-process QUIC stream demo is an experiment, not a repository protocol."
       targets={[
         "Versioned capability negotiation and explicit repository-format compatibility.",
         "Verified object transfer followed by authenticated, atomic, compare-and-swap ref updates.",

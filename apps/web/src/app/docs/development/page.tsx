@@ -35,8 +35,8 @@ export default function DevelopmentPage() {
       </ul>
 
       <h2>Build</h2>
-      <pre><code>{`git clone https://github.com/byronwade/dits.git
-cd dits
+      <pre><code>{`git clone https://github.com/byronwade/dits.byronwade.com.git
+cd dits.byronwade.com
 npm ci
 cargo build --locked -p dits
 npm --workspace apps/web run build`}</code></pre>

@@ -73,7 +73,13 @@ export default function RootLayout({
     name: "Dits",
     description:
       "Open-source, local-first version control for large files, media, video, and binary asset pipelines.",
-    operatingSystem: ["macOS on Apple silicon", "Windows x64"],
+    operatingSystem: [
+      "macOS (Apple Silicon and Intel)",
+      "Linux x64",
+      "Linux arm64",
+      "Windows x64",
+      "Windows arm64",
+    ],
   });
 
   const websiteSchema = generateWebSiteSchema({});
@@ -81,7 +87,7 @@ export default function RootLayout({
     name: "Dits",
     description:
       "Open-source, local-first version control for large media and asset pipelines.",
-    codeRepository: "https://github.com/byronwade/dits",
+    codeRepository: "https://github.com/byronwade/dits.byronwade.com",
     programmingLanguage: ["Rust", "TypeScript"],
     runtimePlatform: ["Command line", "Node.js"],
     license: "Apache-2.0 OR MIT",

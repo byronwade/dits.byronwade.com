@@ -170,7 +170,13 @@ export function generateSoftwareApplicationSchema({
   name = SITE_NAME,
   description = DEFAULT_DESCRIPTION,
   applicationCategory = "DeveloperApplication",
-  operatingSystem = ["macOS on Apple silicon", "Windows x64"],
+  operatingSystem = [
+    "macOS (Apple Silicon and Intel)",
+    "Linux x64",
+    "Linux arm64",
+    "Windows x64",
+    "Windows arm64",
+  ],
   offers = {
     price: "0",
     priceCurrency: "USD",
@@ -232,12 +238,12 @@ export function generateOrganizationSchema() {
     logo: `${SITE_URL}/icon-512x512.png`,
     description: DEFAULT_DESCRIPTION,
     sameAs: [
-      "https://github.com/byronwade/dits",
+      "https://github.com/byronwade/dits.byronwade.com",
     ],
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "Project issues and questions",
-      url: "https://github.com/byronwade/dits/issues",
+      url: "https://github.com/byronwade/dits.byronwade.com/issues",
     },
   };
 }

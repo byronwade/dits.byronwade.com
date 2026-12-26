@@ -29,21 +29,21 @@ const projectLinks = [
     title: "Star the project",
     description: "Follow Dits as the local alpha becomes safer and help other media-pipeline builders discover it.",
     icon: Star,
-    href: "https://github.com/byronwade/dits",
+    href: "https://github.com/byronwade/dits.byronwade.com",
     action: "Star Dits",
   },
   {
     title: "GitHub Issues",
     description: "Report a reproducible bug or propose a focused improvement. The project has no response-time SLA.",
     icon: Bug,
-    href: "https://github.com/byronwade/dits/issues/new/choose",
+    href: "https://github.com/byronwade/dits.byronwade.com/issues/new/choose",
     action: "Choose an issue form",
   },
   {
     title: "Source repository",
     description: "Read the implementation, tests, roadmap, and contribution history before relying on a claim.",
     icon: GithubIcon,
-    href: "https://github.com/byronwade/dits",
+    href: "https://github.com/byronwade/dits.byronwade.com",
     action: "View source",
   },
   {
@@ -188,7 +188,7 @@ export default function CommunityPage() {
                   variant="outline"
                   render={
                     <Link
-                      href="https://github.com/byronwade/dits"
+                      href="https://github.com/byronwade/dits.byronwade.com"
                       target="_blank"
                       rel="noopener noreferrer"
                       prefetch={false} aria-label="Source on GitHub" />

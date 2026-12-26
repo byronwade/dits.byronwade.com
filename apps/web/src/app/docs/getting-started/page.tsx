@@ -19,21 +19,23 @@ export default function GettingStartedPage() {
       <DocPageHeader
         eyebrow="Getting started"
         title="Evaluate Dits locally"
-        description="Install the v0.1.5 alpha, create a disposable repository, record an exact snapshot, and verify that you can restore it."
+        description="Install the v0.1.5 alpha from npm release 0.1.7, create a disposable repository, record an exact snapshot, and verify that you can restore it."
       />
 
       <Callout type="warning" title="Do not use your only copy" className="not-prose my-6">
         Dits is alpha software. Use generated, disposable, or independently
-        backed-up files. Network commands do not transfer repository data, so a
-        remote-looking command is not a backup.
+        backed-up files. Network push, standalone fetch, and network clone are
+        disabled, so a remote-looking command is not a backup.
       </Callout>
 
       <h2>1. Install the published package</h2>
 
       <Callout type="note" title="Check your platform" className="not-prose my-6">
-        The v0.1.5 npm artifact contains binaries for Apple Silicon macOS and
-        Windows x64 only. For Linux, Intel macOS, or Windows arm64, follow the
-        <Link href="/docs/installation"> source-build instructions</Link>.
+        The CLI reports v0.1.5. Current npm release 0.1.7 is prebuilt for macOS
+        (Apple Silicon and Intel), Linux (x64 and arm64, glibc and musl), and
+        Windows (x64 and arm64). See{" "}
+        <Link href="/docs/installation">installation</Link> for the eight
+        archives and for a source build.
       </Callout>
 
       <CodeBlock
@@ -112,12 +114,14 @@ dits checkout --help`}
       <h2>What not to try as a working workflow</h2>
 
       <p>
-        Network <code>push</code>, <code>pull</code>, <code>fetch</code>,
-        <code> sync</code>, and network clone are not implemented. The four
-        remote commands return a nonzero error for both local-path and Internet
-        remotes without changing objects, refs, or the working tree. P2P transfers
-        no repository data. FACR, photo-edit, proxy, and VFS paths are experimental
-        and should be evaluated separately from the exact local-history core.
+        Network <code>push</code>, the separate <code>fetch</code> command, and
+        network clone are disabled. Experimental source builds can receive one
+        branch with <code>sync</code> or <code>pull</code>, by fast-forward only,
+        from a trusted local or HTTP(S) source. <code>push</code> accepts local
+        paths only. P2P fails closed. The published npm binary may not include
+        those experimental receive commands; they require a matching source build.
+        FACR, photo-edit, proxy, and VFS paths are experimental and should be
+        evaluated separately from the exact local-history core.
       </p>
 
       <p>

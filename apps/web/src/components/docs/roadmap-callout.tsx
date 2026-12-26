@@ -4,10 +4,11 @@ import { cn } from "@/lib/utils";
 /**
  * Honesty banner for docs that describe roadmap features.
  *
- * Several capabilities (networked sync, push/pull/fetch to a remote, P2P) are
- * designed or scaffolded but do not work end-to-end. Remote and P2P operations
- * fail nonzero without transfer or repository changes. This callout marks those
- * pages so the docs match what ships today.
+ * Several capabilities (network push, standalone fetch, network clone, P2P)
+ * are designed or scaffolded and do not transfer repository data. Experimental
+ * source builds can receive one branch with sync or pull, by fast-forward only,
+ * from a trusted local or HTTP(S) source. This callout marks design pages so
+ * the docs match what ships today.
  */
 export function RoadmapCallout({
   children,

@@ -37,8 +37,10 @@ export default function DownloadPage() {
                 Install the local Dits alpha
               </h1>
               <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">
-                The v0.1.5 npm package contains binaries for Apple Silicon macOS
-                and Windows x64. Other targets currently require a source build.
+                The CLI reports v0.1.5 alpha. Install with{" "}
+                <code>npm install -g @byronwade/dits</code>. Current npm release
+                0.1.7 is prebuilt for macOS (Apple Silicon and Intel), Linux
+                (x64 and arm64, glibc and musl), and Windows (x64 and arm64).
                 No account or remote service is required.
               </p>
             </div>
@@ -59,19 +61,21 @@ export default function DownloadPage() {
                   <Package className="mb-2 size-6 text-brand" aria-hidden="true" />
                   <div className="flex flex-wrap items-center gap-2">
                     <CardTitle>Install from npm</CardTitle>
-                    <Badge variant="secondary">Two packaged targets</Badge>
+                    <Badge variant="secondary">npm 0.1.7</Badge>
                   </div>
                   <CardDescription>
-                    Requires Node.js 16 or later. Confirmed package targets:
-                    macOS arm64 and Windows x64.
+                    Requires Node.js 16 or later. The binary inside npm 0.1.7
+                    still reports dits 0.1.5.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-4 text-sm"><code>{`npm install -g @byronwade/dits
 dits --version`}</code></pre>
                   <p className="mt-4 text-sm text-muted-foreground">
-                    Linux, Intel macOS, and Windows arm64 binaries are not present
-                    in the published v0.1.5 npm artifact.
+                    Prebuilt archives: darwin-arm64, darwin-x64, linux-x64,
+                    linux-arm64, linux-x64-musl, linux-arm64-musl, win32-x64,
+                    and win32-arm64. The GitHub release v0.1.7 ships the same
+                    eight archives.
                   </p>
                 </CardContent>
               </Card>
@@ -81,13 +85,13 @@ dits --version`}</code></pre>
                   <Terminal className="mb-2 size-6 text-brand" aria-hidden="true" />
                   <CardTitle>Build the source</CardTitle>
                   <CardDescription>
-                    Use the Rust workspace on targets not packaged by npm, or
-                    when reviewing the implementation directly.
+                    Use the Rust workspace when you need a matching source build
+                    for experimental commands, or when reviewing the implementation.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-4 text-sm"><code>{`git clone https://github.com/byronwade/dits.git
-cd dits
+                  <pre className="overflow-x-auto rounded-xl border border-border bg-muted p-4 text-sm"><code>{`git clone https://github.com/byronwade/dits.byronwade.com.git
+cd dits.byronwade.com
 cargo build --locked --release -p dits
 ./target/release/dits --version`}</code></pre>
                 </CardContent>

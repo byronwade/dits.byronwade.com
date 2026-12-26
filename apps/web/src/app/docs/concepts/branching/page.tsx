@@ -22,7 +22,7 @@ export default function BranchingPage() {
         Creating a branch records another name for a commit. Shared immutable
         chunks remain shared. Switching updates the working tree to the selected
         state; actual cost depends on changed files, object availability, and the
-        filesystem—not an “instant” guarantee.
+        filesystem, not an “instant” guarantee.
       </p>
 
       <h2>Text and binary changes</h2>
@@ -44,7 +44,10 @@ export default function BranchingPage() {
 
       <Callout type="warning" title="No shared remote branch workflow yet" className="not-prose my-8">
         Local branches and merges work independently of a service. Network push,
-        pull, fetch, remote refs, and remote branch protection are roadmap.
+        the separate fetch command, and network clone are disabled. Experimental
+        source builds can receive one branch with sync or pull, by fast-forward
+        only, from a trusted local or HTTP(S) source. Remote refs and remote
+        branch protection are roadmap.
       </Callout>
     </div>
   );

@@ -13,7 +13,7 @@ export default function CicdDesignPage() {
     <DesignBoundaryPage
       title="CI/CD Integration Design"
       summary="Conditional targets for automating a future network-capable Dits product."
-      status="Dits does not integrate natively with GitHub Actions, GitLab CI, Jenkins, CircleCI, or another CI/CD platform today. Remote commands fail closed, no webhook service exists, and the v0.1.5 npm artifact does not contain a Linux binary."
+      status="Dits does not integrate natively with GitHub Actions, GitLab CI, Jenkins, CircleCI, or another CI/CD platform today. Network push, standalone fetch, and network clone are disabled. No webhook service exists. npm 0.1.7 does include Linux binaries, but that does not make a CI integration."
       targets={[
         "Noninteractive commands with documented exit codes and machine-readable results.",
         "Reproducible artifact verification before a pipeline publishes or deploys content.",

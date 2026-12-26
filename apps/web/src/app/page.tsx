@@ -76,7 +76,7 @@ export default function HomePage() {
                   variant="outline"
                   render={
                     <Link
-                      href="https://github.com/byronwade/dits"
+                      href="https://github.com/byronwade/dits.byronwade.com"
                       target="_blank"
                       rel="noopener noreferrer" aria-label="Star Dits on GitHub"  prefetch={false} />
                   }
@@ -90,7 +90,7 @@ export default function HomePage() {
                   <span className="size-2 rounded-full bg-destructive" />
                   <span className="size-2 rounded-full bg-warning" />
                   <span className="size-2 rounded-full bg-success" />
-                  <span className="ml-2">packaged: macOS arm64 · Windows x64</span>
+                  <span className="ml-2">npm 0.1.7 · macOS, Linux, Windows</span>
                 </div>
                 <pre className="overflow-x-auto text-sm leading-7 text-foreground"><code>{`npm install -g @byronwade/dits
 mkdir dits-evaluation && cd dits-evaluation
@@ -100,9 +100,11 @@ dits commit -m "First exact snapshot"
 dits log`}</code></pre>
               </div>
               <p className="mt-4 text-sm text-muted-foreground">
-                Alpha software. The v0.1.5 npm artifact packages Apple Silicon
-                macOS and Windows x64; other targets require a source build. Use
-                a disposable or independently backed-up project.
+                Alpha software. The CLI reports v0.1.5. Install with{" "}
+                <code>npm install -g @byronwade/dits</code>. Current npm release
+                0.1.7 is prebuilt for macOS (Apple Silicon and Intel), Linux
+                (x64 and arm64, glibc and musl), and Windows (x64 and arm64).
+                Use a disposable or independently backed-up project.
               </p>
               <Link
                 href="/docs/architecture"
@@ -235,6 +237,98 @@ dits log`}</code></pre>
           </div>
         </section>
 
+        <section className="border-y border-border bg-muted/30">
+          <div className="container py-20 sm:py-24">
+            <div className="mx-auto max-w-3xl text-center">
+              <StatusPill tone="warning">Experimental</StatusPill>
+              <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight sm:text-5xl">
+                Structure-aware media versions
+              </h2>
+              <p className="mt-5 text-pretty text-lg leading-8 text-muted-foreground">
+                Source-build evidence on synthetic or public fixtures. Not a
+                released feature, and not a claim of priority over prior work.
+              </p>
+            </div>
+            <div className="mx-auto mt-12 grid max-w-5xl gap-4 md:grid-cols-3">
+              <Card>
+                <CardHeader>
+                  <CardDescription>1 TB raw movie, +17 brightness</CardDescription>
+                  <CardTitle className="text-2xl">98-byte instruction</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm leading-6 text-muted-foreground">
+                  500,000,000,000 changed media bytes, 2,503 new objects, 3,576
+                  HTTP bytes. The movie has 500,000 frames drawn from a loop of
+                  16 source frames.
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardDescription>256 sequential local changes</CardDescription>
+                  <CardTitle className="text-2xl">920,234 HTTP bytes</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm leading-6 text-muted-foreground">
+                  Total for the 256 updates after both repositories were primed.
+                  The 256 recipes totaled 29,184 bytes. Median edit 0.426 s,
+                  median sync 0.726 s.
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardDescription>Recorded-media cohort</CardDescription>
+                  <CardTitle className="text-2xl">475 cases passed</CardTitle>
+                </CardHeader>
+                <CardContent className="text-sm leading-6 text-muted-foreground">
+                  Public camera, photo, speech, and 3D inputs. Some cases
+                  required substantial new payload. Generic chunking still
+                  stored 0% reuse on a re-export and a whole-clip color grade.
+                </CardContent>
+              </Card>
+            </div>
+            <p className="mx-auto mt-8 max-w-3xl text-center text-sm leading-6 text-muted-foreground">
+              A standard video decoder can carry out a global brightness edit
+              from a shared instruction inside a prepared MP4. Preparation takes
+              time and space, needs compatible decoders and seekable MP4 readers,
+              and the current path covers the video track alone. Time-based seeks
+              failed in early raw/Y4M tests. Arbitrary independent encodes can
+              have almost no reusable bytes. A first transfer still needs the
+              source. Recorded 26 December 2026 on a shared Linux x86-64 host
+              (Intel Xeon Platinum 8573C). No user media was uploaded.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/benchmarks/media/evidence/Research-record.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research record"
+                    prefetch={false}
+                  />
+                }
+              >
+                Research record
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+              <Button
+                variant="outline"
+                render={
+                  <Link
+                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Read the research agenda"
+                    prefetch={false}
+                  />
+                }
+              >
+                Research agenda
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+            </div>
+          </div>
+        </section>
+
         <section className="border-y border-border bg-card">
           <div className="container py-20 sm:py-24">
             <div className="mx-auto max-w-3xl text-center">
@@ -284,7 +378,7 @@ dits log`}</code></pre>
                 variant="outline"
                 render={
                   <Link
-                    href="https://github.com/byronwade/dits"
+                    href="https://github.com/byronwade/dits.byronwade.com"
                     target="_blank"
                     rel="noopener noreferrer" aria-label="Star Dits on GitHub"  prefetch={false} />
                 }

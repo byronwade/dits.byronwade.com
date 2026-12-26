@@ -200,7 +200,7 @@ export function Header() {
               aria-label="View Dits on GitHub (opens in new tab)"
               render={
                 <Link
-                  href="https://github.com/byronwade/dits"
+                  href="https://github.com/byronwade/dits.byronwade.com"
                   target="_blank"
                   rel="noopener noreferrer"
                   prefetch={false}
@@ -217,7 +217,7 @@ export function Header() {
               className="hidden sm:inline-flex"
               render={
                 <Link
-                  href="https://github.com/byronwade/dits"
+                  href="https://github.com/byronwade/dits.byronwade.com"
                   target="_blank"
                   rel="noopener noreferrer"
                   prefetch={false} aria-label="Star on GitHub" />
@@ -280,7 +280,7 @@ export function Header() {
                   </div>
 
                   <Link
-                    href="https://github.com/byronwade/dits"
+                    href="https://github.com/byronwade/dits.byronwade.com"
                     target="_blank"
                     rel="noopener noreferrer"
                     prefetch={false}
