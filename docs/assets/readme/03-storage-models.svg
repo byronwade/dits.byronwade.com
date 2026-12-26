@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="620" viewBox="0 0 880 620" role="img" aria-labelledby="cmp-title cmp-desc">
+  <title id="cmp-title">How Dits stores large binaries compared with Git, Git LFS, Perforce, and cloud folders</title>
+  <desc id="cmp-desc">Git stores another whole blob when a binary changes. Git LFS keeps a pointer in Git and the whole object in a separate store. Perforce and cloud folders hold file-level copies on a central server or drive. Dits is local-first: FastCDC chunks in .dits/objects, named by BLAKE3, reused by Git-shaped commits. Chunking itself is not unique to Dits.</desc>
+  <defs>
+    <filter id="cmp-soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="879" height="619" rx="24" fill="#0a0a0a" stroke="rgba(247,244,238,0.12)" stroke-width="1"/>
+
+  <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="40" y="42" fill="#4c82fb" font-size="11" font-weight="600" letter-spacing="1.8">STORAGE MODEL</text>
+    <text x="40" y="70" fill="#f7f4ee" font-size="22" font-weight="600">Same large file, four architectures</text>
+    <text x="40" y="94" fill="#b7b7b7" font-size="13">The contrast is whole-file copies versus local-first, content-defined chunk reuse.</text>
+    <text x="40" y="112" fill="#b7b7b7" font-size="13">Dits does not claim unique chunking, and it does not replace studio servers or cloud drives today.</text>
+
+    <!-- Git -->
+    <g filter="url(#cmp-soft)">
+      <rect x="28" y="132" width="196" height="364" rx="16" fill="#171717" stroke="rgba(247,244,238,0.12)"/>
+    </g>
+    <text x="44" y="156" fill="#8a8884" font-size="11" font-weight="600" letter-spacing="0.8">GIT</text>
+    <text x="44" y="176" fill="#f7f4ee" font-size="15" font-weight="600">Whole-file blobs</text>
+    <rect x="44" y="192" width="164" height="22" rx="8" fill="#111111" stroke="rgba(247,244,238,0.12)"/>
+    <text x="126" y="207" text-anchor="middle" fill="#b7b7b7" font-size="11">local Git object DB</text>
+
+    <text x="44" y="236" fill="#8a8884" font-size="11">v1</text>
+    <rect x="44" y="244" width="164" height="36" rx="8" fill="#1c1c1c" stroke="rgba(247,244,238,0.16)"/>
+    <text x="126" y="266" text-anchor="middle" fill="#f7f4ee" font-size="12">entire file</text>
+    <text x="44" y="302" fill="#8a8884" font-size="11">v2, file edited</text>
+    <rect x="44" y="310" width="164" height="36" rx="8" fill="#1c1c1c" stroke="rgba(247,244,238,0.16)"/>
+    <text x="126" y="332" text-anchor="middle" fill="#f7f4ee" font-size="12">entire file again</text>
+
+    <text x="44" y="372" fill="#b7b7b7" font-size="12">A changed binary becomes</text>
+    <text x="44" y="390" fill="#b7b7b7" font-size="12">another complete blob.</text>
+    <text x="44" y="416" fill="#8a8884" font-size="11">Excellent for code. Poor at</text>
+    <text x="44" y="432" fill="#8a8884" font-size="11">multi-gigabyte media that</text>
+    <text x="44" y="448" fill="#8a8884" font-size="11">changes in place.</text>
+    <text x="44" y="472" fill="#8a8884" font-size="11">History is local and exact.</text>
+    <text x="44" y="488" fill="#8a8884" font-size="11">Storage grows per version.</text>
+
+    <!-- Git LFS -->
+    <g filter="url(#cmp-soft)">
+      <rect x="236" y="132" width="196" height="364" rx="16" fill="#171717" stroke="rgba(247,244,238,0.12)"/>
+    </g>
+    <text x="252" y="156" fill="#8a8884" font-size="11" font-weight="600" letter-spacing="0.8">GIT LFS</text>
+    <text x="252" y="176" fill="#f7f4ee" font-size="15" font-weight="600">Pointer plus object</text>
+    <rect x="252" y="192" width="164" height="56" rx="8" fill="#111111" stroke="rgba(247,244,238,0.12)"/>
+    <text x="268" y="212" fill="#8a8884" font-size="11">Git tree holds</text>
+    <rect x="268" y="220" width="132" height="20" rx="6" fill="#1c1c1c" stroke="rgba(247,244,238,0.16)"/>
+    <text x="334" y="234" text-anchor="middle" fill="#f7f4ee" font-size="11">pointer file</text>
+
+    <rect x="252" y="260" width="164" height="86" rx="8" fill="#111111" stroke="rgba(247,244,238,0.12)"/>
+    <text x="268" y="280" fill="#8a8884" font-size="11">LFS store holds</text>
+    <rect x="268" y="288" width="132" height="22" rx="6" fill="#1c1c1c" stroke="rgba(247,244,238,0.16)"/>
+    <text x="334" y="303" text-anchor="middle" fill="#f7f4ee" font-size="11">v1 whole object</text>
+    <rect x="268" y="314" width="132" height="22" rx="6" fill="#1c1c1c" stroke="rgba(247,244,238,0.16)"/>
+    <text x="334" y="329" text-anchor="middle" fill="#f7f4ee" font-size="11">v2 whole object</text>
+
+    <text x="252" y="372" fill="#b7b7b7" font-size="12">The large payload stays a</text>
+    <text x="252" y="390" fill="#b7b7b7" font-size="12">whole object, elsewhere.</text>
+    <text x="252" y="416" fill="#8a8884" font-size="11">Familiar Git hosting. Quota,</text>
+    <text x="252" y="432" fill="#8a8884" font-size="11">pointer files, and locking</text>
+    <text x="252" y="448" fill="#8a8884" font-size="11">are part of that model.</text>
+    <text x="252" y="472" fill="#8a8884" font-size="11">History in Git. Bytes in a</text>
+    <text x="252" y="488" fill="#8a8884" font-size="11">separate LFS store.</text>
+
+    <!-- Perforce / cloud -->
+    <g filter="url(#cmp-soft)">
+      <rect x="444" y="132" width="196" height="364" rx="16" fill="#171717" stroke="rgba(247,244,238,0.12)"/>
+    </g>
+    <text x="460" y="156" fill="#8a8884" font-size="11" font-weight="600" letter-spacing="0.8">PERFORCE AND CLOUD</text>
+    <text x="460" y="176" fill="#f7f4ee" font-size="15" font-weight="600">Central file copies</text>
+    <rect x="460" y="192" width="164" height="22" rx="8" fill="#111111" stroke="rgba(247,244,238,0.12)"/>
+    <text x="542" y="207" text-anchor="middle" fill="#b7b7b7" font-size="11">server or shared drive</text>
+
+    <rect x="460" y="228" width="164" height="36" rx="8" fill="#1c1c1c" stroke="rgba(247,244,238,0.16)"/>
+    <text x="542" y="250" text-anchor="middle" fill="#f7f4ee" font-size="12">v1 whole file</text>
+    <rect x="460" y="272" width="164" height="36" rx="8" fill="#1c1c1c" stroke="rgba(247,244,238,0.16)"/>
+    <text x="542" y="294" text-anchor="middle" fill="#f7f4ee" font-size="12">v2 whole file</text>
+    <text x="542" y="332" text-anchor="middle" fill="#8a8884" font-size="11">file-level copies, not shared chunks</text>
+
+    <text x="460" y="372" fill="#b7b7b7" font-size="12">File-level revisions or</text>
+    <text x="460" y="390" fill="#b7b7b7" font-size="12">folder copies, centrally.</text>
+    <text x="460" y="416" fill="#8a8884" font-size="11">Perforce is mature for studio</text>
+    <text x="460" y="432" fill="#8a8884" font-size="11">operations. Cloud folders are</text>
+    <text x="460" y="448" fill="#8a8884" font-size="11">easy and have weak history.</text>
+    <text x="460" y="472" fill="#8a8884" font-size="11">Not a local chunk CAS with</text>
+    <text x="460" y="488" fill="#8a8884" font-size="11">Git-shaped commits.</text>
+
+    <!-- Dits -->
+    <g filter="url(#cmp-soft)">
+      <rect x="652" y="132" width="200" height="364" rx="16" fill="#171717" stroke="#4c82fb"/>
+    </g>
+    <rect x="668" y="144" width="56" height="20" rx="10" fill="rgba(76,130,251,0.16)"/>
+    <text x="696" y="158" text-anchor="middle" fill="#4c82fb" font-size="11" font-weight="700">DITS</text>
+    <text x="668" y="176" fill="#f7f4ee" font-size="15" font-weight="600">Local chunk CAS</text>
+    <rect x="668" y="192" width="168" height="22" rx="8" fill="rgba(76,130,251,0.12)" stroke="rgba(76,130,251,0.35)"/>
+    <text x="752" y="207" text-anchor="middle" fill="#4c82fb" font-size="11">.dits on your machine</text>
+
+    <text x="668" y="236" fill="#8a8884" font-size="11">v1 and v2 share chunks</text>
+    <rect x="668" y="244" width="28" height="28" rx="6" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="682" y="262" text-anchor="middle" fill="#f7f4ee" font-size="11" font-weight="600">A</text>
+    <rect x="700" y="244" width="28" height="28" rx="6" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="714" y="262" text-anchor="middle" fill="#f7f4ee" font-size="11" font-weight="600">B</text>
+    <rect x="732" y="244" width="28" height="28" rx="6" fill="rgba(76,130,251,0.16)" stroke="#4c82fb"/>
+    <text x="746" y="262" text-anchor="middle" fill="#f7f4ee" font-size="11" font-weight="600">C</text>
+    <rect x="764" y="244" width="28" height="28" rx="6" fill="rgba(61,154,120,0.18)" stroke="#3d9a78"/>
+    <text x="778" y="262" text-anchor="middle" fill="#f7f4ee" font-size="11" font-weight="600">D</text>
+    <rect x="796" y="244" width="28" height="28" rx="6" fill="rgba(201,162,39,0.20)" stroke="#c9a227"/>
+    <text x="810" y="262" text-anchor="middle" fill="#f7f4ee" font-size="11" font-weight="600">F</text>
+
+    <rect x="668" y="284" width="168" height="62" rx="8" fill="#111111" stroke="rgba(76,130,251,0.28)"/>
+    <text x="684" y="304" fill="#b7b7b7" font-size="11">commit → manifest</text>
+    <text x="684" y="320" fill="#b7b7b7" font-size="11">→ ordered chunks</text>
+    <text x="684" y="336" fill="#4c82fb" font-size="11" font-weight="600">FastCDC + BLAKE3</text>
+
+    <text x="668" y="372" fill="#b7b7b7" font-size="12">Only new unique chunks</text>
+    <text x="668" y="390" fill="#b7b7b7" font-size="12">are written locally.</text>
+    <text x="668" y="416" fill="#8a8884" font-size="11">Git-shaped add, commit,</text>
+    <text x="668" y="432" fill="#8a8884" font-size="11">log, diff, branch, checkout.</text>
+    <text x="668" y="448" fill="#8a8884" font-size="11">Works offline. Alpha.</text>
+    <text x="668" y="472" fill="#8a8884" font-size="11">Network push and hosted</text>
+    <text x="668" y="488" fill="#8a8884" font-size="11">services are not current.</text>
+
+    <!-- Footer -->
+    <rect x="28" y="512" width="824" height="80" rx="14" fill="#171717" stroke="rgba(247,244,238,0.12)"/>
+    <text x="44" y="540" fill="#f7f4ee" font-size="13" font-weight="600">Read this as architecture, not a benchmark</text>
+    <text x="44" y="560" fill="#b7b7b7" font-size="12">Content-defined chunking and CAS already exist in other systems. Dits composes them as local, verifiable,</text>
+    <text x="44" y="576" fill="#b7b7b7" font-size="12">Git-shaped history for mixed text and large binaries. Reuse depends on the edit; re-encoding often yields new chunks.</text>
+  </g>
+</svg>
