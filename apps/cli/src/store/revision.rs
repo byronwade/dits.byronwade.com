@@ -12,10 +12,8 @@ use std::{
     fs, io,
 };
 
-use chrono::{DateTime, Utc};
-
 use super::repository::{RepoError, Repository};
-use crate::core::{Commit, Hash};
+use crate::core::{Commit, Hash, UtcTimestamp};
 
 /// Shorter prefixes are more likely to be a mistyped name than a hash.
 const MIN_PREFIX: usize = 4;
@@ -54,7 +52,7 @@ fn parse_steps(text: &str) -> Option<(&str, Vec<Step>)> {
 }
 
 /// A commit waiting to be visited, newest first.
-struct Pending(DateTime<Utc>, Commit);
+struct Pending(UtcTimestamp, Commit);
 
 impl PartialEq for Pending {
     fn eq(&self, other: &Self) -> bool {

@@ -11,7 +11,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -19,7 +18,7 @@ use super::{
     refs::validate_ref_name,
     repository::{RepoError, Repository},
 };
-use crate::core::Hash;
+use crate::core::{Hash, UtcTimestamp};
 
 /// Older entries are dropped.
 const MAX_ENTRIES: usize = 1000;
@@ -34,7 +33,7 @@ pub struct ReflogEntry {
     /// Description of the action.
     pub action:    String,
     /// Timestamp of the action.
-    pub timestamp: DateTime<Utc>,
+    pub timestamp: UtcTimestamp,
 }
 
 /// Recorded movements of one ref, newest first.
@@ -109,7 +108,7 @@ impl Repository {
                 hash: *hash,
                 previous,
                 action: action.to_string(),
-                timestamp: Utc::now(),
+                timestamp: UtcTimestamp::now(),
             },
         );
         log.entries.truncate(MAX_ENTRIES);

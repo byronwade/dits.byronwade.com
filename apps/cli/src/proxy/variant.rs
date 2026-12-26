@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::core::Hash;
+use crate::core::{Hash, UtcTimestamp};
 
 /// Type of proxy variant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,7 +127,7 @@ pub struct ProxyVariant {
     pub timecode: Option<String>,
 
     /// Creation timestamp.
-    pub created_at: chrono::DateTime<chrono::Utc>,
+    pub created_at: UtcTimestamp,
 
     /// FFmpeg command used to generate (for reproducibility).
     pub ffmpeg_command: Option<String>,
@@ -157,7 +157,7 @@ impl ProxyVariant {
             height: None,
             codec: None,
             timecode: None,
-            created_at: chrono::Utc::now(),
+            created_at: UtcTimestamp::now(),
             ffmpeg_command: None,
             thumbnail_hash: None,
         }

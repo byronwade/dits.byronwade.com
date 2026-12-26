@@ -66,6 +66,8 @@ Rust implementation details.
   encryption envelopes, and bundles.
 - [ ] Specify unknown-version, read-only fallback, migration, and deprecation
   behavior.
+- [x] Preserve the original UTC encodings in the CLI and check legacy
+  and v2 commit reconstruction against [archived writers](docs/adr/0016-utc-timestamp-compatibility.md).
 - [ ] Publish exact positive and malformed conformance vectors
   ([#35](https://github.com/byronwade/dits/issues/35)).
 - [ ] Ship a small independent Level 0 verifier.

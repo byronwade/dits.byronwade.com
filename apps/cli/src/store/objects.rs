@@ -948,6 +948,31 @@ mod tests {
     }
 
     #[test]
+    fn timestamp_archived_objects_reconstruct_byte_for_byte() {
+        let temp = tempdir().unwrap();
+        let store = ObjectStore::new(temp.path());
+        store.init().unwrap();
+        let objects = include_str!("../../tests/fixtures/commit-objects.jsonl");
+        assert_eq!(objects.lines().count(), 4);
+        for (i, line) in objects.lines().enumerate() {
+            let original: String = serde_json::from_str(line).unwrap();
+            let archived = Commit::from_json(&original).unwrap();
+            assert_eq!(archived.computed_hash() == archived.hash, i >= 2);
+            let id = archived.hash;
+            let path = store.object_path(ObjectType::Commit, &id);
+            store.store_commit(&archived).unwrap();
+            assert_eq!(std::fs::read(&path).unwrap(), original.as_bytes());
+            let restored = store.load_commit(&id).unwrap();
+            assert_eq!(restored.to_json(), original);
+            assert_eq!(std::fs::read(&path).unwrap(), original.as_bytes());
+            let mut altered = restored.clone();
+            altered.timestamp = "1970-01-01T00:00:00.000000001Z".parse().unwrap();
+            assert!(ObjectStore::decode_commit(&id, altered.to_json().as_bytes()).is_err());
+            assert_eq!(std::fs::read(&path).unwrap(), original.as_bytes());
+        }
+    }
+
+    #[test]
     fn test_store_and_load_commit() {
         let temp = tempdir().unwrap();
         let store = ObjectStore::new(temp.path());

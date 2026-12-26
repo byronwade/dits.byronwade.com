@@ -34,7 +34,7 @@ pub fn show(
         println!("{label} {}", short.join(" "));
     }
     println!("Author: {} <{}>", commit.author.name, commit.author.email);
-    println!("Date:   {}", commit.timestamp.format("%a %b %d %H:%M:%S %Y %z"));
+    println!("Date:   {}", commit.timestamp.log_date());
     println!();
     for line in commit.message.lines() {
         println!("    {line}");

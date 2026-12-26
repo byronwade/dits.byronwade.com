@@ -57,6 +57,10 @@ Named limitations:
 - Destructive GC is disabled. `dits gc --dry-run` reports candidate unreachable
   objects; it does not delete objects or locks. Reachability and a quarantine
   policy must be complete before deletion is enabled.
+- The CLI reads and writes historical UTC timestamp bytes using
+  [ADR 0016](adr/0016-utc-timestamp-compatibility.md). Both legacy and v2
+  commit verification retain their original timestamp encoding. The Rust
+  timestamp type changed to `dits::core::UtcTimestamp`.
 - Public repository encoding and cross-version compatibility are not yet a
   stable third-party contract.
 
@@ -124,9 +128,9 @@ invocation and preserves the user's saved preference. Confirm the flag in
   native CLI over stdio. Explicit grants limit inspection to named repositories.
   A host with interactive elicitation can request creation of one branch or tag
   after operator opt-in and confirmation. The [desktop plugin](../chatgpt-plugin/VALIDATION.md)
-  is a tested local package candidate. Distribution is
-  [on hold](testing/desktop-publication.md#security-and-compatibility).
-  The unchanged Rust audit denies a timestamp dependency maintenance warning.
+  is a local package candidate pending a separate distribution decision.
+  The CLI timestamp change cleared the RustSec maintenance warning under
+  the existing audit policy.
   No plugin submission or public availability is claimed.
 - The [research publisher](operations/research-engine/publication.md) projects
   approved DITS records into the Next.js research section. The initial catalog

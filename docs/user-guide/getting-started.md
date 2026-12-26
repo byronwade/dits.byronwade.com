@@ -96,6 +96,12 @@ dits commit -m "Update evaluation notes"
 has been removed stages a deletion. Re-adding the same deletion is a safe no-op.
 An unchanged or fully reverted snapshot does not create a commit.
 
+The [UTC timestamp update](../adr/0016-utc-timestamp-compatibility.md)
+requires no repository conversion. Before upgrading, keep a backup and
+check `dits log` and `dits fsck` on a copy. Compare the commit IDs with
+your previous build. Stop and keep both copies if verification fails.
+Do not edit commit JSON or recalculate IDs to work around an error.
+
 ## Restore and verify
 
 For an evaluation copy, save the expected digest before restoring:

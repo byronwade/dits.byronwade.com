@@ -85,7 +85,10 @@ compatibility contract.
 
 A commit references a manifest and a parent commit and records author,
 timestamp, and message metadata. Branches and tags are names that resolve to
-commit hashes.
+commit hashes. The timestamp is part of both Dits commit identities.
+The stored UTC text ends in `Z`. The bytes used to calculate the ID end
+in `+00:00`. [ADR 0016](adr/0016-utc-timestamp-compatibility.md) defines
+both forms. Editing an object's timestamp can invalidate its identity.
 
 The commit graph gives Dits history. Content-defined chunks give it binary
 reuse. Those are related but distinct mechanisms.

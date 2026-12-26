@@ -1748,12 +1748,9 @@ async fn main() {
                     println!("  Enabled: {}", status.enabled);
                     println!("  User ID: {}", status.user_id);
                     if status.last_sent > 0 {
-                        let datetime = std::time::UNIX_EPOCH
-                            + std::time::Duration::from_secs(status.last_sent);
                         println!(
                             "  Last sent: {}",
-                            chrono::DateTime::<chrono::Utc>::from(datetime)
-                                .format("%Y-%m-%d %H:%M:%S UTC")
+                            core::UtcTimestamp::counter_label(status.last_sent)
                         );
                     } else {
                         println!("  Last sent: Never");

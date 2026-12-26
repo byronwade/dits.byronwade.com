@@ -44,7 +44,7 @@ pub fn stash(action: Option<&str>, message: Option<&str>, position: Option<usize
                 println!(
                     "stash@{{{position}}}: {} ({})",
                     describe(entry),
-                    style(entry.timestamp.format("%Y-%m-%d %H:%M")).dim()
+                    style(entry.timestamp.minute_label()).dim()
                 );
             }
         },

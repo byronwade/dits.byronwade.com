@@ -26,6 +26,7 @@ mod ignore;
 mod index;
 mod manifest;
 mod storage_strategy;
+mod timestamp;
 mod tree_changes;
 
 // Storage Strategy Layer (Phase 3.6)
@@ -44,4 +45,5 @@ pub use ignore::IgnoreMatcher;
 pub use index::{FileStatus, FileType, Index, IndexEntry, Mp4Metadata, StoredAtom};
 pub use manifest::{FileMode, Manifest, ManifestEntry};
 pub use storage_strategy::{FileClassifier, StorageStrategy};
+pub use timestamp::UtcTimestamp;
 pub use tree_changes::{TreeChange, TreeChanges};

@@ -7,8 +7,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+
+use crate::core::UtcTimestamp;
 
 /// Types of auditable events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -132,8 +133,8 @@ impl AuditEvent {
             .map(|d| d.as_secs())
             .unwrap_or(0);
 
-        let timestamp_str = DateTime::<Utc>::from_timestamp(now as i64, 0)
-            .map(|dt| dt.format("%Y-%m-%dT%H:%M:%SZ").to_string())
+        let timestamp_str = UtcTimestamp::from_unix_seconds(now)
+            .map(|dt| dt.storage_text())
             .unwrap_or_else(|| "unknown".to_string());
 
         Self {

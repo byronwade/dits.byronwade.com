@@ -128,16 +128,12 @@ pub fn audit_stats() -> Result<()> {
     println!("Denied:        {}", stats.denied);
 
     if let Some(oldest) = stats.oldest_event {
-        let oldest_str = chrono::DateTime::<chrono::Utc>::from_timestamp(oldest as i64, 0)
-            .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
-            .unwrap_or_else(|| "unknown".to_string());
+        let oldest_str = crate::core::UtcTimestamp::counter_label(oldest);
         println!("Oldest event:  {}", oldest_str);
     }
 
     if let Some(newest) = stats.newest_event {
-        let newest_str = chrono::DateTime::<chrono::Utc>::from_timestamp(newest as i64, 0)
-            .map(|dt| dt.format("%Y-%m-%d %H:%M:%S UTC").to_string())
-            .unwrap_or_else(|| "unknown".to_string());
+        let newest_str = crate::core::UtcTimestamp::counter_label(newest);
         println!("Newest event:  {}", newest_str);
     }
 

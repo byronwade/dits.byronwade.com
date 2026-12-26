@@ -196,7 +196,7 @@ pub fn proxy_list(verbose: bool) -> Result<()> {
             if let Some(ref codec) = variant.codec {
                 println!("    Codec:   {}", codec);
             }
-            println!("    Created: {}", variant.created_at.format("%Y-%m-%d %H:%M:%S"));
+            println!("    Created: {}", variant.created_at.second_label());
             println!();
         } else {
             let dims = match (variant.width, variant.height) {

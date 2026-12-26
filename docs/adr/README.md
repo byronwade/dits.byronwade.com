@@ -35,3 +35,4 @@ Current records:
 - [`0013-escaped-prefix.md`](0013-escaped-prefix.md)
 - [`0014-record-reversal.md`](0014-record-reversal.md)
 - [`0015-local-tools-and-publication.md`](0015-local-tools-and-publication.md)
+- [`0016-utc-timestamp-compatibility.md`](0016-utc-timestamp-compatibility.md)

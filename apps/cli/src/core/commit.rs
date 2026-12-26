@@ -1,9 +1,11 @@
 //! Commit objects that represent snapshots.
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-use crate::core::hash::{Hash, Hasher};
+use crate::core::{
+    hash::{Hash, Hasher},
+    UtcTimestamp,
+};
 
 /// Author/committer information.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -62,7 +64,7 @@ pub struct Commit {
     /// Committer (may differ from author).
     pub committer: Author,
     /// Timestamp when the commit was created.
-    pub timestamp: DateTime<Utc>,
+    pub timestamp: UtcTimestamp,
 }
 
 impl Commit {
@@ -74,7 +76,7 @@ impl Commit {
         author: Author,
     ) -> Self {
         let message = message.into();
-        let timestamp = Utc::now();
+        let timestamp = UtcTimestamp::now();
         let committer = author.clone();
 
         // Create temporary commit to compute hash
@@ -103,7 +105,7 @@ impl Commit {
         author: Author,
     ) -> Self {
         let message = message.into();
-        let timestamp = Utc::now();
+        let timestamp = UtcTimestamp::now();
         let committer = author.clone();
 
         // Create temporary commit to compute hash
@@ -142,7 +144,7 @@ impl Commit {
             message: message.into(),
             author: self.author.clone(),
             committer,
-            timestamp: Utc::now(),
+            timestamp: UtcTimestamp::now(),
         };
         commit.hash = commit.compute_hash();
         commit
@@ -305,6 +307,37 @@ mod tests {
 
         assert!(!child.is_initial());
         assert_eq!(child.parent, Some(parent.hash));
+    }
+
+    #[test]
+    fn timestamp_matches_frozen_legacy_and_v2_writers() {
+        let cases = include_str!("../../tests/fixtures/commit-timestamps.jsonl");
+        assert_eq!(cases.lines().count(), 14);
+        for (i, line) in cases.lines().enumerate() {
+            let [input, stored, identity, displayed, legacy, v2]: [String; 6] =
+                serde_json::from_str(line).unwrap();
+            let author = Author::new("Ada", "ada@example.invalid");
+            let merge = i % 2 == 1;
+            let commit = Commit {
+                hash: Hash::ZERO,
+                parent: merge.then_some(Hash::from_bytes([1; 32])),
+                parents: if merge {
+                    vec![Hash::from_bytes([2; 32])]
+                } else {
+                    vec![]
+                },
+                manifest: Hash::from_bytes([42; 32]),
+                message: if merge { "merge" } else { "draft" }.to_owned(),
+                committer: author.clone(),
+                author,
+                timestamp: input.parse().unwrap(),
+            };
+            assert_eq!(commit.timestamp.to_rfc3339(), identity, "{input}");
+            assert_eq!(commit.timestamp.log_date(), displayed, "{input}");
+            assert_eq!(serde_json::to_value(commit.timestamp).unwrap(), stored, "{input}");
+            assert_eq!(commit.compute_legacy_hash().to_hex(), legacy, "{input}");
+            assert_eq!(commit.compute_hash().to_hex(), v2, "{input}");
+        }
     }
 
     #[test]

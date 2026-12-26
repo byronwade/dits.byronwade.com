@@ -103,7 +103,7 @@ fn describe(commit: &Commit, names: &str) -> Vec<String> {
         lines.push(format!("Merge:  {}", parents.join(" ")));
     }
     lines.push(format!("Author: {} <{}>", commit.author.name, commit.author.email));
-    lines.push(format!("Date:   {}", commit.timestamp.format("%a %b %d %H:%M:%S %Y %z")));
+    lines.push(format!("Date:   {}", commit.timestamp.log_date()));
     lines.push(String::new());
     lines.extend(commit.message.lines().map(|line| format!("    {line}")));
     lines.push(String::new());

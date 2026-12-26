@@ -28,7 +28,7 @@ fn author(commit: &Commit) -> String {
     if name.next().is_some() {
         part.push('…');
     }
-    format!("{} ({} {})", commit.hash.short(), part, commit.timestamp.format("%Y-%m-%d"))
+    format!("{} ({} {})", commit.hash.short(), part, commit.timestamp.date())
 }
 
 fn parse_lines(range: Option<&str>, count: usize) -> Result<std::ops::Range<usize>> {

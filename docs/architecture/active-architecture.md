@@ -285,7 +285,11 @@ A new writer must not silently emit a format older readers can misinterpret.
 ### Commit
 
 - Reference a complete immutable tree/manifest.
-- Use deterministic identity rules.
+- Use deterministic identity rules. The CLI owns the UTC timestamp
+  encoder for both historical commit schemes. Stored objects use `Z`
+  and digest input uses `+00:00` with the same fractional precision.
+  Keep the [historical writer tests](../adr/0016-utc-timestamp-compatibility.md)
+  independent of the current writer.
 - Update the branch ref atomically after object durability.
 - Never mutate an existing commit.
 

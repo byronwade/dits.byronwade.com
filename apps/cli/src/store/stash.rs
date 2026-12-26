@@ -8,7 +8,6 @@
 
 use std::{collections::BTreeSet, fs, io, path::PathBuf};
 
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -18,7 +17,7 @@ use super::{
     tree_merge::MergeLabels,
     worktree::{relative_to, same_version, Discard, Transition},
 };
-use crate::core::{Hash, Manifest, ManifestEntry};
+use crate::core::{Hash, Manifest, ManifestEntry, UtcTimestamp};
 
 /// Changes that were set aside.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -26,7 +25,7 @@ pub struct StashEntry {
     /// Unique identifier for this stash.
     pub id:                u64,
     /// When the stash was created.
-    pub timestamp:         DateTime<Utc>,
+    pub timestamp:         UtcTimestamp,
     /// User-provided message (optional).
     pub message:           Option<String>,
     /// The commit HEAD was at when stash was created.
@@ -96,7 +95,7 @@ impl Repository {
         let mut stashes = self.stashes()?;
         let entry = StashEntry {
             id:                stashes.next_id,
-            timestamp:         Utc::now(),
+            timestamp:         UtcTimestamp::now(),
             message:           message.map(str::to_string),
             base_commit:       Some(head),
             branch:            self.current_branch()?,
