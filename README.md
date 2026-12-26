@@ -58,6 +58,11 @@ It is for filmmakers, editors, game developers, 3D artists, designers, and ML
 researchers who want commits, branches, diffs, and history for those files, on
 their own machine, next to the code Git already tracks.
 
+<p align="center">
+  <img src="docs/assets/readme/05-industry-leaps.svg" alt="Five industries that produce large binaries Dits can version locally: film and VFX footage and EXR plates; game maps, textures, and builds; ML checkpoints and datasets; CAD, BIM, and LiDAR; audio stems and scientific rasters. All share one FastCDC plus BLAKE3 object store in .dits/objects. Dits is a local CLI, not a studio, engine, CAD, or ML product." width="100%" />
+</p>
+<p align="center"><em>The same local object model covers the files these trades already make. Unchanged bytes can share chunks. A re-encode usually cannot. No vertical plugin is shipping.</em></p>
+
 What that changes in practice:
 
 | The problem | What Dits does |
@@ -101,6 +106,16 @@ and then most chunks are new.
   <img src="docs/assets/readme/02-snapshot-history.svg" alt="HEAD points at refs/heads/main, then commit c2. Commit c1 and commit c2 each name a manifest. Both manifests list shot_010.mov as ordered Dits chunks and notes.txt as an embedded Git object. The shared .dits/objects store holds commits, manifests, chunks A through G, and the Git object for notes.txt, so identical chunks live once." width="100%" />
 </p>
 <p align="center"><em>A commit names a manifest, the snapshot tree. File entries point at ordered chunks in <code>.dits/objects</code>. Two versions share identical chunks on disk. Text-like files can use embedded Git objects in the same local repository.</em></p>
+
+<p align="center">
+  <img src="docs/assets/readme/07-hybrid-workflow.svg" alt="One Dits commit stores text-like files such as engine.cpp, shade.glsl, export.py, and project.toml as embedded Git objects, and large binaries such as shot_010.mov, sky.exr, weights.safetensors, and wing.sldasm as FastCDC chunks. Checkout reconstructs both sides from the same HEAD." width="100%" />
+</p>
+<p align="center"><em>Hybrid storage is current. Text can keep line-oriented Git history. Large binaries use chunked BLAKE3 objects. One commit names both, so code and assets are snapshotted together.</em></p>
+
+<p align="center">
+  <img src="docs/assets/readme/06-revision-compounding.svg" alt="Side-by-side structural comparison: whole-file copies accumulate another complete object at revision 1, 10, and 50, while a Dits chunk store keeps identical FastCDC chunks once and writes new chunks only for changed byte ranges. Footer states this is scaling behavior, not a savings percentage." width="100%" />
+</p>
+<p align="center"><em>Whole-file copies grow with the revision count. A chunk store grows by changed regions. This is architecture, not a measured percentage. Re-encoding still writes mostly new chunks.</em></p>
 
 <p align="center">
   <img src="docs/assets/readme/04-verified-byte-recipes.svg" alt="Experimental research diagram of RecipeV1: an immutable source file stays as chunks; a small verified program pins the source manifest and path, copies ranges, applies a bounded edit, and records the output length and BLAKE3; readers reconstruct the exact result and check the full-file digest. Ordinary FastCDC chunks remain the fallback." width="100%" />
@@ -181,6 +196,11 @@ media** than another cloud drive or Git LFS wrapper: being able to ask which
 exact sources, edits, tools, and settings produced a final render, and to verify
 that answer on another machine. Dits does not claim that today. Read the
 [roadmap and acceptance gates](ROADMAP.md).
+
+<p align="center">
+  <img src="docs/assets/readme/08-future-frontier.svg" alt="Roadmap and experimental direction: send only missing objects over a verified protocol, switch branches by reconstructing from shared local objects, and describe exact edits with RecipeV1. Local history is current. Network push, fetch, hosted services, P2P, packfiles, and instant or petabyte claims are not current." width="100%" />
+</p>
+<p align="center"><em>Direction, not a shipped team product. Experimental source builds can fast-forward one branch from a trusted local or HTTP(S) source. Network <code>push</code>, <code>fetch</code>, and network clone remain disabled.</em></p>
 
 ## Evidence, not adjectives
 
