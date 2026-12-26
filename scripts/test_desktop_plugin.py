@@ -22,9 +22,10 @@ from validate_plugin import REPO, check_zip, require, sources
 
 
 class AppServer:
-    def __init__(self, host, profile, env):
+    def __init__(self, host, profile, env, *, options=(), elicitation=None):
+        self.elicitation = elicitation
         self.process = subprocess.Popen(
-            [host, "app-server", "--listen", "stdio://"], cwd=profile, env=env,
+            [host, "app-server", "--listen", "stdio://", *options], cwd=profile, env=env,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         )
         self.inbox = queue.Queue()
@@ -48,8 +49,11 @@ class AppServer:
             require(msg is not None, "desktop host exited")
             if "method" in msg:
                 if "id" in msg:
-                    # There is no human in this test. Never approve a request.
-                    self.send({"id": msg["id"], "error": {"code": -32601, "message": "unavailable"}})
+                    if self.elicitation and msg["method"] == "mcpServer/elicitation/request":
+                        self.send({"id": msg["id"], "result": self.elicitation(msg["params"])})
+                    else:
+                        # Unattended tests never approve a request.
+                        self.send({"id": msg["id"], "error": {"code": -32601, "message": "unavailable"}})
                 continue
             if msg.get("id") == self.seq:
                 if "error" in msg:
@@ -65,7 +69,7 @@ class AppServer:
             self.process.wait()
 
 
-def exercise(host: Path, cli: Path, home: Path):
+def exercise(host: Path, cli: Path, home: Path, *, interactive=None):
     stage = home / "workspace"
     marketplace = home / "market"
     plugin = marketplace / "plugins/dits"
@@ -130,24 +134,31 @@ def exercise(host: Path, cli: Path, home: Path):
     subprocess.run([cli, "--no-telemetry", "init"], env=env, cwd=other, capture_output=True,
                    timeout=15, check=True)
     (other / "separate.txt").write_bytes(b"separate\n")
-    run(node, plugin / "server/dist/dits-mcp.cjs", "setup", cli, f"desktop={stage}", f"audio={other}")
+    writable = interactive is not None and not interactive.read_only
+    flags = ["--allow-create-refs"] if writable else []
+    run(node, plugin / "server/dist/dits-mcp.cjs", "setup", *flags, cli,
+        f"desktop={stage}", f"audio={other}")
     run(host, "plugin", "marketplace", "add", marketplace)
     run(host, "plugin", "add", "dits@dits-local")
     print("Desktop runtime installed the verified local marketplace ZIP in a clean profile.")
-    app = AppServer(host, stage, env)
+    app = interactive.open(host, stage, env, marketplace, codex) if interactive else AppServer(host, stage, env)
     try:
         app.call("initialize", clientInfo={"name": "dits_test", "version": "0.1.0"},
                  capabilities={"experimentalApi": True})
         app.send({"method": "initialized"})
         installed = app.call("plugin/installed", cwds=[str(stage)])
-        require("dits@dits-local" in json.dumps(installed), "missing desktop registration")
+        plugin_id = interactive.plugin_id if interactive else "dits@dits-local"
+        require(plugin_id in json.dumps(installed), "missing desktop registration")
+        if interactive:
+            interactive.verify_account(app)
         skills = app.call("skills/list", cwds=[str(stage)], forceReload=True)
         require("dits-operator" in json.dumps(skills), "missing desktop skill")
         print("Plugin registration and skill discovery passed.")
         thread = app.call("thread/start", ephemeral=True, cwd=str(stage),
-                          sandbox="read-only", approvalPolicy="never")
+                          sandbox="read-only", approvalPolicy="on-request" if writable else "never")
         tid = thread["thread"]["id"]
-        status = app.call("mcpServerStatus/list", threadId=tid, detail="full")
+        status = app.call("mcpServerStatus/list", threadId=tid,
+                          detail="toolsAndAuthOnly" if interactive else "full")
         matches = [s for s in status["data"] if "dits_status" in s["tools"]]
         require(len(matches) == 1 and len(matches[0]["tools"]) == 17, "desktop MCP discovery failed")
         server = matches[0]["name"]
@@ -158,7 +169,8 @@ def exercise(host: Path, cli: Path, home: Path):
             return out["structuredContent"]
 
         caps = invoke("capabilities")
-        require(caps["telemetryOptOut"] and len(caps["operations"]) == 12, "unexpected read-only binary")
+        expected = 14 if writable else 12
+        require(caps["telemetryOptOut"] and len(caps["operations"]) == expected, "unexpected capabilities")
         before = inventory()
         require(invoke("repositories")["repositories"] == [{"id": k, "available": True}
                                                            for k in ("desktop", "audio")], "bad grants")
@@ -185,7 +197,9 @@ def exercise(host: Path, cli: Path, home: Path):
         require("MP4 Structure" in read("media", path="clip.mp4"), "media inspector mismatch")
         require("Repository is healthy" in read("integrity"), "repository integrity failure")
         require(before == inventory(), "a read changed files in the fixture")
-        print("17 tools discovered. Two grants and all 12 read operations passed. Inputs unchanged.")
+        print("17 tools discovered. Two grants and all 12 read operations passed. Inputs unchanged.", flush=True)
+        if interactive:
+            interactive.check_actions(app, tid, server, stage, other, inventory)
     finally:
         app.close()
 

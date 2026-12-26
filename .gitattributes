@@ -1,3 +1,8 @@
 # npm normalizes a bin script's shebang during installation. Keep the entire
 # launcher LF on Windows so a clean install leaves the release checkout clean.
 packages/npm/bin/dits text eol=lf
+
+# Keep the authorized catalog and compatibility vectors byte-identical on checkout.
+apps/web/src/lib/research/catalog.json text eol=lf
+apps/cli/tests/fixtures/commit-objects.jsonl text eol=lf
+apps/cli/tests/fixtures/commit-timestamps.jsonl text eol=lf

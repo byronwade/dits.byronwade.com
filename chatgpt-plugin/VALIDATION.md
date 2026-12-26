@@ -2,10 +2,10 @@
 
 **Maturity:** Experimental
 
-**Disposition on 2026-12-26.** Local desktop checks passed. Keep the
-candidate on [release hold](../docs/testing/desktop-publication.md#security-and-compatibility).
-No upload, directory review, OpenAI approval
-or public eligibility has been established. [PR #60](https://github.com/byronwade/dits.byronwade.com/pull/60)
+**Disposition on 2026-12-26.** Keep version 0.1.0 pending an explicit
+distribution decision. The owner confirmed the account prerequisites.
+No submission or publication occurred. OpenAI has not reviewed this candidate
+in this exercise. [PR #60](https://github.com/byronwade/dits.byronwade.com/pull/60)
 was already merged as `d4940c06` when the integration began. The work here
 uses an isolated branch. No PR action was taken.
 
@@ -23,7 +23,10 @@ Node and a compatible native Dits executable must be installed on the host.
 The [desktop-only submission instructions](https://developers.openai.com/plugins/deploy/desktop-only)
 require approved partner access for local MCP, submitting organization
 allowlisting, identity verification, submission access and a clean desktop
-test. The owner must establish account eligibility separately. The
+test. The owner confirmed an OpenAI representative authorized local MCP for
+the submitting organization, submission access is available and identity
+verification is complete. This is owner-reported evidence of eligibility to
+submit. No independent portal inspection or upload took place. The
 [submission error reference](https://developers.openai.com/plugins/deploy/submission-errors)
 informs local checks. The actual portal remains the authority on acceptance.
 
@@ -51,7 +54,7 @@ thread through the native app-server control protocol. The host found the
 installed plugin, skill and 17 tools. No model turn, provider credential,
 signed-in profile change or permanent installation was involved.
 
-The host ran the new native `dits.exe` from a fresh Windows installation,
+The original integration test ran a fresh Windows installation of `dits.exe`,
 version `0.1.5`, SHA-256
 `2adb4d2cea16dad0a4f4f1fff6987e808c7a143ab80d40d5d31c95146d8e250f`
 after the dependency update. The earlier integration executable was
@@ -79,13 +82,33 @@ workspace file digests matched.
 | Cancellation, excessive or sensitive output | A delayed fixture process was interrupted, and output limits and credential patterns blocked unsafe responses | SDK |
 | Packaging and runtime detection | Both deterministic archives checked against audited sources. Discovery depends on the actual installed binary | Python preflight and SDK |
 
-The native host test used the default read-only policy. The write tests used
-controlled SDK replies to form elicitation under legacy and 2026-07-28
-negotiation. A signed-in GUI interaction and human acceptance of its prompts
-remain manual. The adapter requires a trusted client to relay user decisions.
-The package does not grant an assistant a shell or a network endpoint.
+## Release candidate recheck
 
-## Evaluation and release gates
+The CLI built after [ADR 0016](../docs/adr/0016-utc-timestamp-compatibility.md)
+has SHA-256 `2da8206b404de24b345ee79597530f79fca83c273b3b70998f1e79bd985d791c`
+under the tested Windows build settings. The source version still reads
+`0.1.5`. The digest and actual CLI behavior distinguish these builds.
+The ZIPs remained byte-identical in a clean clone.
+
+- A clean Windows marketplace installation passed the native host check.
+  The [signed-in procedure](PACKAGING.md#signed-in-windows-host-acceptance)
+  then loaded the exact installed files through a transient cache under
+  the existing desktop profile. It verified the host's ChatGPT account
+  type, skill, 17 tools, both selections and all twelve read operations.
+  Invalid grants and unsupported media failed safely. Cleanup removed the
+  temporary installation and the saved configuration digest matched.
+- The offline native desktop host exercised both decisions for each of
+  branch and tag in disposable repositories with scripted test responses.
+  Successful edits matched the original HEAD and a fresh MCP read.
+  The SDK also checked legacy and 2026-07-28 elicitation.
+- The signed-in host reached a real branch confirmation. A late response
+  was discarded. A subsequent unanswered request left the fixture unchanged.
+  Keep operator acceptance separate from scripted results. The host driver
+  does not exercise the app's visible chat UI. No model turn was started.
+- There is no assistant shell or network listener in the adapter. Use a
+  trusted client that accurately relays human decisions.
+
+## Evaluation and release gates## Evaluation and release gates
 
 The [twelve evaluation questions](evaluations.xml) target the pristine
 two-repository fixture in [the MCP integration suite](../integrations/dits-mcp/test/desktop.test.mjs).
@@ -104,7 +127,7 @@ was graded. For a manual conversation check, also try these scenarios.
 - Ask for a media decoder or an unavailable command. Expect a bounded
   explanation of actual CLI support and safe fallback to a human operator.
 
-Before submission the owner should check the interactive desktop experience
-and account requirements, review installation paths and notices, and
+Before submission the owner should check the interactive desktop experience,
+review installation paths and notices, and
 compare the candidate digest. An upload and publication each require a
 separate decision.

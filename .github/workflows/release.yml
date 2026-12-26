@@ -120,7 +120,8 @@ jobs:
           # runs on a clean machine without the VC++ Redistributable (otherwise
           # it depends on vcruntime140.dll and fails to start where that isn't
           # installed). No-op on macOS/Linux.
-          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+          # Keep the MSVC linker timestamp deterministic for identical build inputs.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static -C link-arg=/Brepro' || '' }}
         run: cargo build --locked --release --target ${{ matrix.target }}
 
       - name: Smoke test (run the freshly built binary)

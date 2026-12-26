@@ -46,6 +46,48 @@ $hostExe = Join-Path $app.InstallLocation 'app/resources/codex.exe'
 & $py -B scripts/test_desktop_plugin.py $hostExe $env:DITS_TEST_CLI
 ```
 
+## Signed-in Windows host acceptance
+
+Keep the read-only check above as a separate control. Use a native install
+outside the repositories. Cargo can hard-link the executable in its build
+directory. Enrollment rejects hard links. Use `cargo install` as above or
+copy the exact release executable to a new empty installation directory,
+compare the SHA-256 values, then enroll the single-link copy.
+
+With the operator present and already signed in to the Windows desktop app,
+run from the repository root in the same terminal as the previous steps.
+Select that app's actual profile. The example uses the default profile.
+Never copy an authentication file or provide a key to the script.
+
+```powershell
+$desktopProfile = Join-Path $HOME '.codex'
+& $py -B -E scripts/test_desktop_interactive.py $hostExe $env:DITS_TEST_CLI --profile $desktopProfile --read-only
+if ($LASTEXITCODE) { throw 'Signed-in read checks failed' }
+& $py -B -E scripts/test_desktop_interactive.py $hostExe $env:DITS_TEST_CLI --profile $desktopProfile
+if ($LASTEXITCODE) { throw 'Signed-in operator check incomplete' }
+```
+
+The second command waits up to ten minutes for Enter before opening a
+temporary installation. It creates two disposable repositories, enables
+reference creation only for this test and relays native host confirmation
+forms to the terminal. Inspect the repository, action, name and full commit
+on each form. Exercise one `accept` and one `decline` within 90 seconds of
+each prompt. A blank answer cancels. A failed, expired or interrupted
+prompt requires inspection before a new run. Never automate the human
+response. No checkout, model turn, directory upload or persistent plugin
+installation is involved.
+
+The driver verifies the installed files against the ZIP, stages a unique
+temporary cache entry, selects ChatGPT login for this process and disables
+unrelated configured integrations there. It checks for a registered skill,
+17 tools, correct repository selection, safe errors and unchanged reads.
+A successful edit requires a matching on-disk ref and a fresh MCP listing.
+A decline must leave the fixture unchanged. Check for the final cleanup
+message and exit zero. The host can contact its normal account service.
+Record the host version and outcomes without recording account data.
+This checks the desktop host protocol. The visible app's installation
+flow and conversation presentation require a separate UI check.
+
 ## Archive contract
 
 The plugin ZIP has these eight regular members at the stated paths.

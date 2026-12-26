@@ -219,6 +219,9 @@ jobs:
 
       - name: Build CLI
         working-directory: apps/cli
+        env:
+          # Test the same MSVC runtime and linker flags used by release.yml.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static -C link-arg=/Brepro' || '' }}
         run: cargo build --locked --release --target ${{ matrix.target }}
 
       # Use this job's exact native release binary. No desktop login or API keys.
@@ -243,7 +246,14 @@ jobs:
           python -B scripts/package_chatgpt_plugin.py
           python -B scripts/validate_plugin.py --zip dist/dits-chatgpt-plugin.zip
           python -B scripts/test_plugin_packaging.py -v
-          $env:DITS_TEST_CLI = (Resolve-Path 'target/x86_64-pc-windows-msvc/release/dits.exe').Path
+          # Cargo can hard-link its output. MCP accepts only a standalone installation.
+          $built = (Resolve-Path 'target/x86_64-pc-windows-msvc/release/dits.exe').Path
+          $install = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP "dits-$([guid]::NewGuid())")
+          $env:DITS_TEST_CLI = Join-Path $install.FullName 'dits.exe'
+          Copy-Item -LiteralPath $built -Destination $env:DITS_TEST_CLI
+          if ((Get-FileHash -LiteralPath $built).Hash -ne (Get-FileHash -LiteralPath $env:DITS_TEST_CLI).Hash) {
+            throw 'The installed CLI differs from the build'
+          }
           npm.cmd --prefix integrations/dits-mcp test
 
       - name: Upload build artifacts
