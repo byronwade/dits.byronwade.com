@@ -71,6 +71,38 @@ def operator_ready():
     raise SystemExit("Operator did not start the test. No installation or changes.")
 
 
+def operator_decision(text, deadline):
+    """Accept only a fresh line entered after the exact host form appears."""
+    import msvcrt
+
+    if msvcrt.kbhit():
+        print("Input queued before the confirmation. Cancelled.", flush=True)
+        return None
+    print(text, flush=True)
+    print("Respond within 90 seconds. Exercise one decline and one acceptance.", flush=True)
+    print("Operator decision [accept/decline, anything else cancels] ", end="", flush=True)
+    line = ""
+    while time.monotonic() < deadline:
+        if not msvcrt.kbhit():
+            time.sleep(0.05)
+            continue
+        key = msvcrt.getwch()
+        if key == "\r":
+            print(flush=True)
+            return line
+        if key == "\b" and line:
+            line = line[:-1]
+            print("\b \b", end="", flush=True)
+            continue
+        line += key
+        if not ("accept".startswith(line) or "decline".startswith(line)):
+            print("\nCancelled.", flush=True)
+            return None
+        print(key, end="", flush=True)
+    print("\nConfirmation expired.", flush=True)
+    return None
+
+
 class Interactive:
     def __init__(self, profile: Path, stack: ExitStack, *, read_only: bool):
         self.read_only = read_only
@@ -155,11 +187,9 @@ class Interactive:
                 and set(properties) == {"confirm"} and properties["confirm"].get("type") == "boolean"):
             print("Unexpected elicitation. Cancelled.", flush=True)
             return {"action": "cancel"}
-        started = time.monotonic()
-        print(text, flush=True)
-        print("Respond within 90 seconds. Exercise one decline and one acceptance.", flush=True)
-        answer = input("Operator decision [accept/decline, anything else cancels] ").strip()
-        if time.monotonic() - started >= 90 or answer not in ("accept", "decline"):
+        deadline = time.monotonic() + 90
+        answer = operator_decision(text, deadline)
+        if answer not in ("accept", "decline") or time.monotonic() >= deadline:
             return {"action": "cancel"}
         self.decisions.append(answer)
         if answer == "accept":

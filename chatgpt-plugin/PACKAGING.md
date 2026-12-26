@@ -24,6 +24,7 @@ npm.cmd --prefix integrations/dits-mcp run build
 & $py -B scripts/package_chatgpt_plugin.py
 & $py -B scripts/validate_plugin.py --zip dist/dits-chatgpt-plugin.zip
 & $py -B scripts/test_plugin_packaging.py -v
+& $py -B -E scripts/test_desktop_prompts.py -v
 cargo install --locked --path apps/cli --root target/desktop-cli --bin dits
 $env:DITS_TEST_CLI = (Resolve-Path target/desktop-cli/bin/dits.exe).Path
 npm.cmd --prefix integrations/dits-mcp test
@@ -74,8 +75,9 @@ temporary installation. It creates two disposable repositories, enables
 reference creation only for this test and relays native host confirmation
 forms to the terminal. Inspect the repository, action, name and full commit
 on each form. Exercise one `accept` and one `decline` within 90 seconds of
-each prompt. A blank answer cancels. A failed, expired or interrupted
-prompt requires inspection before a new run. Never automate the human
+each prompt. Input queued before a form appears, a blank answer or
+inactivity through the 90-second deadline cancels the check. A failed,
+expired or interrupted prompt requires inspection before a new run. Never automate the human
 response. No checkout, model turn, directory upload or persistent plugin
 installation is involved.
 
