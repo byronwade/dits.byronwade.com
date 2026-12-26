@@ -14,6 +14,7 @@ Current product version: 0.1.5 alpha
 - [CLI reference](https://dits.byronwade.com/docs/cli-reference): Current command surface and limitations.
 - [Core concepts](https://dits.byronwade.com/docs/concepts): Chunks, objects, manifests, commits, refs, and reconstruction.
 - [How it works](https://dits.byronwade.com/how-it-works): Product and architecture overview.
+- [Research](https://dits.byronwade.com/research) presents reviewed computational results, negative findings, limits and proposed questions.
 - [Benchmarks](https://dits.byronwade.com/benchmarks): Reproducible component measurements and limitations.
 - [Roadmap](https://github.com/byronwade/dits/blob/main/ROADMAP.md): Dependency-ordered future work.
 - [Why evaluate Dits](https://dits.byronwade.com/docs/why-dits): Fit, trade-offs, and established alternatives.

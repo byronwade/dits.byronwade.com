@@ -67,7 +67,7 @@ impl Strided {
         }
         let within = (at - self.start) % self.stride;
         let col = within % u64::from(self.row);
-        within < self.extent && col < self.line && col % 2 != 0
+        within < self.extent && col < self.line && !col.is_multiple_of(2)
     }
 
     /// Extend just enough to complete a split word. The first pixel can

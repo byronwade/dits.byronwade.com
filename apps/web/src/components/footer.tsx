@@ -63,6 +63,7 @@ export function Footer() {
             >
               <Image
                 src="/dits.png"
+                unoptimized
                 alt="Dits Logo"
                 width={32}
                 height={32}

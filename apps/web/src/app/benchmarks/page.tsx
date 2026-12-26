@@ -136,9 +136,8 @@ async function CachedBenchmarkCards() {
       </div>
       <Callout type="note" title="Measurement environment" className="mt-6">
         {machine || "See artifact meta"}, {run?.meta.rustc ?? "rustc unknown"}, commit
-        <code> {sha}</code> · recorded {when}. Source:{" "}
-        <code>benchmarks/latest.json</code> via Cache Components (
-        <code>cacheLife(&apos;days&apos;)</code>).
+        <code> {sha}</code> · recorded {when}.{" "}
+        <a className="underline" href="/benchmarks/latest.json" download>Download this benchmark record</a>
       </Callout>
     </>
   );
@@ -152,7 +151,7 @@ export default function BenchmarksPage() {
         <section className="border-b border-border">
           <div className="container py-20 sm:py-28">
             <div className="mx-auto max-w-4xl text-center">
-              <StatusPill tone="info">Committed artifact · Cache Components</StatusPill>
+              <StatusPill tone="info">Committed benchmark record</StatusPill>
               <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight sm:text-6xl">
                 Performance evidence, with the boundaries attached
               </h1>

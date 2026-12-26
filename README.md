@@ -267,6 +267,15 @@ to follow its progress and help the right builders find it.
 | [Citation](CITATION.cff) | How to cite this repository |
 | [Website](https://dits.byronwade.com) | Project site |
 
+## Optional desktop and research integrations
+
+The [local MCP adapter](integrations/dits-mcp/README.md) and
+[ChatGPT desktop candidate](chatgpt-plugin/VALIDATION.md) inspect repositories
+the operator selects. The CLI works offline on its own. The [research publisher](docs/operations/research-engine/publication.md)
+builds the website's `/research` section from approved evidence. The first
+catalog includes the [workload-dependent counterexample](research/evidence/independent-review.md).
+These integrations are experimental.
+
 ## Research, governance, and license
 
 Dits is maintained as an independent open-source project. The research agenda,

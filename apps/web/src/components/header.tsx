@@ -86,7 +86,7 @@ function DockNav({
   return (
     <nav
       aria-label="Main navigation"
-      className="hidden md:flex"
+      className="hidden lg:flex"
       onMouseLeave={() => setHovered(null)}
     >
       <div
@@ -146,7 +146,7 @@ function DockNav({
  * - MUST: Visible focus rings on every interactive element
  * - MUST: Respects prefers-reduced-motion (indicator transition disabled)
  */
-export function Header() {
+export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}) {
   const pathname = usePathname();
   const product = getProduct(pathname);
   const navItems = product.nav;
@@ -163,7 +163,7 @@ export function Header() {
       <SkipLink href="#main-content">Skip to main content</SkipLink>
 
       <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-border/60 bg-background/70 backdrop-blur supports-[backdrop-filter]:bg-background/55">
-        <div className="container grid h-16 grid-cols-[1fr_auto] items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
+        <div className="container grid h-16 grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
           {/* Logo and focused product wordmark. */}
           <div className="flex items-center gap-2.5">
             <Link
@@ -174,6 +174,7 @@ export function Header() {
             >
               <Image
                 src="/dits.png"
+                unoptimized
                 alt="Dits Logo"
                 width={32}
                 height={32}
@@ -187,7 +188,7 @@ export function Header() {
           </div>
 
           {/* Centered morphing dock (desktop) */}
-          <div className="hidden justify-center md:flex">
+          <div className="hidden justify-center lg:flex">
             <DockNav navItems={navItems} active={active} />
           </div>
 
@@ -234,7 +235,7 @@ export function Header() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="md:hidden"
+                    className="lg:hidden"
                     aria-label="Open navigation menu"
                   />
                 }
@@ -297,7 +298,7 @@ export function Header() {
         </div>
       </header>
 
-      <AlphaBanner />
+      <AlphaBanner inline={inlineNotice} />
     </>
   );
 }

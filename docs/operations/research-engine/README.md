@@ -17,6 +17,10 @@ For urgent action use [emergency shutdown](#emergency-shutdown). For a
 review use [findings and expenditure](#monitor-units-and-review-results)
 or [historical reproduction](#archived-insertion-trials).
 
+For website disclosures, use the [publication console](publication.md).
+It works with research execution disabled. Running a trial or signing a
+scientific decision never grants permission to publish.
+
 ## Install and verify
 
 ```powershell

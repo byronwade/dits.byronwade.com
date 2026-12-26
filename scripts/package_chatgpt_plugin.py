@@ -1,45 +1,35 @@
 #!/usr/bin/env python3
-"""Validate and package the Dits desktop ChatGPT plugin as an upload-ready ZIP."""
-from __future__ import annotations
-
-import subprocess
-import sys
+"""Deterministic local archives with a closed set of files. No upload."""
+import os
+import tempfile
 import zipfile
 from pathlib import Path
 
-repo_root = Path(__file__).resolve().parents[1]
-plugin_root = repo_root / "chatgpt-plugin"
-output = repo_root / "dist" / "dits-chatgpt-plugin.zip"
-validator = repo_root / "scripts" / "validate_plugin.py"
+from validate_plugin import REPO, check_zip, digest, sources
 
-check = subprocess.run([sys.executable, str(validator)], cwd=repo_root)
-if check.returncode:
-    raise SystemExit(check.returncode)
 
-required = [
-    plugin_root / "plugin.json",
-    plugin_root / "skills" / "dits-operator" / "SKILL.md",
-    plugin_root / "README.md",
-    plugin_root / "VALIDATION.md",
-]
-missing = [str(p.relative_to(repo_root)) for p in required if not p.is_file()]
-if missing:
-    raise SystemExit("Missing required package files: " + ", ".join(missing))
+def package(path, files):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+        staging = Path(temp.name)
+    try:
+        with zipfile.ZipFile(staging, "w") as z:
+            for name, data in sorted(files.items()):
+                info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        check_zip(staging, files)
+        os.replace(staging, path)
+    finally:
+        staging.unlink(missing_ok=True)
+    print(f"{path.name}  {len(files)} entries  SHA-256 {digest(path.read_bytes())}")
 
-output.parent.mkdir(parents=True, exist_ok=True)
-with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-    for path in sorted(plugin_root.rglob("*")):
-        if path.is_file():
-            # Package contents at ZIP root, not nested under chatgpt-plugin/.
-            archive.write(path, path.relative_to(plugin_root).as_posix())
 
-with zipfile.ZipFile(output, "r") as archive:
-    names = archive.namelist()
-    if "plugin.json" not in names or "skills/dits-operator/SKILL.md" not in names:
-        raise SystemExit("ZIP root verification failed")
-    if any(name.startswith("chatgpt-plugin/") for name in names):
-        raise SystemExit("Unexpected nested plugin root in ZIP")
-
-print(f"Created {output}")
-print(f"Files: {len(names)}")
-print("ZIP root and required files verified.")
+if __name__ == "__main__":
+    plugin = sources()
+    output = REPO / "dist"
+    package(output / "dits-chatgpt-plugin.zip", plugin)
+    standalone = {name: data for name, data in plugin.items()
+                  if name.startswith("server/dist/") or name in {"README.md", "LICENSE", "LICENSE-MIT"}}
+    package(output / "dits-mcp-0.1.0.zip", standalone)

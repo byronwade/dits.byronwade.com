@@ -7,7 +7,7 @@ use crate::commands::{branching::print_instructions, workspace::Workspace};
 
 /// Show what the next commit would contain and what is not staged yet.
 pub fn status() -> Result<()> {
-    let workspace = Workspace::open()?;
+    let workspace = Workspace::open_read_only()?;
     let status = workspace.repo.status()?;
     let show = |path: &String| workspace.display(path);
     let moved = |(old, new): &(String, String)| format!("{} -> {}", show(old), show(new));

@@ -42,10 +42,7 @@ function deltaPercent(
   return ((current.value - previous.value) / previous.value) * 100;
 }
 
-/**
- * Server Component: reads committed benchmark JSON through Cache Components
- * (`use cache` in loaders) so the homepage shell stays prerenderable.
- */
+/** Render the same committed benchmark JSON as the downloads for this build. */
 export async function BenchmarksHighlights() {
   const [run, history] = await Promise.all([
     loadLatestBenchmarks(),

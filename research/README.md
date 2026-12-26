@@ -37,6 +37,14 @@ in their original homes. Use [architecture](../docs/architecture/research-engine
 for dependency details and [operations](../docs/operations/research-engine/README.md)
 for authorized execution, recovery and shutdown.
 
+## Publish a reviewed result
+
+The [publication console](../docs/operations/research-engine/publication.md)
+records events privately and projects only approved versions into website
+files. It uses the existing index and Git evidence. Keep original exports,
+signatures and live state out of the website. Website delivery has no
+authority over scientific conclusions, budgets or execution.
+
 ## Verify offline
 
 From the repository root use Python 3.12.10, Node and a cached locked Rust

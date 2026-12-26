@@ -47,6 +47,7 @@ export const PRODUCTS: Product[] = [
       { title: "Docs", href: "/docs" },
       { title: "How it works", href: "/how-it-works" },
       { title: "Benchmarks", href: "/benchmarks" },
+      { title: "Research", href: "/research" },
       { title: "FAQ", href: "/faq" },
       { title: "About", href: "/about" },
       { title: "Community", href: "/community" },
@@ -60,6 +61,7 @@ export const PRODUCTS: Product[] = [
       ],
       resources: [
         { title: "Download", href: "/download" },
+        { title: "Research", href: "/research" },
         { title: "How it works", href: "/how-it-works" },
         { title: "Playground", href: "/playground" },
         { title: "About", href: "/about" },

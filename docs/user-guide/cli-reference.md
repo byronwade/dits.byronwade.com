@@ -16,9 +16,13 @@ dits --help
 dits <command> --help
 ```
 
-The only top-level flags are `-h`/`--help` and `-V`/`--version`. Options such as
-verbosity, color, repository selection, or JSON output are command-specific when
-they exist; they are not global flags.
+Top-level flags include `-h`/`--help`, `-V`/`--version` and `--no-telemetry`.
+Place the opt-out before the subcommand, for example `dits --no-telemetry status`.
+It skips command usage telemetry for this invocation and leaves saved preferences
+unchanged. The `telemetry` management command still reads the preference file.
+Verbosity, color, repository selection and JSON output are command-specific
+where supported. The [desktop adapter](../../integrations/dits-mcp/README.md)
+requires help output advertising the opt-out.
 
 Output wording is not a stable machine-readable API. Scripts should check exit
 status and avoid parsing decorative console output unless a command explicitly

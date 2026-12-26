@@ -30,8 +30,12 @@ use tokio::sync::Mutex;
 #[command(version)]
 #[command(author)]
 struct Cli {
+    /// Skip command usage telemetry for this invocation without changing
+    /// preferences
+    #[arg(long)]
+    no_telemetry: bool,
     #[command(subcommand)]
-    command: Commands,
+    command:      Commands,
 }
 
 #[derive(Subcommand)]
@@ -1190,7 +1194,12 @@ async fn main() {
 
     // Initialize telemetry (async operation)
     let config_path = crate::config::global_config_path();
-    let telemetry_config = match crate::config::Config::load(&config_path) {
+    let settings = if cli.no_telemetry && !matches!(&cli.command, Commands::Telemetry { .. }) {
+        Ok(crate::config::Config::default())
+    } else {
+        crate::config::Config::load(&config_path)
+    };
+    let telemetry_config = match settings {
         Ok(config) => config,
         Err(error) => {
             eprintln!(
@@ -1327,8 +1336,10 @@ async fn main() {
         Commands::Locks { .. } => "locks",
     };
 
-    let args = std::env::args().skip(1).collect::<Vec<_>>();
-    telemetry::events::record_command_usage(&telemetry, command_name, &args).await;
+    if !cli.no_telemetry {
+        let args = std::env::args().skip(1).collect::<Vec<_>>();
+        telemetry::events::record_command_usage(&telemetry, command_name, &args).await;
+    }
 
     let result: anyhow::Result<()> = match cli.command {
         Commands::Init { path } => commands::init(&path),

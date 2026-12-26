@@ -96,3 +96,7 @@ tokens.json
 _netrc
 .pypirc
 .envrc
+
+# Local validation caches and detached publication decisions
+scripts/__pycache__/
+*.json.sig

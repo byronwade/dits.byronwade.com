@@ -24,6 +24,13 @@ root build and must not define canonical object or commit semantics.
 `packages/dits-wasm` is a standalone workspace that wraps `dits-core` for the
 web playground.
 
+The [optional MCP adapter](../../integrations/dits-mcp/README.md) is a separate
+Node process. It depends on a pinned CLI. No AI packages enter the Rust workspace.
+The [scientific publisher](../operations/research-engine/publication.md) reads
+pinned research records and writes one sanitized website input. A public build
+requires neither the authoring ledger nor a research runtime. The
+[repository map](repository.md) describes both edges.
+
 ## 2. Trust boundary
 
 The canonical trust core is:

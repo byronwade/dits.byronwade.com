@@ -48,6 +48,13 @@ the foundation of every later feature.
 cannot publish incomplete repository state; supported fixtures reproduce their
 declared exact or fidelity contract.
 
+The [experimental desktop adapter](integrations/dits-mcp/README.md) and
+[publication queue](docs/operations/research-engine/publication.md) have
+separate release gates. Desktop distribution needs a verified submitter and
+the provider's local-MCP access decision. Public research deployment needs
+a reviewed release commit and independent release authorization. Neither
+gate changes product maturity or closes the research engine V1 criteria.
+
 ## Milestone 1 — repository format 1.0
 
 **Outcome:** another implementation can verify a Dits repository without copying

@@ -42,6 +42,13 @@ fn malformed_global_config_is_never_overwritten_by_telemetry_commands() {
         .contains(config_path.to_string_lossy().as_ref()));
     assert_eq!(fs::read(&config_path).unwrap(), malformed);
 
+    let offline = dits(&repo, &home)
+        .args(["--no-telemetry", "status"])
+        .assert()
+        .success();
+    assert!(offline.get_output().stderr.is_empty());
+    assert_eq!(fs::read(&config_path).unwrap(), malformed);
+
     // Telemetry cannot truthfully report or safely mutate state it could not
     // parse, so every telemetry action fails without replacing the file.
     for action in ["status", "enable", "disable"] {
@@ -50,5 +57,35 @@ fn malformed_global_config_is_never_overwritten_by_telemetry_commands() {
             .assert()
             .failure();
         assert_eq!(fs::read(&config_path).unwrap(), malformed);
+    }
+}
+
+#[test]
+fn inspecting_older_repositories_does_not_create_an_embedded_store() {
+    let tmp = TempDir::new().unwrap();
+    let home = tmp.path().join("config-home");
+    let repo = tmp.path().join("repo");
+    fs::create_dir(&repo).unwrap();
+    dits(&repo, &home)
+        .args(["--no-telemetry", "init"])
+        .assert()
+        .success();
+    let embedded = repo.join(".dits/objects/git");
+    fs::rename(&embedded, tmp.path().join("original")).unwrap();
+    for command in ["status", "log", "branch", "tag"] {
+        dits(&repo, &home)
+            .args(["--no-telemetry", command])
+            .assert()
+            .success();
+        assert!(!embedded.exists(), "{command} created storage");
+    }
+    for command in ["branch", "tag"] {
+        // An empty repository has no commit. Even an approved ref creation
+        // must fail without manufacturing an embedded object store.
+        dits(&repo, &home)
+            .args(["--no-telemetry", command, "candidate", "HEAD"])
+            .assert()
+            .failure();
+        assert!(!embedded.exists(), "failed {command} created storage");
     }
 }

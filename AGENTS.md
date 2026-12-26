@@ -153,3 +153,18 @@ Use isolated product, engine, experiment and maintenance branches per the
 Protect `main`. Never auto-promote a result. Require a separate engineering
 proposal, format review where applicable, tests, benchmark and explicit
 release decision. Archived plans are historical context only.
+
+## Desktop tools and research publication
+
+Keep `integrations/dits-mcp` optional and stdio-only. Use explicit root
+grants, a pinned native executable, bounded argument builders and dynamic
+capability checks. Changes require the Windows [package tests](chatgpt-plugin/PACKAGING.md).
+An assistant must never approve its own reference prompts or scientific claims.
+
+Follow the [publication runbook](docs/operations/research-engine/publication.md).
+Do not hand-edit `apps/web/src/lib/research/catalog.json`. Validate it from the
+operator register before promotion. Public pages consume that projection
+only. Retain private evidence and all earlier editions. Publication permission,
+scientific review and deployment authority remain separate. Use the
+[local Worker and browser gates](docs/testing/desktop-publication.md)
+before considering a live release.

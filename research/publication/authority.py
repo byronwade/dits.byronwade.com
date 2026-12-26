@@ -1,0 +1,97 @@
+"""Operator decisions are signed outside the engine. This module holds no secret."""
+from __future__ import annotations
+
+import base64
+import binascii
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+from .records import BASELINE, Invalid, encode, parse, require, sha
+
+# One existing disclosure grant, issued 2026-12-26 20:36:17 UTC, limited
+# to these four precise projections on the integration branch. It cannot
+# authorize a revision, new result, external attestation or live deployment.
+# The historical issuance time is part of the published bytes. A clean
+# checkout must regenerate the same release without backdating new editions.
+PREVIEW_ISSUED = "2026-12-26T20:53:01Z"
+PREVIEW_REVISION = "802a274e32efd97a5c6be4474dbf9ff9bbedd5fc3c22b7b1ccabcdc262371b3c"
+PREVIEW = {
+    "DITS-INV-0001": "06b8ac9735c656bebf851411a4938a56e9b05665b440dbbdc57c09794393b6dc",
+    "DITS-INV-0002": "ded8d63f92681f6da5205c900bcf3a4e70980584f615d5ccc3d3f31fa5805d00",
+    "DITS-INV-0003": "307b15e3858483c045ee4e098041e874a48134cb59c29e225536ab3079cc7cd7",
+    "DITS-INV-0004": "c57c9173e199123aeb13fd6adb726c0d9cb84df62741f6fcde02b9d09a81c6a6",
+}
+NAMESPACE = "dits-publication-v1"
+ROLE = {"review": "scientist", "approve": "publisher", "withdraw": "publisher",
+        "reject": "publisher", "promote": "release", "reconcile": "release"}
+
+
+def preview_only(row):
+    return (row["source"] == BASELINE and row["version"] == 1 and
+            row["round"] == row["study"] + "-R01" and row["notice"] == "initial" and
+            PREVIEW.get(row["study"]) == row["digest"])
+
+
+def trusted_keys(path: Path):
+    require(path.is_absolute() and path.is_file() and not path.is_symlink() and
+            path.stat().st_size < 4096, "invalid operator trust file")
+    keys = parse(path.read_bytes())
+    require(set(keys) in ({"scientist", "publisher"}, {"scientist", "publisher", "release"}),
+            "independent scientific and publication keys are required")
+    identities = set()
+    for value in keys.values():
+        require(isinstance(value, str) and re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/]{68}", value),
+                "only bare Ed25519 public keys are supported")
+        try:
+            key = base64.b64decode(value.split()[1], validate=True)
+        except binascii.Error as exc:
+            raise Invalid("malformed public key") from exc
+        require(len(key) == 51 and key.startswith(b"\0\0\0\x0bssh-ed25519\0\0\0 "), "bad key")
+        identities.add(key)
+    require(len(identities) == len(keys), "reviewer and publisher must be distinct")
+    return keys
+
+
+def utility():
+    # Never use a repository-supplied executable. Windows searches cwd via
+    # some APIs so resolve the system OpenSSH installation explicitly.
+    exe = (Path(os.environ["SystemRoot"]) / "System32/OpenSSH/ssh-keygen.exe"
+           if os.name == "nt" else Path(shutil.which("ssh-keygen", path="/usr/bin:/bin") or ""))
+    require(exe.is_absolute() and exe.is_file(), "system OpenSSH ssh-keygen is required")
+    return exe
+
+
+def verify(db, action, message: bytes, signature: bytes):
+    role = ROLE[action]
+    record = db.execute("SELECT keys FROM authority WHERE id=1").fetchone()
+    require(record and role in parse(record[0]), "no trusted key for this role")
+    key = parse(record[0])[role]
+    require(0 < len(signature) <= 4096 and signature.startswith(b"-----BEGIN SSH SIGNATURE-----"),
+            "detached signature required")
+    with tempfile.TemporaryDirectory(prefix="dits-verify-") as directory:
+        signers = Path(directory, "allowed")
+        sig = Path(directory, "signature")
+        signers.write_bytes(f"{role} {key}\n".encode())
+        sig.write_bytes(signature)
+        result = subprocess.run([utility(), "-Y", "verify", "-f", signers, "-I", role,
+                                 "-n", NAMESPACE, "-s", sig], input=message, capture_output=True, timeout=10)
+    require(result.returncode == 0, "signature rejected")
+    return sha(key.encode())
+
+
+def decision(row, action):
+    return (encode({"purpose": NAMESPACE, "action": action, "role": ROLE[action],
+                    "study": row["study"], "version": row["version"], "source": row["source"],
+                    "round": row["round"], "report": row["digest"], "previous": row["previous"],
+                    "notice": row["notice"]}) + "\n").encode()
+
+
+def release_action(action, revision, code, deployment=None, attempt=None):
+    require(action in ("promote", "reconcile"), "unknown release action")
+    return (encode({"purpose": NAMESPACE, "action": action, "revision": revision,
+                    "website": "https://dits.byronwade.com", "code": code,
+                    "deployment": deployment, "dispatch": attempt}) + "\n").encode()

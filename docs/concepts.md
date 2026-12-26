@@ -410,6 +410,19 @@ The optimization sequence is documented in
 | C2PA/OTIO/OpenAssetIO/OpenUSD integration | Design |
 | Public conformance suite | Design priority |
 
+### Optional local tools and public research
+
+A desktop tool **grant** maps a short label to one approved local repository.
+A read can disclose file names, commit subjects or payload information to the
+desktop host. Only enroll material the host may process. Creation of a new
+reference requires its own approval. See the [local adapter](../integrations/dits-mcp/README.md).
+
+A **public edition** is a versioned disclosure of a DITS investigation. A
+downloadable experiment manifest describes the approved inputs, measurements
+and evidence checksums. A product file manifest describes how to reconstruct
+file bytes. Scientific decisions, disclosure permission and product adoption
+each have a [separate review](operations/research-engine/publication.md).
+
 ## 15. The stable mental model
 
 ```text

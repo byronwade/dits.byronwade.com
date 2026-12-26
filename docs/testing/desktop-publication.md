@@ -1,0 +1,135 @@
+# Desktop and research publishing integration verification
+
+**Maturity:** Experimental
+
+**Review date** 2026-12-26. **Scope** Local Windows integration and
+disposable deployments. These results do not authorize production changes,
+plugin distribution, research spending or a V1 release.
+
+## Baseline and preservation
+
+The isolated branch is `integration/dits-mcp-research-publication`. Its
+baseline merge `7e97cfae530f3cb8d615e9b2456cad0050b5ed51` joins fetched
+`origin/main` at `5c1811c7` and local `main` at `bd927d75`. The README
+resolution retained product illustrations and the scientific record.
+The existing working copy's modified npm launcher stayed in place.
+[PR #60](https://github.com/byronwade/dits.byronwade.com/pull/60)
+had already merged upstream. The audit found a skill package, an existing
+CLI and a Next.js/OpenNext site. No repository MCP server, public research
+routes or review-to-deployment queue existed in those base trees.
+
+The read-only preservation audit checked all 19 ordered index events,
+47 Git-pinned artifacts and ten protected local references. Five SQLite
+archives retained 14 jobs, 134 checkpoints and 308 events. Plans, saved
+events and checkpoints matched. The branch preserves the [record
+index](../../research/index.jsonl), [protocol](../../research/protocol.json),
+[scientific evidence](../../research/evidence/README.md), the saved replay,
+negative and failed results, and the proposal. No new investigation ran.
+
+## Verification matrix
+
+| Area | Observed result |
+| --- | --- |
+| Rust product | Locked Windows workspace, 56 suites, 730 passed, six ignored, zero failures. Includes missing embedded Git store protection, per-call telemetry opt-out, storage, history and regression coverage. |
+| Rust formatting and lint | Nightly workspace format passed. Stable strict default-feature Clippy passed. All features failed natively on Windows because `fuser` could not locate FUSE. The locked all-targets, all-features check with warnings denied passed in a local Linux Rust 1.91.1 Bookworm build with libfuse3-dev. |
+| Desktop | [Pre-submission report](../../chatgpt-plugin/VALIDATION.md). Installed the extracted package in an isolated Windows ChatGPT host profile. 17 tools, two roots, 12 read operations, seven SDK integration cases and five packaging tests passed. The 12-question answer key matched fixture observations. Scripted interactive decisions exercised branch and tag creation and denial. |
+| Science and budgets | 12 existing engine tests, 16 publication tests and ten offline provider/financial tests passed. Local Node evidence checks validated all four saved exports. The independent verifier used the archived source revision and locked dependencies. |
+| Publication controls | Tested real disabled-ledger events, rollback, duplicate import, projected pins, CLI role separation and signatures, refusal to self-approve, correction, rejection, private draft closure, withdrawal, stale artifacts, retries, interruption, stable links and receipts. The external transport was a test double. |
+| Local website | A fresh private register regenerated the exact initial catalog, built the site, compared every edition to its downloaded evidence and stored local receipts. The production OpenNext build generated 132 pages with Next.js 16.5.3. Wrangler produced a dry-run Worker for local Miniflare. |
+| Browser | Headless Windows Edge passed on standalone Next and on the local packaged Worker. Verified links, search, filters, navigation, responsive layout from 320 to 1440 CSS pixels, chart selection by keyboard, dark mode, logo loading, manifests, proposal restrictions and missing downloads. External browser requests were blocked and treated as failures. |
+| Website regressions | Worker HTML checked for the home, docs, benchmarks and research. The three downloadable benchmark files matched the committed public bytes. The Worker test blocks outbound requests. TypeScript passed. ESLint reported zero errors and five pre-existing `no-console` warnings across four unrelated files. |
+
+## Reproduce the gates
+
+Work from the repository root with full history. Commands assume the
+platform dependencies in the [MCP guide](../../integrations/dits-mcp/README.md)
+and [publisher runbook](../operations/research-engine/publication.md).
+Use the [package commands](../../chatgpt-plugin/PACKAGING.md) to build,
+validate, install and exercise the integration. Use the following checks on
+a checkout with the required toolchains and cached Rust dependencies.
+
+```powershell
+cargo +nightly fmt --all -- --check
+cargo +stable clippy --locked --workspace --all-targets -- -D warnings
+# Run the next command on Linux with libfuse3-dev and pkg-config.
+cargo +stable clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked --workspace --no-fail-fast
+cargo build --locked -p dits-core --example research_probe
+python -B -E -m unittest discover -s research -v
+python -B -I -m unittest discover -s research/release -v
+node research/verify-evidence.mjs
+python -B -I research/evidence/independent-review.py
+& 'C:\Program Files\Git\bin\bash.exe' scripts/check-cli-docs.sh
+& 'C:\Program Files\Git\bin\bash.exe' scripts/check-product-truth.sh
+node scripts/check-markdown-links.mjs
+git diff --check
+```
+
+The offline scientific verifier rechecks recorded experiments. The
+publication tests create synthetic state and temporary signing keys. No
+owner keys, provider credentials or operational ledgers are needed.
+
+```powershell
+npm.cmd ci --ignore-scripts --no-fund --no-audit
+npm.cmd --workspace apps/web run lint
+npm.cmd --workspace apps/web run test:ci
+npm.cmd --workspace apps/web run build
+python -m pip install playwright==1.43.0
+python -B -I scripts/test_research_site.py --channel msedge --capture
+Push-Location apps/web
+node ../../node_modules/@opennextjs/cloudflare/dist/cli/index.js build
+Pop-Location
+node scripts/test_research_worker.mjs msedge
+```
+
+The Worker script always uses Wrangler's dry-run output and a temporary
+loopback instance. The browser argument is optional. CI uses Chrome on
+Linux. Browser captures stay under `target/site-captures`. Run `bootstrap`
+and `verify-source` with fresh private state as described in the runbook
+to test automatic local delivery of the initial editions.
+
+## What changed after testing
+
+- The older command openings initialized missing Git storage. Status, log
+  and ref operations now open without initialization. A ref edit writes
+  through the existing ref API. Two equivalent integer parity expressions
+  use the standard library for strict Clippy. No chunk rule or persistent
+  product format changed.
+- The initial Worker served JSON but returned HTTP 500 for HTML on several
+  routes. The pinned OpenNext build warned about Cache Components.
+  Conventional prerendering and build-time imports of the same three
+  benchmark datasets restored HTML. The browser then exposed an unbound
+  `__name` helper in the serialized theme script and missing image bindings.
+  Disabling Wrangler's name instrumentation and serving the existing local
+  logo directly fixed both. Production dispatch now checks the actual Worker
+  package before initiating any upload.
+- The original disclosure timestamp is pinned so fresh checkouts reproduce
+  the identical catalog. An unfinished or rejected correction cannot
+  obstruct removal of the last public version. An uncertain external send
+  requires its own signed receipt or a signed verification that no upload
+  occurred. A failed website build cannot change the scientific record.
+
+## Approved record and remaining limits
+
+The [byte-insertion method](../../research/experiments/byte-insertion.md)
+uses eight deterministic pairs and one separate photo. For 0001 and 0002
+the declared positive-mean criterion passed. For 0003 the synthetic suffix
+mean was `−66587/2400008` while the photo measured `722/13807`. The
+[counterexample and review limits](../../research/evidence/independent-review.md)
+remain visible. These are computational results on a finite panel. No
+human attestation, physical validation or production savings claim follows.
+
+The initial local catalog revision is
+`802a274e32efd97a5c6be4474dbf9ff9bbedd5fc3c22b7b1ccabcdc262371b3c`.
+The stable locations under `/research/DITS-INV-NNNN` and version locations
+under `/v/N` render approved editions. Only completed reports offer a
+`manifest.json`. DITS-INV-0004 discloses its question and proposal status only.
+The [publication CLI](../operations/research-engine/publication.md) records
+the deployment identifier, target, URL, timestamp and revision locally.
+
+Actual external deployment, DNS, credentials, provider rollback and
+GitHub-hosted CI were not exercised. The ChatGPT host tests did not send
+a signed-in user message or verify human prompt interaction. The owner
+must confirm partner eligibility before plugin submission. A distinct
+production release decision remains outstanding. The existing
+[research V1 acceptance gates](research-engine-v1.md) are unchanged.

@@ -2,13 +2,13 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "dits",
   "version": "0.1.0",
-  "description": "Operate local Dits repositories for large media and asset version control through natural-language workflows.",
+  "description": "Inspect explicitly selected local Dits repositories with a native Dits CLI and a bundled desktop MCP server.",
   "author": {
     "name": "Byron Wade",
     "url": "https://byronwade.com"
   },
   "homepage": "https://dits.byronwade.com",
-  "repository": "https://github.com/byronwade/dits",
+  "repository": "https://github.com/byronwade/dits.byronwade.com",
   "license": "Apache-2.0 OR MIT",
   "keywords": [
     "dits",
@@ -27,14 +27,12 @@
       "interface": {
         "displayName": "Dits",
         "shortDescription": "Local media version history",
-        "longDescription": "Use Dits to inspect and manage local repositories for large video, audio, 3D, design, and dataset files. The skill guides safe use of the installed Dits CLI and distinguishes current, experimental, and unavailable capabilities.",
+        "longDescription": "Review local Dits history, asset changes, chunk reuse, MP4 structure and repository integrity. Requires Node.js, a compatible native Dits CLI and operator setup. Read-only by default. Creating a branch or tag requires operator opt-in and an interactive confirmation.",
         "developerName": "Byron Wade",
         "category": "Developer Tools",
         "capabilities": [
-          "Inspect local Dits repositories",
-          "Review commits, branches, and file differences",
-          "Verify repository integrity",
-          "Manage media asset history with explicit approval"
+          "Read",
+          "Write"
         ]
       }
     }

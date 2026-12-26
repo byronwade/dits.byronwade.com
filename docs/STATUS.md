@@ -113,7 +113,23 @@ equivalent to randomized repository-key encryption. Remote authentication,
 multi-user authorization, remote lock leases, and hosted audit policy are not
 Current.
 
+The source CLI accepts `dits --no-telemetry status` and the same leading
+flag for other subcommands. It skips command usage recording for one
+invocation and preserves the user's saved preference. Confirm the flag in
+`dits --help` before using an older distribution.
+
 ## Experimental or feature-gated
+
+- The [local MCP integration](../integrations/dits-mcp/README.md) wraps the
+  native CLI over stdio. Explicit grants limit inspection to named repositories.
+  A host with interactive elicitation can request creation of one branch or tag
+  after operator opt-in and confirmation. The [desktop plugin](../chatgpt-plugin/VALIDATION.md)
+  is a tested local package candidate. Submission and public availability remain open.
+- The [research publisher](operations/research-engine/publication.md) projects
+  approved DITS records into the Next.js research section. The initial catalog
+  covers three computational investigations, including a rejected hypothesis,
+  and a fourth proposed question. The integration branch has local deployment
+  receipts only. Public deployment requires a separate signed release.
 
 - [DITS research tooling](operations/research-engine/README.md) is a standalone local
   developer experiment for paired byte-reuse trials. It requires a separately

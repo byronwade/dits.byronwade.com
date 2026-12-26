@@ -464,11 +464,12 @@ export default function CLIReferencePage() {
       </Callout>
 
       <h2>Global Options</h2>
-      <p>The top-level <code>dits</code> parser accepts only help and version:</p>
+      <p>Place top-level options before the subcommand. Check your binary with <code>dits --help</code>.</p>
       <CodeBlock
         language="text"
         code={`-h, --help       Show help
--V, --version    Show the Dits version`}
+-V, --version    Show the Dits version
+--no-telemetry   Skip usage recording for this invocation`}
       />
       <p>
         Subcommands define their own flags. <code>--verbose</code>,{" "}

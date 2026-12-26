@@ -73,3 +73,11 @@ deploy/
 **/.netrc
 **/_netrc
 **/.pypirc
+
+# Desktop integration source, build and local release materials
+integrations/
+chatgpt-plugin/
+dist/
+**/dist/
+**/*.json.sig
+.worktrees/

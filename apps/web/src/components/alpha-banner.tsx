@@ -10,7 +10,7 @@ import { useState, useEffect } from "react";
  * - MUST: Visible focus rings
  * - MUST: Icon-only buttons have descriptive aria-label
  */
-export function AlphaBanner() {
+export function AlphaBanner({ inline = false }: { inline?: boolean } = {}) {
   const [isVisible, setIsVisible] = useState(true);
   const [hasMounted, setHasMounted] = useState(false);
 
@@ -35,7 +35,7 @@ export function AlphaBanner() {
   return (
     // AGENTS.md: role="alert" with aria-live="polite" for screen reader announcements
     <div
-      className="fixed top-16 left-0 right-0 z-40 bg-warning/10 border-b border-warning/20 backdrop-blur-sm"
+      className={`${inline ? "relative" : "fixed top-16 left-0 right-0"} z-40 bg-warning/10 border-b border-warning/20 backdrop-blur-sm`}
       role="alert"
       aria-live="polite"
     >

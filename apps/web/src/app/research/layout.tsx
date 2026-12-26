@@ -1,0 +1,29 @@
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { BookOpenText } from "lucide-react";
+import { Header } from "@/components/header";
+import { Footer } from "@/components/footer";
+import { catalog } from "@/lib/research/catalog.server";
+import { ResearchNav } from "./nav";
+
+export default function ResearchLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-screen bg-background pt-16 text-foreground" data-research-revision={catalog.revision}>
+      <Header inlineNotice />
+      <main id="main-content">
+        <div className="border-b border-border bg-muted/30">
+          <div className="container">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 py-2 sm:py-0">
+              <Link href="/research" className="flex items-center gap-2 py-2 text-sm font-semibold">
+                <BookOpenText className="size-4 text-brand" aria-hidden="true" /> Dits research
+              </Link>
+              <Suspense><ResearchNav /></Suspense>
+            </div>
+          </div>
+        </div>
+        <div className="container"><div className="mx-auto max-w-6xl pb-20">{children}</div></div>
+      </main>
+      <Footer />
+    </div>
+  );
+}

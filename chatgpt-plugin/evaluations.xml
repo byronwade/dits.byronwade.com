@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Run on the two enrolled disposable repositories in desktop.test.mjs before any writes. -->
+<evaluation>
+  <qa_pair>
+    <question>List the available enrolled repositories in configured order. Return just the labels separated by a comma and a space.</question>
+    <answer>film, sound</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which text file in film has a working-copy edit after the last commit? Return just its name.</question>
+    <answer>notes.txt</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>What is the most recent commit subject on film? Omit its hash.</question>
+    <answer>New cut</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Switch your inspection to sound and return its latest subject, without a hash.</question>
+    <answer>Separate mix</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which branch is checked out in film? Give just the name.</question>
+    <answer>main</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many tags does film have? Return a number.</question>
+    <answer>0</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Look at file history in film. What was the last commit subject for clip.mp4?</question>
+    <answer>Initial scene</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Compare the oldest film commit to HEAD. How many lines were added to text files? Omit file contents.</question>
+    <answer>1</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Compare the film working copy of notes.txt with the index. How many text lines were removed? Omit their contents.</question>
+    <answer>1</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Inspect film's clip.mp4. What container type does the inspector identify? Return its short name.</question>
+    <answer>MP4</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which binary asset in film changed between the two commits? Give just its filename.</question>
+    <answer>take.bin</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>What single word does the film integrity check use for the repository's overall condition?</question>
+    <answer>healthy</answer>
+  </qa_pair>
+</evaluation>

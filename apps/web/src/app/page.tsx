@@ -302,27 +302,25 @@ dits log`}</code></pre>
                     href="https://github.com/byronwade/dits.byronwade.com/blob/924431afdf72514d4c0888ca2f03e77ffe329176/benchmarks/media/evidence/Research-record.md"
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Read the research record"
+                    aria-label="Read the media benchmark record"
                     prefetch={false}
                   />
                 }
               >
-                Research record
+                Media benchmark record
                 <ArrowRight data-icon="inline-end" />
               </Button>
               <Button
                 variant="outline"
                 render={
                   <Link
-                    href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Read the research agenda"
+                    href="/research"
+                    aria-label="Explore Dits research"
                     prefetch={false}
                   />
                 }
               >
-                Research agenda
+                Explore Dits research
                 <ArrowRight data-icon="inline-end" />
               </Button>
             </div>

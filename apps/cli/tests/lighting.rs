@@ -153,7 +153,7 @@ fn graded_y4m_is_seekable_across_unaligned_words_and_rejects_a_bad_marker() {
     let name = "master.y4m";
     let head = b"YUV4MPEG2 W256 H128 C422p10 Ip F25:1\n";
     let mut base = head.to_vec();
-    if base.len() % 2 == 0 {
+    if base.len().is_multiple_of(2) {
         base.insert(base.len() - 1, b' ');
     }
     let first = base.len();

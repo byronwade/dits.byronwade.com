@@ -184,3 +184,52 @@ with 114 generated pages. Next.js used the locally cached Geist fonts via
 its test response setting and warned about partial prefetch configuration.
 The build inspection covered all 30 changed pages and 11 repository links.
 No deployment or V1 release was performed.
+
+## 2026-12-26 — MCP and publication integration audit
+
+The separate `integration/dits-mcp-research-publication` branch joins
+`5c1811c7` (upstream, including already merged PR 60 and the illustrations)
+with local `bd927d75` at `7e97cfae`. The only conflict was the README.
+The main checkout and its pre-existing npm launcher edit remain untouched.
+Before development the 19 ordered index entries resolved to 47 Git and ten
+protected artifacts. Read-only checks matched the original four exports and
+all five SQLite archives, 14 jobs, 134 checkpoints and 308 events. The fourth
+investigation is a proposal. Neither research execution nor website deployment
+was enabled.
+
+The two pipelines have separate privileges. The optional TypeScript stdio
+adapter invokes explicitly pinned local CLI commands. Six Windows integration
+tests and four archive tests passed. The ChatGPT desktop package's bundled
+runtime installed the ZIP in a fresh temporary profile, discovered 17 tools
+and returned a native status result without a model turn. The repository
+has Next.js and OpenNext on Cloudflare. No independent scientific signing
+policy, website disclosure queue or research routes existed in the baseline.
+The owner authorized sanitized reports and manifests for 0001–0003 and
+only the question and proposed status for 0004 on this integration branch.
+This leaves scientific decisions, live deployment and the V1 gate separate.
+
+## 2026-12-26 — Integrated desktop runtime and scientific publishing
+
+- `apps/cli` and `integrations/dits-mcp` use call-scoped telemetry opt-out,
+  inspection without store initialization and pinned operator grants.
+  `chatgpt-plugin` and `scripts` produced deterministic 0.1.0 archives.
+  The clean local ChatGPT host exercised both grants and 12 read operations.
+  Seven SDK tests and five archive tests passed. Scripted elicitation
+  exercised accepted and denied writes on disposable repositories.
+- `research/publication` recorded the approved local disclosure and verified
+  the original three results, the counterexample and the proposal-only limit.
+  The initial revision was identical under fresh private state. All 16
+  publication, 12 engine and ten offline provider tests passed.
+  The preserved ledger audit again matched all 134 checkpoints.
+- `apps/web` integrated five research views and versioned report routes.
+  The first local Worker returned HTTP 500 on HTML pages. The site now uses
+  ordinary prerendering and the existing committed benchmark snapshots.
+  Adjusting script name retention and static logo delivery also fixed the
+  Worker browser errors. The repaired local Worker and standalone site
+  passed browser checks. CI now exercises the native Windows and web paths.
+- Rust passed 730 tests with six ignored. Rewriting two parity predicates
+  with equivalent standard-library calls resolved strict Clippy. Linux
+  with FUSE passed the full feature gate. The Windows default gate passed.
+  See the [verification record](../../testing/desktop-publication.md) for
+  commands and remaining limitations. No deployment, provider spending,
+  research activation, plugin publication or V1 release occurred.

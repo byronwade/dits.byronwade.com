@@ -13,6 +13,9 @@ the experimental investigation process.
 apps/cli (dits library and executable) ───────────────► packages/dits-core
 apps/web playground ──► packages/dits-wasm ──────────► packages/dits-core
 research/engine.py ──► local research_probe example ──► packages/dits-core
+chatgpt-plugin ──► integrations/dits-mcp (stdio) ──► pinned native dits
+research/publication ──► Git evidence and private approval register
+apps/web research pages ──► generated public catalog
 ```
 
 Each arrow points toward a dependency. The root [Cargo workspace](../../Cargo.toml)
@@ -38,6 +41,9 @@ the worker. The one-shot provider adapter is isolated even from the worker.
 | `packages/dits-core` | Portable computation, identity and reconstruction primitives, golden vectors and the optional probe. |
 | `apps/cli` | Product library, command handlers, local repository operations, tests and shell harness. |
 | `packages/dits-wasm`, `apps/web`, `packages/npm` | Standalone WASM build, public documentation and playground, distribution launcher. The website follows status and the installed CLI surface. |
+| `integrations/dits-mcp`, `chatgpt-plugin` | Local TypeScript adapter, desktop package and skill. The adapter has its own npm lockfile. [Installation and limits](../../integrations/dits-mcp/README.md). |
+| `research/publication` | Private event journal, signature checks, public projection and bounded delivery. [Publisher runbook](../operations/research-engine/publication.md). |
+| `apps/web/src/lib/research/catalog.json` | Single generated disclosure file for `apps/web/src/app/research`. Each public route and manifest reads the same revision. |
 | `legacy/backend-crates` | Quarantined backend history, excluded from the product workspace. |
 | `deploy`, `Dockerfile`, `vercel.json`, web deployment configuration | Historical service templates, a source-built CLI image and website deployment settings. See [deployment scope](../deployment/README.md). |
 | `research` | DITS-only worker, protocol, experiment method, bounded tests and reviewed evidence. Private state has separate storage. |

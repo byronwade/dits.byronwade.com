@@ -1,4 +1,6 @@
 import { MetadataRoute } from "next";
+import { all, catalog } from "@/lib/research/catalog.server";
+import { url, versionUrl } from "@/lib/research/reading";
 
 /**
  * Dynamic sitemap generation that discovers all pages
@@ -42,10 +44,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/docs/code-of-conduct", priority: 0.3, changefreq: "yearly" },
   ];
 
-  return routes.map((route) => ({
+  const research = ["/research", "/research/findings", "/research/experiments", "/research/timeline", "/research/roadmap"];
+  const issued = catalog.editions.at(-1)?.issued;
+  const pages = routes.map((route) => ({
     url: `${baseUrl}${route.path}`,
     changeFrequency: route.changefreq as MetadataRoute.Sitemap[number]["changeFrequency"],
     priority: route.priority,
     lastModified,
   }));
+  return [
+    ...pages,
+    ...research.map(path => ({ url: baseUrl + path, lastModified: issued, priority: 0.8 })),
+    ...all.map(e => ({ url: baseUrl + url(e), lastModified: e.issued })),
+    ...catalog.editions.map(e => ({ url: baseUrl + versionUrl(e), lastModified: e.issued })),
+  ];
 }

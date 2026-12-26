@@ -1,31 +1,18 @@
-# Dits for ChatGPT
+# Dits for ChatGPT desktop 0.1.0
 
-A desktop-only ChatGPT plugin package for working with local Dits repositories through the installed Dits CLI.
+Use a local, trusted Dits repository on a local disk. This package includes the stdio MCP server and its JavaScript dependencies. It requires a trusted Node.js 20.9+ runtime on the desktop host and the native Dits CLI with the `--no-telemetry` option. Older builds with the same version number may lack it. No API key, HTTP service or account connection is required by Dits.
 
-## Important architecture decision
+## Windows setup
 
-This first release is a **skills-only, desktop-execution plugin**. It does not declare a remote MCP server because Dits is currently local-first and does not provide a supported hosted repository service, hosted authentication, or remote authorization. A cloud-hosted ChatGPT MCP endpoint must not be pointed at a user's local filesystem or at Dits' unauthenticated `serve` command.
+1. Extract the ZIP into a new operator-owned directory. From a trusted Dits checkout build the CLI with `cargo install --locked --path apps/cli --root C:\Tools\Dits`. Verify `C:\Tools\Dits\bin\dits.exe --help` lists `--no-telemetry`. Keep the runtime, executable and configuration outside all enrolled repositories.
+2. From the extracted package, use a terminal to grant a short label to each exact, trusted repository root. For example
 
-The plugin requires local execution and therefore is intended for supported desktop surfaces. OpenAI currently limits local MCP plugin submissions to approved partners; this package avoids claiming an MCP integration and uses the documented skills-only desktop path.
+   ```powershell
+   node .\server\dist\dits-mcp.cjs setup "C:\Tools\Dits\bin\dits.exe" "film=C:\Projects\Film" "sound=C:\Projects\Sound"
+   ```
 
-## Contents
+   This creates `~/.config/dits/mcp.json` exclusively. On Windows `~` is the user profile. Protect it with your account permissions. It contains absolute paths, CLI digest and repository identities. Do not upload or commit it. For standalone use, the operator can set `DITS_MCP_CONFIG` to an absolute private file. Archive the old configuration privately before replacement. Recheck the binary and re-enroll after upgrades. Removing the file revokes future access. Restart the client after changes.
+3. Load the extracted plugin through a supported local desktop marketplace. If you only need MCP, configure a local stdio client to launch `node` with an absolute path to `server/dist/dits-mcp.cjs`. Check available operations and select an enrolled label. An empty operation list means the pinned binary needs updating.
+4. For optional reference creation, add `--allow-create-refs` immediately after `setup`. Use an interactive client that presents MCP form elicitation. Confirm only the displayed repository, name and exact commit. There is no shell, overwrite, checkout, deletion or arbitrary command tool. After an interruption check the refs before attempting another action.
 
-- `plugin.json`: portable plugin identity and OpenAI desktop-only metadata.
-- `skills/dits-operator/SKILL.md`: safe operating instructions for the local Dits CLI.
-
-## Requirements
-
-- A supported ChatGPT desktop environment with local execution enabled.
-- Dits installed and available as `dits` on PATH.
-- A local Dits repository selected by the user.
-- Independent backups for important data; Dits remains alpha.
-
-## Validation
-
-Run `python scripts/validate_plugin.py` from the repository root. This checks the plugin manifest, skill frontmatter, desktop-only flag, and absence of undeclared MCP endpoints. It is a structural preflight, not OpenAI's server-side review or approval.
-
-## Upload
-
-Package the contents of this `chatgpt-plugin/` directory as the ZIP root. Do not zip the parent repository. Upload the ZIP in the OpenAI Platform Plugins submission flow and select the skills-only path. If the portal rejects `requires_local_executor`, ask OpenAI whether the submitting organization is enabled for desktop-only plugin submissions.
-
-This package does not contain reviewer credentials, a hosted MCP URL, a demo recording, or a submission approval. Those are not applicable or cannot be truthfully supplied for this skills-only release.
+Use ordinary local roots with a `.dits` directory. Redirected worktrees, links, special files, network paths and private metadata paths are outside this interface. Keep a backup. Enroll only repositories whose metadata, paths, history and statistics may be shared with the desktop client. The client may send results to its provider. Never grant access to confidential or untrusted content. Confirm the trustworthiness of the client, Node runtime, local executable and operating system. This server does not provide an OS sandbox or protect against a concurrent local attacker.

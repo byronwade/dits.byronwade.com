@@ -18,8 +18,9 @@ pub enum TagSort {
 
 /// List, create, or delete tags.
 pub fn tag(name: Option<&str>, commit: Option<&str>, delete: bool, sort: TagSort) -> Result<()> {
-    let repo = Workspace::open()?.repo;
-
+    // Reference edits use the refs API. They never need to initialize or
+    // reconfigure the embedded Git object store just to open this repository.
+    let repo = Workspace::open_read_only()?.repo;
     if let Some(tag_name) = name {
         if delete {
             // Delete tag

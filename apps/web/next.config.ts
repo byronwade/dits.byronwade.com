@@ -28,8 +28,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Next.js 16 Cache Components / Partial Prerendering.
-  cacheComponents: true,
+  // Cache Components can stall HTML responses in the pinned OpenNext
+  // Worker runtime. Immutable reports and public benchmarks ship per build.
+  cacheComponents: false,
   output: "standalone",
   experimental: {
     optimizePackageImports: ["lucide-react", "date-fns", "recharts"],

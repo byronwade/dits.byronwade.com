@@ -81,3 +81,15 @@ and compares input hashes to the evidence. This preserves reproducibility
 when the product core advances. The full-engine source guard is unchanged.
 The [archive](../../archive/README.md) preserves superseded plans. Research
 review remains separate from product decisions and V1 release approval.
+
+## 2026-12-26 — Publication and local tool boundaries
+
+[ADR 0015](../../adr/0015-local-tools-and-publication.md) records the optional
+stdio adapter and isolated publication CLI. A transactional event mirror
+allows a disabled, mutable research ledger to opt in without changing
+historical worker fingerprints. Private approval state is separate. The
+owner's disclosure covers three sanitized computational reports and only the
+fourth proposed question. Future decisions require separate signers. The
+existing Next.js site consumes the generated catalog. A loopback
+standalone build and local Worker acceptance gate protect against deployment
+failures. Research execution and provider policy remain unchanged.

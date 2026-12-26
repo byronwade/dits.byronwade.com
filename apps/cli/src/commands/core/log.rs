@@ -38,7 +38,7 @@ pub struct LogArgs {
 
 /// Show commit history, newest first.
 pub fn log(args: &LogArgs) -> Result<()> {
-    let workspace = Workspace::open()?;
+    let workspace = Workspace::open_read_only()?;
     let repo = &workspace.repo;
     let paths = workspace.paths(&args.paths)?;
     let names = names_by_commit(repo)?;
