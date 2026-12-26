@@ -72,7 +72,7 @@ fn refuse_bad_layouts_without_publishing_an_output_or_loading_oversized_atoms() 
         p.fails(&["inspect", "bad.mp4", "--verify"]);
         assert!(!p.exists("partial"));
     }
-    let mut huge = fs::File::create(p.path("sparse.mp4")).unwrap();
+    let mut huge = p.sparse_file("sparse.mp4");
     huge.write_all(&ftyp).unwrap();
     huge.write_all(&atom(b"moov", b"")).unwrap();
     huge.write_all(b"\0\0\0\x01free").unwrap();

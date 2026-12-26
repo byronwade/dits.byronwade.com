@@ -1,3 +1,4 @@
+#[cfg(unix)]
 use std::fs;
 
 use super::support::Project;
@@ -14,10 +15,7 @@ fn grep_includes_staged_additions_scopes_paths_and_skips_raw_and_overlong_lines(
     p.write("notes/huge.txt", b"tiny");
     p.ok(&["add", "notes/new.txt", "notes/camera.raw", "notes/huge.txt"]);
     p.write("notes/huge.txt", [b"needle\n".as_slice(), &vec![b'A'; (8 << 20) + 1]].concat());
-    fs::OpenOptions::new()
-        .write(true)
-        .open(p.path("notes/camera.raw"))
-        .unwrap()
+    p.sparse_file("notes/camera.raw")
         .set_len(1_000_000_000_000)
         .unwrap();
     p.enter("notes");

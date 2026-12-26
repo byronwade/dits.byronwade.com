@@ -42,6 +42,28 @@ impl Project {
         fs::write(path, content).unwrap();
     }
 
+    /// Preserve the prefix and mark the file sparse before it grows on Windows.
+    pub fn sparse_file(&self, path: &str) -> fs::File {
+        let path = self.path(path);
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(&path)
+            .unwrap();
+        #[cfg(windows)]
+        {
+            let system = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+            let status = Command::new(system.join("System32/fsutil.exe"))
+                .args(["sparse", "setflag"])
+                .arg(&path)
+                .status()
+                .unwrap();
+            assert!(status.success(), "cannot mark {path:?} sparse");
+        }
+        file
+    }
+
     pub fn read(&self, path: &str) -> String {
         fs::read_to_string(self.path(path)).unwrap_or_else(|error| panic!("{path}: {error}"))
     }

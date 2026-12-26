@@ -223,7 +223,7 @@ fn ffmpeg() -> Command {
     cmd
 }
 
-fn hash_output(cmd: &mut Command) {
+fn hash_output(cmd: &mut Command, versioned: bool) {
     cmd.args([
         "-c:v",
         "rawvideo",
@@ -236,6 +236,9 @@ fn hash_output(cmd: &mut Command) {
         "-hash",
         "sha256",
     ]);
+    if versioned {
+        cmd.args(["-format_version", "1"]);
+    }
 }
 
 fn hashes(data: &[u8], count: usize) -> Result<Vec<String>> {
@@ -406,6 +409,15 @@ struct Report {
 
 fn prepare(input: &Path, candidate: &Path, reference: &Path, plan: Plan) -> Result<Report> {
     let initial = input.metadata()?;
+    // Newer streamhash muxers default to a size table. Request the original
+    // typed SHA256 records only where the muxer advertises the option.
+    let help = Command::new("ffmpeg")
+        .args(["-hide_banner", "-h", "muxer=streamhash"])
+        .output()?;
+    let versioned = help.status.success()
+        && String::from_utf8_lossy(&help.stdout)
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some("-format_version"));
     let blank = plan.blank()?;
     let display = author::Display::from_blank(&blank).map_err(anyhow::Error::msg)?;
     let control = plan
@@ -444,7 +456,7 @@ fn prepare(input: &Path, candidate: &Path, reference: &Path, plan: Plan) -> Resu
     }
     plan.encoder(&mut encode);
     encode.args(["-map", "[flat]", "-map", "[up]"]);
-    hash_output(&mut encode);
+    hash_output(&mut encode, versioned);
     encode.arg(reference).stdout(Stdio::piped());
 
     let mut movie = plan
@@ -500,7 +512,7 @@ fn prepare(input: &Path, candidate: &Path, reference: &Path, plan: Plan) -> Resu
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .args(["-f", "hevc", "-i", "pipe:0", "-map", "0:v:0"]);
-    hash_output(&mut check);
+    hash_output(&mut check, versioned);
     check.arg("pipe:1");
 
     let mut muxer = Worker::spawn(package)?;
@@ -528,14 +540,15 @@ fn prepare(input: &Path, candidate: &Path, reference: &Path, plan: Plan) -> Resu
     if let Some(movie) = movie {
         movie.finish(&template, plan.fps_den)?;
     }
-    let mut f = File::open(candidate)?;
+    // Windows requires a writable handle for sync_all before publication.
+    let mut f = File::options().read(true).write(true).open(candidate)?;
     super::relight::validate_new(&mut f, frames, plan.depth, plan.color, plan.shared)?;
     let mut decode = ffmpeg();
     decode
         .args(["-noautorotate", "-protocol_whitelist", "file", "-i"])
         .arg(candidate)
         .args(["-map", "0:v:0"]);
-    hash_output(&mut decode);
+    hash_output(&mut decode, versioned);
     let neutral = decode.arg("pipe:1").output()?;
     ensure!(
         neutral.status.success() && hashes(&neutral.stdout, 1)?[0] == expected[0],
@@ -600,6 +613,30 @@ pub fn run(args: PrepareArgs) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn streamhash_keeps_typed_ordered_video_checks_on_both_muxers() {
+        for versioned in [false, true] {
+            let mut cmd = ffmpeg();
+            hash_output(&mut cmd, versioned);
+            let args: Vec<_> = cmd.get_args().collect();
+            assert_eq!(args.ends_with(&["-format_version".as_ref(), "1".as_ref()]), versioned);
+        }
+        let digest = "ab".repeat(32);
+        let line = format!("0,v,SHA256={digest}\n");
+        assert_eq!(hashes(line.as_bytes(), 1).unwrap(), [digest.as_str()]);
+        assert!(hashes(line.as_bytes(), 2).is_err());
+        for bad in [
+            format!("0, 23040, {digest}"),
+            format!("1,v,SHA256={digest}"),
+            format!("0,a,SHA256={digest}"),
+            format!("0,v,SHA256={digest}0"),
+            format!("0,v,SHA256={}", "xz".repeat(32)),
+        ] {
+            assert!(hashes(bad.as_bytes(), 1).is_err());
+        }
+    }
+
     #[test]
     fn units_cross_read_boundaries_and_preserve_escaped_payload() {
         let source =
