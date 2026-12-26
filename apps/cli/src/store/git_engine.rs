@@ -72,8 +72,8 @@ fn isolate_libgit2() {
     static ISOLATED: Once = Once::new();
     ISOLATED.call_once(|| {
         use git2::{opts, ConfigLevel};
-        let levels =
-            [ConfigLevel::ProgramData, ConfigLevel::System, ConfigLevel::XDG, ConfigLevel::Global];
+        // libgit2 2.0 removed the Windows ProgramData configuration level.
+        let levels = [ConfigLevel::System, ConfigLevel::XDG, ConfigLevel::Global];
         // SAFETY: libgit2 only requires that no other thread is using it while
         // global options change. Dits reaches libgit2 only through this module,
         // and everything that does not need an open repository waits for this
@@ -321,8 +321,8 @@ impl GitTextEngine {
         let label = |label: &str| label.replace('\0', "");
         let mut options = MergeFileOptions::new();
         options
-            .our_label(label(ours_label))
-            .their_label(label(theirs_label));
+            .our_label(label(ours_label))?
+            .their_label(label(theirs_label))?;
 
         let (mut base_input, mut ours_input, mut theirs_input) =
             (MergeFileInput::new(), MergeFileInput::new(), MergeFileInput::new());

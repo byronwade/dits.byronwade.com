@@ -6,6 +6,11 @@
 disposable deployments. These results do not authorize production changes,
 plugin distribution, research spending or a V1 release.
 
+**Release on hold.** The dependency audit still denies one maintenance
+warning. See [the compatibility gate](#security-and-compatibility) before
+considering any promotion. The integration, desktop candidate and existing
+scientific release have separate acceptance decisions.
+
 ## Baseline and preservation
 
 The isolated branch is `integration/dits-mcp-research-publication`. Its
@@ -30,14 +35,57 @@ negative and failed results, and the proposal. No new investigation ran.
 
 | Area | Observed result |
 | --- | --- |
-| Rust product | Locked Windows workspace, 56 suites, 730 passed, six ignored, zero failures. Includes missing embedded Git store protection, per-call telemetry opt-out, storage, history and regression coverage. |
+| Rust product | Locked Windows workspace, 56 suites, 731 passed, six ignored, zero failures after the security update. Includes missing embedded Git store protection, per-call telemetry opt-out, storage, history and the added archive reader test. |
 | Rust formatting and lint | Nightly workspace format passed. Stable strict default-feature Clippy passed. All features failed natively on Windows because `fuser` could not locate FUSE. The locked all-targets, all-features check with warnings denied passed in a local Linux Rust 1.91.1 Bookworm build with libfuse3-dev. |
 | Desktop | [Pre-submission report](../../chatgpt-plugin/VALIDATION.md). Installed the extracted package in an isolated Windows ChatGPT host profile. 17 tools, two roots, 12 read operations, seven SDK integration cases and five packaging tests passed. The 12-question answer key matched fixture observations. Scripted interactive decisions exercised branch and tag creation and denial. |
-| Science and budgets | 12 existing engine tests, 16 publication tests and ten offline provider/financial tests passed. Local Node evidence checks validated all four saved exports. The independent verifier used the archived source revision and locked dependencies. |
-| Publication controls | Tested real disabled-ledger events, rollback, duplicate import, projected pins, CLI role separation and signatures, refusal to self-approve, correction, rejection, private draft closure, withdrawal, stale artifacts, retries, interruption, stable links and receipts. The external transport was a test double. |
+| Science and budgets | 12 existing engine tests, 19 publication tests and ten offline provider/financial tests passed. Local Node evidence checks validated all four saved exports. The independent verifier used the archived source revision and locked dependencies. |
+| Publication controls | Tested real disabled-ledger events, rollback, duplicate import, projected pins, CLI role separation and signatures, refusal to self-approve, correction, rejection, private draft closure, withdrawal, stale artifacts, retries, interruption, two checkouts sharing one register, reconciliation exclusion, stable links and receipts. The external transport was a test double. |
+| Clean checkout | On Windows `0c21015b` installed dependencies, generated the exact catalog, verified a real loopback deployment and remained clean. A second import returned the original revision. In a separate disposable website copy a synthetic correction preserved the previous edition, then withdrawal removed the earlier body and downloads. The original file was restored byte for byte. |
 | Local website | A fresh private register regenerated the exact initial catalog, built the site, compared every edition to its downloaded evidence and stored local receipts. The production OpenNext build generated 132 pages with Next.js 16.5.3. Wrangler produced a dry-run Worker for local Miniflare. |
 | Browser | Headless Windows Edge passed on standalone Next and on the local packaged Worker. Verified links, search, filters, navigation, responsive layout from 320 to 1440 CSS pixels, chart selection by keyboard, dark mode, logo loading, manifests, proposal restrictions and missing downloads. External browser requests were blocked and treated as failures. |
 | Website regressions | Worker HTML checked for the home, docs, benchmarks and research. The three downloadable benchmark files matched the committed public bytes. The Worker test blocks outbound requests. TypeScript passed. ESLint reported zero errors and five pre-existing `no-console` warnings across four unrelated files. |
+
+## Security and compatibility
+
+At `f68056bd` the existing cargo-audit policy reported 31 vulnerability
+matches and 19 denied warnings. A disposable lockfile update reduced these
+to six ZIP advisories and two warnings. Moving to the patched
+[ZIP reader](https://rustsec.org/advisories/RUSTSEC-2026-0548.html) and
+[Git binding](https://rustsec.org/advisories/RUSTSEC-2026-0706.html)
+required small source adaptations. ZIP member names and merge labels are now
+fallible. Vendored libgit2 2.0 removed the ProgramData config level. Dits
+continues to isolate the remaining external configuration levels. The
+resolver selected `zip` 9.10.1 and `git2` 0.22.0. The locked Rustls 0.23.47
+includes the [0.23.46 security fixes](https://rustsec.org/advisories/RUSTSEC-2026-0349.html)
+and preserves the existing provider configuration.
+
+The final local RustSec check used the same two pre-existing exclusions,
+1,691 advisories and 397 locked dependencies. It reported **zero vulnerability
+matches and one denied warning**. The command still exited 1. No audit
+exception was added. These are dependency matches and do not establish which
+code paths are reachable in a given binary.
+
+**Migration blocker.** [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
+lists `chrono` 0.4.45 as unmaintained with no fixed upgrade. The timestamp
+in [Commit](../../apps/cli/src/core/commit.rs) is a serialized `DateTime<Utc>`.
+The exact RFC 3339 bytes enter both current and legacy identity checks.
+Replacing the type requires the [compatibility gate](../adr/0003-pre-1.0-repository-compatibility.md)
+and [commit identity review](../adr/0004-versioned-commit-identity.md).
+Before lifting the hold, provide a maintained path, establish preservation of
+historical timestamp bytes and IDs, and test both readers with known, invalid
+and cross-version samples. Review any format or migration decision through an
+ADR, then rerun the unchanged audit and compatibility tests. No existing
+commit, timestamp or archived dependency tree was migrated.
+
+**Two-way upgrade check.** The [interoperability script](../../scripts/test_cli_interop.py)
+uses two independently built native executables with the telemetry opt-out.
+The previous integration binary and security candidate each created a local
+text and media repository. The other read it, exported its initial revision
+and added a second commit. The first then verified and exported both versions.
+All six ZIPs passed independent Python checks of names, file count, CRC and
+payload bytes. Repository metadata digests were unchanged by inspections.
+This is a bounded compatibility sample. It does not establish compatibility
+for every historical product release or any proposed timestamp migration.
 
 ## Reproduce the gates
 
@@ -49,6 +97,7 @@ validate, install and exercise the integration. Use the following checks on
 a checkout with the required toolchains and cached Rust dependencies.
 
 ```powershell
+cargo audit --deny warnings --ignore RUSTSEC-2025-0141 --ignore RUSTSEC-2025-0119
 cargo +nightly fmt --all -- --check
 cargo +stable clippy --locked --workspace --all-targets -- -D warnings
 # Run the next command on Linux with libfuse3-dev and pkg-config.
@@ -65,12 +114,25 @@ node scripts/check-markdown-links.mjs
 git diff --check
 ```
 
+For the two-way check use a separate checkout at `f68056bd` and the
+updated integration checkout. Work from the latter, set `$previousTree`
+to the other checkout and use two empty prefixes. No change to an existing
+installation is needed.
+
+```powershell
+cargo install --locked --path "$previousTree/apps/cli" --root target/old-cli --bin dits
+cargo install --locked --path apps/cli --root target/new-cli --bin dits
+python -I -B scripts/test_cli_interop.py target/old-cli/bin/dits.exe target/new-cli/bin/dits.exe
+```
+
 The offline scientific verifier rechecks recorded experiments. The
 publication tests create synthetic state and temporary signing keys. No
 owner keys, provider credentials or operational ledgers are needed.
 
 ```powershell
 npm.cmd ci --ignore-scripts --no-fund --no-audit
+npm.cmd audit --audit-level high
+npm.cmd --prefix integrations/dits-mcp audit --audit-level high
 npm.cmd --workspace apps/web run lint
 npm.cmd --workspace apps/web run test:ci
 npm.cmd --workspace apps/web run build

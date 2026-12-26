@@ -244,3 +244,22 @@ command enters the signed release path. The former direct upload shortcut
 bypassed this decision and was removed. All 19 offline publication tests
 passed. Calling the npm command without a signature failed at argument
 validation. No Worker upload or live provider call was attempted.
+
+## 2026-12-26 — Native dependency compatibility and hold
+
+The isolated integration was checked before and after the authorized
+dependency updates. `Cargo.lock` and `apps/cli/Cargo.toml` pull in the
+security fixes. Small API adaptations in `git_engine.rs` and `parser.rs`
+retain the existing Git store and handle fallible names and labels.
+`tests/commands/safety.rs` continues to inspect every exported ZIP member.
+The new Resolve import case covers known and nested XML names. The
+[interoperability test](../../../scripts/test_cli_interop.py) passed both
+ways with six verified ZIPs. Locked Windows tests passed 731 with six
+ignored. Windows default and Linux full-feature Clippy passed. The patched
+CLI also passed all seven MCP cases and the clean ChatGPT host check.
+
+The unchanged RustSec policy still fails on the unmaintained timestamp
+library. There were no remaining vulnerability matches. The hold and
+required identity compatibility work are recorded in the
+[security report](../../testing/desktop-publication.md#security-and-compatibility).
+No timestamp migration, new audit exception or release was performed.

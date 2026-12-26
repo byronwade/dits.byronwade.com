@@ -356,7 +356,7 @@ fn find_and_read_xml_in_zip(
     // Fall back to finding any XML file
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        if file.name().ends_with(".xml") {
+        if file.name()?.ends_with(".xml") {
             let mut content = String::new();
             file.read_to_string(&mut content)?;
             return Ok(content);
@@ -776,6 +776,31 @@ mod tests {
 
         assert_eq!(references.len(), 1);
         assert_eq!(references[0].original_path, "/Media/A&B.mov");
+    }
+
+    #[test]
+    fn resolve_archive_reads_known_and_nested_xml_names_without_extraction() {
+        use std::io::Write;
+
+        use zip::{write::SimpleFileOptions, ZipWriter};
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("cut.drp");
+        for member in ["project.xml", "nested/scene.xml"] {
+            let mut archive = ZipWriter::new(File::create(&path).unwrap());
+            archive
+                .start_file(member, SimpleFileOptions::default())
+                .unwrap();
+            archive
+                .write_all(b"<Project><SysPath>media/cut.mov</SysPath></Project>")
+                .unwrap();
+            archive.finish().unwrap();
+
+            let result = parse_project(&path).unwrap();
+            assert_eq!(result.references.len(), 1);
+            assert_eq!(result.references[0].original_path, "media/cut.mov");
+            assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+        }
     }
 
     #[test]

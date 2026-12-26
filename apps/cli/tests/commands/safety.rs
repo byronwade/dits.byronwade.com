@@ -207,7 +207,7 @@ fn archives_are_complete_verified_snapshots_and_never_overwrite() {
                 let mut item = zip.by_index(i).unwrap();
                 let mut text = String::new();
                 item.read_to_string(&mut text).unwrap();
-                files.insert(item.name().to_string(), text);
+                files.insert(item.name().unwrap().into_owned(), text);
             }
         } else {
             let raw: Box<dyn Read> = if kind == "tar" {

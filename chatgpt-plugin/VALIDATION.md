@@ -2,8 +2,9 @@
 
 **Maturity:** Experimental
 
-**Disposition on 2026-12-26.** Local engineering checks passed. Retain the
-ZIP as a submission candidate. No upload, directory review, OpenAI approval
+**Disposition on 2026-12-26.** Local desktop checks passed. Keep the
+candidate on [release hold](../docs/testing/desktop-publication.md#security-and-compatibility).
+No upload, directory review, OpenAI approval
 or public eligibility has been established. [PR #60](https://github.com/byronwade/dits.byronwade.com/pull/60)
 was already merged as `d4940c06` when the integration began. The work here
 uses an isolated branch. No PR action was taken.
@@ -52,8 +53,13 @@ signed-in profile change or permanent installation was involved.
 
 The host ran the new native `dits.exe` from a fresh Windows installation,
 version `0.1.5`, SHA-256
+`2adb4d2cea16dad0a4f4f1fff6987e808c7a143ab80d40d5d31c95146d8e250f`
+after the dependency update. The earlier integration executable was
 `45dce1202d1e0b037f39cbd17013cc05c2c0593bece3ac0a1895a940ea4b9e07`.
-An earlier build with that version lacked the opt-out flag. Use capability
+Both passed the isolated desktop run. The same two ZIP digests were
+obtained before and after the native update. Neither archive includes
+the native CLI. Re-enroll after changing the executable.
+A separate pre-integration build with that version lacked the opt-out flag. Use capability
 discovery before every session. The host used two disposable grants and a
 two-commit fixture. All twelve read operations passed and the before/after
 workspace file digests matched.

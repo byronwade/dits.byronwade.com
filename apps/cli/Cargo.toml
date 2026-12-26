@@ -39,7 +39,7 @@ serde_json = "1.0"
 rayon = "1.10"
 
 # Git integration for text files (Phase 3.6 Hybrid Storage)
-git2 = { version = "0.21", features = ["vendored-libgit2"] }
+git2 = { version = "0.22", features = ["vendored-libgit2"] }
 
 # Utilities
 tempfile = "3.9"
@@ -74,7 +74,7 @@ uuid = { version = "1.0", features = ["v4"] }
 # Phase 7: Dependency graph / NLE project parsing
 quick-xml = "0.41"
 flate2 = "1.0"
-zip = "2.2"
+zip = "9.0.5"
 regex = "1.11"
 glob = "0.3"
 tar = "0.4"
@@ -126,4 +126,4 @@ fuser = ["dep:fuser"]
 # and the MSVC toolchain lacks the NASM assembler that the OpenSSL source
 # build requires.
 [target.'cfg(not(target_os = "windows"))'.dependencies]
-git2 = { version = "0.21", features = ["vendored-openssl"] }
+git2 = { version = "0.22", features = ["vendored-openssl"] }
