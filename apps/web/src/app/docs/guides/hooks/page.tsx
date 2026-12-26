@@ -115,7 +115,7 @@ dits hooks uninstall pre-commit`}
 
       <p>
         See <Link href="/docs/cli/files">local file commands</Link> and{" "}
-        <Link href="/docs/cli/remotes">the disabled remote boundary</Link>.
+        <Link href="/docs/cli/remotes">the remote command guide</Link>.
       </p>
     </div>
   );

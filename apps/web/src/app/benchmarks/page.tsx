@@ -47,7 +47,7 @@ const highlightNames = [
 
 function formatValue(entry: BenchmarkEntry): string {
   if (entry.unit === "mb_per_s") {
-    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} MB/s`;
+    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} MiB/s`;
   }
   if (entry.unit === "ops_per_s") {
     return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ops/s`;
@@ -158,8 +158,10 @@ export default function BenchmarksPage() {
               </h1>
               <p className="mx-auto mt-6 max-w-3xl text-pretty text-lg leading-8 text-muted-foreground">
                 Results include component throughput and a bounded local
-                add/commit/checkout path. They are not a claim about remotes,
-                packfiles, VFS latency, or competitive media workflows.
+                add/commit/checkout path. Throughput is labeled MiB/s because the
+                bench collector divides bytes by 1024 × 1024. They are not a
+                claim about remotes, packfiles, VFS latency, or competitive
+                media workflows.
               </p>
             </div>
           </div>

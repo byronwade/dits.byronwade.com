@@ -120,6 +120,13 @@ dits video-list`}
       </Callout>
 
       <p>
+        FACR, photo, streaming-demo, and verified byte-recipe commands are
+        documented on the{" "}
+        <Link href="/docs/cli/experimental">experimental command page</Link>.
+        They require a matching source build and FFmpeg where runtime help
+        says so.
+      </p>
+      <p>
         See <Link href="/docs/cli/proxies">proxy experiments</Link>,{" "}
         <Link href="/docs/cli/metadata">metadata commands</Link>, and runtime help
         for the exact installed surface.

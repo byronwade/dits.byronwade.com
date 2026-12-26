@@ -73,8 +73,23 @@ dits sync review main --into review-main --json`}
       <p>
         To import only the objects reachable from the source HEAD, use{" "}
         <code>dits fetch-objects &lt;source&gt;</code>. This leaves branch tips
-        and working files unchanged.
+        and working files unchanged. <code>fetch-objects</code> is a current
+        local object-copy command, not a remote fetch.
       </p>
+      <h2>Unauthenticated object server</h2>
+      <p>
+        <code>dits serve</code> can supply objects to a receiving repository. It
+        has no authentication or authorization, binds to <code>127.0.0.1</code>{" "}
+        by default, disables CORS, and rejects path-escape and symlink object
+        reads. Non-loopback <code>--bind</code> is for trusted or isolated
+        networks only. Do not expose it to the public Internet. It cannot
+        publish remote refs.
+      </p>
+      <CodeBlock
+        language="bash"
+        code={`dits serve --port 8080
+dits serve --bind 127.0.0.1 --port 8080`}
+      />
       <h2>Local pushes and limits</h2>
       <p>
         <code>dits push</code> can fast-forward a branch at a local path.

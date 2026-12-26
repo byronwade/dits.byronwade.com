@@ -8,7 +8,7 @@ evidence of ranking, traffic, or rich-result eligibility.
 ## Canonical surface
 
 - Canonical origin: `https://dits.byronwade.com`
-- Source repository: `https://github.com/byronwade/dits`
+- Source repository: `https://github.com/byronwade/dits.byronwade.com`
 - `src/app/sitemap.ts` lists the reviewed core product and documentation routes.
 - The AI research section is intentionally excluded from the sitemap and marked
   `noindex`; it is not a separate shipped product.

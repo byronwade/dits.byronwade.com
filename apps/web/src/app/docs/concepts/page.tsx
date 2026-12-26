@@ -41,10 +41,13 @@ export default function ConceptsPage() {
       <h2>Exact objects and chunks</h2>
 
       <p>
-        Large binary content is divided with FastCDC. Stored chunks are named by
-        BLAKE3 content identifiers, so byte-identical chunks can share one local
-        object. A digest identifies exact bytes. It does not mean two visually
-        similar frames or numerically close tensors are the same object.
+        Large binary content is divided with FastCDC. Streaming ingest is Current
+        for classified binaries at or above 1 MiB; peak buffers track the chunker
+        max size, not the whole file. Text and MP4-specialized ingest paths may
+        still buffer whole files. Stored chunks are named by BLAKE3 content
+        identifiers, so byte-identical chunks can share one local object. A digest
+        identifies exact bytes. It does not mean two visually similar frames or
+        numerically close tensors are the same object.
       </p>
 
       <p>

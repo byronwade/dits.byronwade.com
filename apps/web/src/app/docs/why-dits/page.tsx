@@ -54,7 +54,7 @@ export default function WhyDitsPage() {
       <DocPageHeader
         eyebrow="Evaluation"
         title="Why evaluate Dits?"
-        description="Dits is a focused experiment in open, local-first history for large media and asset pipelines—not a universal replacement for mature source, storage, or review systems."
+        description="Dits is a focused experiment in open, local-first history for large media and asset pipelines, not a universal replacement for mature source, storage, or review systems."
       />
 
       <Callout type="warning" title="Alpha, not production-ready" className="not-prose my-6">
@@ -66,11 +66,17 @@ export default function WhyDitsPage() {
       <h2>The reason to try it</h2>
 
       <p>
-        Try Dits if your project mixes Git-shaped history with large, frequently
-        changing binary assets and you want to help test a model that can
-        eventually connect exact source to edits, dependencies, and renditions.
-        The present value is local history and storage experimentation; the
-        differentiated long-term hypothesis is reproducible asset derivation.
+        Try Dits if you need Git-shaped local history for mixed code and media,
+        and whole-file copies are already the pain. FastCDC splits classified
+        binaries at or above 1 MiB without buffering the whole file. BLAKE3
+        names every chunk. Identical regions are stored once. You can branch,
+        diff, and check out exact bytes of a large asset locally.
+      </p>
+      <p>
+        The long-term bet is connecting that exact history to explicit media
+        edits, dependencies, and renditions. Verified byte recipes are
+        experimental source-build work, not a released DAM or NLE feature.
+        Team remotes are not shipped.
       </p>
 
       <h2>The reason to wait</h2>
@@ -78,8 +84,9 @@ export default function WhyDitsPage() {
       <p>
         Wait if you need reliable multi-user synchronization, enterprise policy,
         broad format guarantees, supported plug-ins, service-level commitments,
-        or proven performance at your scale. Established alternatives already
-        provide many of those capabilities.
+        or proven performance at your scale. Git, Git LFS, Perforce, Unity
+        Version Control, and cloud review tools already provide many of those
+        capabilities in production. Dits does not.
       </p>
 
       <h2>Choose for the job</h2>
@@ -111,13 +118,17 @@ export default function WhyDitsPage() {
         Content-defined chunking, a content-addressed store, chunk-level
         deduplication, Git integration, binary locks, streaming access, and review
         workflows all exist elsewhere. In particular, Xet already combines Git,
-        CDC, CAS, and deduplication in an open Rust implementation.
+        CDC, CAS, and deduplication in an open Rust implementation. Git LFS still
+        versions whole objects. Perforce is the mature studio binary VCS. A DAM
+        or cloud drive is an access and review layer, not a commit graph.
       </p>
 
       <p>
-        Dits earns differentiation only if an explicit media and asset graph makes
-        outputs easier to reproduce, changes easier to understand, and derived
-        storage easier to manage. That claim still needs public workflow evidence.
+        Dits earns differentiation only if streaming chunked storage plus an
+        explicit media and asset graph makes outputs easier to reproduce, changes
+        easier to understand, and derived storage easier to manage. That claim
+        still needs public workflow evidence. There is no competitive bake-off
+        against Git LFS, Xet, or Perforce in the committed benchmark artifacts.
       </p>
 
       <h2>A good alpha evaluation</h2>

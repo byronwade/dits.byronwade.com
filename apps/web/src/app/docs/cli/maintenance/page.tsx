@@ -26,6 +26,7 @@ const commands = [
   { command: "inspect-file", behavior: "Inspect a tracked file and optionally list chunk IDs", usage: "dits inspect-file <PATH> [--chunks]" },
   { command: "config", behavior: "Read or update one selected TOML configuration file", usage: "dits config [OPTIONS] [KEY] [VALUE]" },
   { command: "maintenance", behavior: "Run named maintenance tasks; pack, incremental-repack, and prefetch fail closed", usage: "dits maintenance [run|status|enable|disable] [TASK]" },
+  { command: "recover", behavior: "Experimental: roll back an interrupted journaled in-place restore", usage: "dits recover" },
 ];
 
 export default function MaintenanceCommandsPage() {
@@ -174,6 +175,14 @@ dits config --global --unset user.email`}
         Only documented keys are accepted. See the
         <Link href="/docs/configuration"> configuration reference</Link> and use
         <code> dits &lt;command&gt; --help</code> for parser-authoritative syntax.
+      </p>
+
+      <h2><code>dits recover</code></h2>
+      <p>
+        Experimental journaled restore rollback. Use it after an interrupted
+        in-place update. Leave recovery data intact until the command succeeds.
+        Keep independent backups. See the{" "}
+        <Link href="/docs/cli/experimental">experimental command page</Link>.
       </p>
     </div>
   );

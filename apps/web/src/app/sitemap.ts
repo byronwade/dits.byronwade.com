@@ -32,6 +32,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/docs/concepts", priority: 0.7, changefreq: "monthly" },
     { path: "/docs/cli-reference", priority: 0.7, changefreq: "monthly" },
     { path: "/docs/cli/remotes", priority: 0.6, changefreq: "monthly" },
+    { path: "/docs/cli/experimental", priority: 0.6, changefreq: "monthly" },
     { path: "/docs/advanced/encryption", priority: 0.6, changefreq: "monthly" },
     { path: "/docs/troubleshooting", priority: 0.7, changefreq: "monthly" },
     { path: "/docs/architecture", priority: 0.7, changefreq: "monthly" },

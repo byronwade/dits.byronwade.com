@@ -123,7 +123,9 @@ dits gc --dry-run --prune --aggressive`}
       <p>
         The following familiar Git-shaped names are not Dits commands today.
         They are design candidates, so examples that show them succeeding are
-        intentionally omitted:
+        intentionally omitted. Do not confuse roadmap <code>cat-file</code> with
+        experimental <code>dits cat</code> on the
+        <Link href="/docs/cli/experimental"> experimental commands</Link> page.
       </p>
 
       <ul>

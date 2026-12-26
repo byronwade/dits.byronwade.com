@@ -22,7 +22,7 @@ const commands = [
   { command: "log", usage: "dits log [-n|--limit <N>] [--oneline] [--graph] [--all]", behavior: "Walk local commit history; default limit is 10" },
   { command: "show", usage: "dits show [COMMIT] [--stat] [--name-only] [--name-status] [--no-patch]", behavior: "Show one commit; defaults to HEAD" },
   { command: "diff", usage: "dits diff [--staged] [-c|--commit <COMMIT>] [FILE]", behavior: "Inspect current working-tree or staged state" },
-  { command: "blame", usage: "dits blame <FILE> [-L <START,END>]", behavior: "Attribute the current file through local history" },
+  { command: "blame", usage: "dits blame <FILE> [-s|--source <REV>] [-L <START,END> | --bytes OFFSET:LENGTH]", behavior: "Attribute the current file through local history; --bytes compares logical positions up to 4 MiB" },
   { command: "reflog", usage: "dits reflog [REF_NAME] [-n|--limit <N>]", behavior: "Read a local reflog when present or reconstruct a limited commit-history view" },
   { command: "bisect", usage: "dits bisect [ACTION] [COMMIT]", behavior: "Manage a local start/good/bad/reset/status search" },
 ];
@@ -67,6 +67,7 @@ dits show a1b2c3d --name-status
 
 dits blame src/main.rs
 dits blame src/main.rs -L 20,40
+dits blame footage/hero.yuv --bytes 0:4096
 
 dits reflog
 dits reflog refs/heads/main --limit 50
@@ -90,7 +91,9 @@ dits bisect reset`}
         </li>
         <li>
           <code>blame -L</code> accepts the command&apos;s numeric line-range form;
-          it is not a general Git blame option parser.
+          it is not a general Git blame option parser. <code>--bytes OFFSET:LENGTH</code>
+          compares logical byte positions at that path, up to 4 MiB, and conflicts
+          with <code>-L</code>. <code>--source</code> selects the revision (default HEAD).
         </li>
         <li>
           Reflog and bisect are local navigation aids, not synchronized server

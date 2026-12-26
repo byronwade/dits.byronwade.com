@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 
 const commands = [
   { command: "branch", behavior: "List, create, or delete a local branch", usage: "dits branch [NAME] [-d]" },
-  { command: "switch", behavior: "Switch to an existing local branch", usage: "dits switch <BRANCH>" },
-  { command: "checkout", behavior: "Check out a local commit or branch", usage: "dits checkout <TARGET>" },
+  { command: "switch", behavior: "Switch to a local branch; -c creates it first", usage: "dits switch [-c] [-f] <BRANCH>" },
+  { command: "checkout", behavior: "Check out a local commit or branch; --mode full|proxy", usage: "dits checkout <TARGET> [--mode full|proxy] [-f]" },
   { command: "merge", behavior: "Merge one local branch into the current branch", usage: "dits merge <BRANCH> [-m <MESSAGE>]" },
   { command: "rebase", behavior: "Reapply local commits on another base", usage: "dits rebase [UPSTREAM] [OPTIONS]" },
   { command: "cherry-pick", behavior: "Apply one or more local commits", usage: "dits cherry-pick <COMMIT>... [--no-commit]" },
@@ -39,9 +39,10 @@ export default function BranchCommandsPage() {
       />
 
       <Callout type="important" title="Local history only" className="not-prose my-6">
-        These commands do not discover or update remote-tracking branches. Dits
-        remote transfer fails closed, so examples on this page operate only on
-        commits and refs already present in the local repository.
+        These commands do not discover or update remote-tracking branches.
+        Network push, standalone fetch, and network clone are disabled, so
+        examples on this page operate only on commits and refs already present
+        in the local repository.
       </Callout>
 
       <Table className="not-prose my-6">
@@ -82,15 +83,18 @@ dits branch --delete feature/color-pass`}
       <h2>Switch and checkout</h2>
 
       <p>
-        <code>switch</code> accepts exactly one existing branch name.
-        <code> checkout</code> accepts a commit or branch target and reconstructs
-        the selected state. The optional checkout mode is <code>full</code> by
-        default; proxy mode belongs to the experimental media path.
+        <code>switch</code> takes one branch name. <code>-c</code>/<code>--create</code>
+        creates that branch first. <code>-f</code>/<code>--force</code> discards
+        local changes that are in the way. <code>checkout</code> accepts a commit
+        or branch target and reconstructs the selected state. The optional
+        checkout mode is <code>full</code> by default; proxy mode belongs to the
+        experimental media path.
       </p>
 
       <CodeBlock
         language="bash"
         code={`dits switch feature/color-pass
+dits switch -c feature/color-pass
 dits checkout main
 dits checkout <commit-id>
 
@@ -172,7 +176,7 @@ dits tag review-ready --delete`}
       <p>
         Use <code>dits &lt;command&gt; --help</code> for parser-authoritative
         syntax. See <Link href="/docs/cli/history">history inspection</Link> and
-        the <Link href="/docs/cli/remotes">disabled remote status</Link> for the
+        the <Link href="/docs/cli/remotes">remote command guide</Link> for the
         adjacent workflows.
       </p>
     </div>

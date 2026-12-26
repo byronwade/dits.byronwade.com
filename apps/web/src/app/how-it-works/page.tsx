@@ -36,7 +36,7 @@ const localFlow = [
     icon: Boxes,
     title: "Chunk large content",
     description:
-      "FastCDC chooses variable-size boundaries from the content, so a local insertion usually disturbs nearby chunks rather than every later offset.",
+      "FastCDC chooses variable-size boundaries from the content, so a local insertion usually disturbs nearby chunks rather than every later offset. Streaming ingest is Current for classified binaries at or above 1 MiB.",
   },
   {
     icon: Fingerprint,

@@ -44,11 +44,15 @@ const glossaryTerms = [
     },
     {
         term: "FastCDC",
-        definition: "The default chunking algorithm in Dits. It's a fast, efficient content-defined chunking implementation optimized for large files.",
+        definition: "The default content-defined chunking algorithm in Dits. Streaming ingest is Current for classified binaries at or above 1 MiB; text and MP4-specialized paths may still buffer whole files.",
     },
     {
         term: "Fetch",
-        definition: "A roadmap remote operation. The current command returns a nonzero error without changing objects, refs, or the working tree.",
+        definition: "The standalone fetch command is disabled and returns nonzero without changing objects, refs, or the working tree.",
+    },
+    {
+        term: "Fetch-objects",
+        definition: "Copy objects reachable from a trusted local or HTTP source HEAD without moving refs or changing working files. Current local object copy, not network fetch.",
     },
     {
         term: "FUSE",
@@ -88,23 +92,23 @@ const glossaryTerms = [
     },
     {
         term: "Origin",
-        definition: "A conventional remote configuration name. Local clone records its source path as origin, but remote transfer remains disabled.",
+        definition: "A conventional remote configuration name. Local clone records its source path as origin. Saving a remote does not by itself transfer data.",
     },
     {
         term: "P2P (Peer-to-Peer)",
-        definition: "Planned direct repository exchange between peers. Current P2P code is nonfunctional scaffolding and transfers no repository data.",
+        definition: "Planned direct repository exchange between peers. Every parsed dits p2p operation fails nonzero before creating or changing repository, directory, cache, socket, or mount state.",
     },
     {
         term: "Proxy File",
-        definition: "A low-resolution or placeholder version of a large file. Used for preview while keeping full-quality originals available.",
+        definition: "An experimental local derived variant of a video. Originals remain authoritative. Not a backup, interchange format, or fidelity guarantee.",
     },
     {
         term: "Pull",
-        definition: "A roadmap remote operation. The current command returns a nonzero error without changing objects, refs, or the working tree.",
+        definition: "Experimental source-build receive: one branch, fast-forward only, from a trusted local or HTTP(S) source. Not a team workflow. Can update working files if the destination is checked out.",
     },
     {
         term: "Push",
-        definition: "A roadmap remote operation. The current command returns a nonzero error and uploads no repository data.",
+        definition: "Local-path push can fast-forward one branch at a destination repository. Network push is disabled and returns nonzero without transferring data.",
     },
     {
         term: "Rebase",
@@ -116,7 +120,7 @@ const glossaryTerms = [
     },
     {
         term: "Remote",
-        definition: "A named URL stored in local configuration. Saving one does not enable repository exchange in the current alpha.",
+        definition: "A named path or URL stored in local configuration. Adding one only edits config. Experimental source builds can receive one branch from a trusted local or HTTP(S) source; network push, standalone fetch, and network clone stay disabled.",
     },
     {
         term: "Repository (Repo)",
@@ -161,6 +165,18 @@ const glossaryTerms = [
     {
         term: "Working Directory",
         definition: "The directory containing your actual project files. Changes here are tracked by Dits.",
+    },
+    {
+        term: "Recipe",
+        definition: "An experimental verified byte program that keeps an immutable source and describes an exact output digest. A small instruction is possible only when the output has useful structure relative to the source. Re-encoding may still need a full new payload.",
+    },
+    {
+        term: "Serve",
+        definition: "An unauthenticated local object and ref HTTP server. It binds to 127.0.0.1 by default and can supply objects to a receiving repository. It cannot publish remote refs. Do not expose it to the public Internet.",
+    },
+    {
+        term: "Sync",
+        definition: "Experimental source-build receive of one branch by fast-forward from a trusted local or HTTP(S) source. Use --into with a fresh name to leave the working tree alone. Not a team workflow.",
     },
 ];
 
@@ -221,7 +237,7 @@ export default function GlossaryPage() {
             <h2>Related Resources</h2>
             <ul>
                 <li><Link href="/docs/concepts">Core Concepts</Link> - Deep dive into how Dits works</li>
-                <li><Link href="/docs/guides/faq">FAQ</Link> - Answers to common questions</li>
+                <li><Link href="/faq">FAQ</Link> - Answers to common questions</li>
                 <li><Link href="/docs/cli-reference">CLI Reference</Link> - Command documentation</li>
             </ul>
         </div>

@@ -73,7 +73,7 @@ export function Footer() {
             <p className="mt-4 text-sm text-muted-foreground">
               {product.id === "ai"
                 ? "A research track exploring how Dits could version models, datasets, and derived research artifacts. Not a separate shipped product."
-                : "Open, local-first version control for large media and asset pipelines. Local alpha available; collaboration is on the roadmap."}
+                : "Open, local-first version control for large media and binary assets. Local alpha available; team collaboration is on the roadmap."}
             </p>
             <p className="mt-3 text-sm">
               <Link

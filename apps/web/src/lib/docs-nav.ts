@@ -56,6 +56,7 @@ export const docsNavigation: DocSection[] = [
       { title: "Lock Commands", href: "/docs/cli/locks" },
       { title: "VFS Commands", href: "/docs/cli/vfs" },
       { title: "Video Commands", href: "/docs/cli/video" },
+      { title: "Experimental Commands", href: "/docs/cli/experimental" },
       { title: "Proxy Commands", href: "/docs/cli/proxies" },
       { title: "Metadata Commands", href: "/docs/cli/metadata" },
       { title: "Dependency Commands", href: "/docs/cli/dependencies" },

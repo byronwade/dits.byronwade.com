@@ -91,13 +91,23 @@ dits status`}
         both fail closed (nonzero exit, no file changes); merge-conflict restore
         is not implemented.
       </p>
+      <p>
+        Experimental <code>--in-place</code> updates one same-length file without
+        replacing it. Stop other writers first. Unix <code>--stream</code>
+        requires a verified committed <code>--basis</code> together with{" "}
+        <code>--source</code>. If an in-place update is interrupted, run{" "}
+        <code>dits recover</code> and leave recovery data intact.
+      </p>
 
       <CodeBlock
         language="bash"
         code={`dits restore notes.txt
 dits restore --source <commit-id> footage/scene.mov
 dits restore --staged notes.txt
-dits restore --worktree notes.txt`}
+dits restore --worktree notes.txt
+
+# Experimental same-length in-place restore
+dits restore --in-place take.yuv --source brighter`}
       />
 
       <h2><code>dits commit</code></h2>

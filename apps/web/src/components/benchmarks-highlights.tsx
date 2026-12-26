@@ -13,7 +13,7 @@ function formatNumber(value: number) {
 }
 
 function formatValue(unit: string, value: number) {
-  if (unit === "mb_per_s") return `${formatNumber(value)} MB/s`;
+  if (unit === "mb_per_s") return `${formatNumber(value)} MiB/s`;
   if (unit === "ops_per_s") return `${formatNumber(value)} ops/s`;
   if (unit === "ms") return `${formatNumber(value)} ms`;
   if (unit === "chunks") return `${formatNumber(value)} chunks`;

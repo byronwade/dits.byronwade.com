@@ -33,6 +33,7 @@ import {
   FileSearch,
   Activity,
   Settings,
+  FlaskConical,
 } from "lucide-react";
 
 import { safeJsonLd } from "@/lib/safe-json-ld";
@@ -117,16 +118,16 @@ const commandCategories = [
   },
   {
     title: "Remote Operations",
-    description: "Configure remotes and receive verified objects from trusted sources",
+    description: "Configure remotes, local push, experimental one-way receive, and serve",
     icon: Cloud,
     href: "/docs/cli/remotes",
-    commands: ["push", "pull", "fetch", "fetch-objects", "sync"],
+    commands: ["push", "pull", "fetch", "fetch-objects", "sync", "serve"],
     color: "text-brand",
     bgColor: "bg-brand/10",
   },
   {
     title: "File Locking",
-    description: "Lock files for exclusive editing in teams",
+    description: "Advisory local locks; no remote lease coordinator",
     icon: Lock,
     href: "/docs/cli/locks",
     commands: ["lock", "unlock", "locks"],
@@ -153,16 +154,25 @@ const commandCategories = [
   },
   {
     title: "Video & Media",
-    description: "Video-specific operations and timelines",
+    description: "Experimental MP4 inspection, segmentation, and timelines",
     icon: Video,
     href: "/docs/cli/video",
     commands: ["inspect", "segment", "assemble", "roundtrip", "video-init", "video-add-clip", "video-show", "video-list"],
-    color: "text-brand",
-    bgColor: "bg-brand/10",
+    color: "text-warning",
+    bgColor: "bg-warning/10",
+  },
+  {
+    title: "Experimental media recipes",
+    description: "Source-build verified recipes, FACR, photo, and recover",
+    icon: FlaskConical,
+    href: "/docs/cli/experimental",
+    commands: ["edit", "cat", "view", "recover", "facr-add", "photo-edit", "derive", "stream-demo"],
+    color: "text-warning",
+    bgColor: "bg-warning/10",
   },
   {
     title: "Proxy Files",
-    description: "Generate and manage lightweight proxy files",
+    description: "Experimental local derived variants; originals stay authoritative",
     icon: Layers,
     href: "/docs/cli/proxies",
     commands: ["proxy-generate", "proxy-status", "proxy-list", "proxy-delete"],
@@ -243,7 +253,8 @@ const allCommands = [
   // Files
   { name: "add", description: "Add files to staging area", category: "Files", status: "stable" },
   { name: "restore", description: "Restore or unstage paths; --ours/--theirs fail closed", category: "Files", status: "stable" },
-  { name: "diff", description: "Show changes between commits", category: "Files", status: "stable" },
+  { name: "clean", description: "Remove untracked working-tree paths; preview with --dry-run", category: "Files", status: "stable" },
+  { name: "diff", description: "Show working-tree or staged changes; does not compare two commits", category: "Files", status: "stable" },
   // History
   { name: "commit", description: "Record changes to the repository", category: "History", status: "stable" },
   { name: "log", description: "Show commit history", category: "History", status: "stable" },
@@ -261,8 +272,7 @@ const allCommands = [
   { name: "cherry-pick", description: "Apply specific commits", category: "Advanced Git", status: "stable" },
   { name: "bisect", description: "Binary search for bugs", category: "Advanced Git", status: "stable" },
   { name: "reflog", description: "Show reflog; records commit/checkout, may reconstruct history", category: "Advanced Git", status: "stable" },
-  { name: "blame", description: "Show authorship by line", category: "Advanced Git", status: "stable" },
-  { name: "show", description: "Show various types of objects", category: "Advanced Git", status: "stable" },
+  { name: "blame", description: "Show authorship by line or --bytes OFFSET:LENGTH up to 4 MiB", category: "Advanced Git", status: "stable" },
   { name: "grep", description: "Search repository content", category: "Advanced Git", status: "stable" },
   { name: "worktree", description: "Manage multiple worktrees", category: "Advanced Git", status: "stable" },
   { name: "sparse-checkout", description: "Check out only specified paths", category: "Advanced Git", status: "stable" },
@@ -276,12 +286,13 @@ const allCommands = [
   { name: "push", description: "Fast-forward one branch in a local destination. Network push is disabled.", category: "Remotes", status: "local only" },
   { name: "pull", description: "Receive one branch from a trusted path or HTTP(S) source by fast-forward.", category: "Remotes", status: "experimental" },
   { name: "fetch", description: "Disabled; fails nonzero without downloading objects or updating refs", category: "Remotes", status: "disabled" },
-  { name: "fetch-objects", description: "Copy missing objects reachable from a trusted source’s HEAD without moving refs.", category: "Remotes", status: "experimental" },
+  { name: "fetch-objects", description: "Copy missing objects reachable from a trusted source HEAD without moving refs.", category: "Remotes", status: "stable" },
   { name: "sync", description: "Receive one branch by fast-forward. Use --into with a fresh name to leave working files alone.", category: "Remotes", status: "experimental" },
+  { name: "serve", description: "Unauthenticated object/ref server. Loopback by default. Do not expose to the public Internet.", category: "Remotes", status: "trusted networks only" },
   // Locks
-  { name: "lock", description: "Lock files for exclusive editing", category: "Locks", status: "stable" },
-  { name: "unlock", description: "Release file locks", category: "Locks", status: "stable" },
-  { name: "locks", description: "List active locks", category: "Locks", status: "stable" },
+  { name: "lock", description: "Create a local advisory lock record", category: "Locks", status: "stable" },
+  { name: "unlock", description: "Release a local lock record", category: "Locks", status: "stable" },
+  { name: "locks", description: "List local lock records", category: "Locks", status: "stable" },
   // VFS
   { name: "mount", description: "Experimental local FUSE mount; absent from default builds", category: "VFS", status: "feature gated" },
   { name: "unmount", description: "Experimental local FUSE unmount; absent from default builds", category: "VFS", status: "feature gated" },
@@ -289,20 +300,51 @@ const allCommands = [
   // P2P
   { name: "p2p", description: "Disabled; every operation fails before changing repository, directory, cache, socket, or mount state", category: "P2P", status: "disabled" },
   // Video
-  { name: "inspect", description: "Inspect MP4/MOV structure", category: "Video", status: "stable" },
-  { name: "inspect-file", description: "Inspect file dedup stats", category: "Video", status: "stable" },
-  { name: "segment", description: "Segment video into chunks", category: "Video", status: "stable" },
-  { name: "assemble", description: "Reassemble segmented video", category: "Video", status: "stable" },
-  { name: "roundtrip", description: "Test MP4 deconstruct/reconstruct", category: "Video", status: "stable" },
-  { name: "video-init", description: "Initialize video timeline project", category: "Video", status: "stable" },
-  { name: "video-add-clip", description: "Add clip to video timeline", category: "Video", status: "stable" },
-  { name: "video-show", description: "Show a video timeline", category: "Video", status: "stable" },
-  { name: "video-list", description: "List all video projects", category: "Video", status: "stable" },
+  { name: "inspect", description: "Inspect selected MP4/ISOBMFF structure", category: "Video", status: "experimental" },
+  { name: "inspect-file", description: "Inspect a tracked file and its payload dependencies", category: "Maintenance", status: "stable" },
+  { name: "segment", description: "FFmpeg GOP-aligned MP4 segmentation", category: "Video", status: "experimental" },
+  { name: "assemble", description: "Assemble local segments from manifest.json", category: "Video", status: "experimental" },
+  { name: "roundtrip", description: "Write a structure-aware MP4 reconstruction", category: "Video", status: "experimental" },
+  { name: "video-init", description: "Initialize a local video timeline record", category: "Video", status: "experimental" },
+  { name: "video-add-clip", description: "Add a tracked HEAD path to a local timeline", category: "Video", status: "experimental" },
+  { name: "video-show", description: "Show a local video timeline", category: "Video", status: "experimental" },
+  { name: "video-list", description: "List local video timeline records", category: "Video", status: "experimental" },
+  // Experimental recipes and FACR (source builds)
+  { name: "capture", description: "Ingest a known-length stream on a new branch", category: "Experimental", status: "experimental" },
+  { name: "edit", description: "Record an exact raw transform, trim, loop, or byte splice on a new branch", category: "Experimental", status: "experimental" },
+  { name: "grade", description: "Grade raw pixels or supported uncompressed containers", category: "Experimental", status: "experimental" },
+  { name: "samples", description: "Scale PCM, geometry, or a repeated binary field", category: "Experimental", status: "experimental" },
+  { name: "reverse", description: "Mirror a photo or reverse PCM frames or fixed-width records", category: "Experimental", status: "experimental" },
+  { name: "matrix-scale", description: "Scale JPEG or ProRes luma matrices", category: "Experimental", status: "experimental" },
+  { name: "dc-shift", description: "Shift progressive ProRes 422 luma under a size policy", category: "Experimental", status: "experimental" },
+  { name: "prepare-hevc", description: "Prepare a lossless video-only MP4 for relight (FFmpeg, libx265)", category: "Experimental", status: "experimental" },
+  { name: "relight", description: "Set brightness or color on a prepared HEVC MP4", category: "Experimental", status: "experimental" },
+  { name: "prepare-jpeg", description: "Prepare a coefficient-preserving baseline JPEG", category: "Experimental", status: "experimental" },
+  { name: "jpeg-shift", description: "Shift luma in a supported or prepared baseline JPEG", category: "Experimental", status: "experimental" },
+  { name: "opus-gain", description: "Change Ogg Opus output gain without transcoding", category: "Experimental", status: "experimental" },
+  { name: "look", description: "Commit an RGB color table beside an unchanged master", category: "Experimental", status: "experimental" },
+  { name: "render", description: "Apply a recorded color table locally", category: "Experimental", status: "experimental" },
+  { name: "derive", description: "Record an exact local FFmpeg export receipt", category: "Experimental", status: "experimental" },
+  { name: "reproduce", description: "Recreate a recorded export and verify its byte identity", category: "Experimental", status: "experimental" },
+  { name: "combine", description: "Compare sibling edits; merge only if both orders agree", category: "Experimental", status: "experimental" },
+  { name: "cat", description: "Stream a recorded file or byte range without checking it out", category: "Experimental", status: "experimental" },
+  { name: "view", description: "Serve one seekable file from a pinned revision on loopback", category: "Experimental", status: "experimental" },
+  { name: "recover", description: "Roll back interrupted in-place updates in this working tree", category: "Experimental", status: "experimental" },
+  { name: "facr-demo", description: "Synthetic FACR frame-level storage demonstration", category: "Experimental", status: "experimental" },
+  { name: "facr-add", description: "Ingest a video into the frame-addressable store (FFmpeg)", category: "Experimental", status: "experimental" },
+  { name: "facr-checkout", description: "Reconstruct a playable video from a FACR manifest (FFmpeg)", category: "Experimental", status: "experimental" },
+  { name: "facr-trim", description: "Trim a FACR manifest to a frame range without storing new frames", category: "Experimental", status: "experimental" },
+  { name: "facr-import-edl", description: "Import a CMX3600 EDL into a FACR manifest", category: "Experimental", status: "experimental" },
+  { name: "facr-import-otio", description: "Import an OTIO timeline into a FACR manifest", category: "Experimental", status: "experimental" },
+  { name: "stream-demo", description: "In-process incremental-streaming demonstration; not a sync protocol", category: "Experimental", status: "experimental" },
+  { name: "photo-add", description: "Store a photo once and start a non-destructive edit history", category: "Experimental", status: "experimental" },
+  { name: "photo-edit", description: "Append non-destructive edits without storing new image bytes", category: "Experimental", status: "experimental" },
+  { name: "photo-render", description: "Render a photo manifest by applying its edit log (FFmpeg)", category: "Experimental", status: "experimental" },
   // Proxies
-  { name: "proxy-generate", description: "Generate proxy files for videos", category: "Proxies", status: "stable" },
-  { name: "proxy-status", description: "Show proxy generation status", category: "Proxies", status: "stable" },
-  { name: "proxy-list", description: "List all generated proxies", category: "Proxies", status: "stable" },
-  { name: "proxy-delete", description: "Delete generated proxies", category: "Proxies", status: "stable" },
+  { name: "proxy-generate", description: "Generate local derived video variants with FFmpeg", category: "Proxies", status: "experimental" },
+  { name: "proxy-status", description: "Summarize the local proxy store", category: "Proxies", status: "experimental" },
+  { name: "proxy-list", description: "List local generated proxy variants", category: "Proxies", status: "experimental" },
+  { name: "proxy-delete", description: "Delete matching local derived variants", category: "Proxies", status: "experimental" },
   // Metadata
   { name: "meta-scan", description: "Scan and extract file metadata", category: "Metadata", status: "stable" },
   { name: "meta-show", description: "Show metadata for a file", category: "Metadata", status: "stable" },
@@ -413,7 +455,7 @@ export default function CLIReferencePage() {
       <DocPageHeader
         eyebrow="CLI Reference"
         title="CLI Reference"
-        description="Reference for the current Dits CLI, with local, experimental, and roadmap commands distinguished explicitly."
+        description="Reference for the current Dits CLI, with local, experimental source-build, and disabled commands distinguished explicitly."
       />
 
       <Callout type="important" className="not-prose my-6">
@@ -422,8 +464,10 @@ export default function CLIReferencePage() {
         trusted path or HTTP(S) source. Use <code>--dry-run</code> first. Local
         pushes can update the destination checkout. Network push, network clone,
         <code> fetch</code>, P2P and repository encryption remain disabled.
-        See the <Link href="/docs/cli/remotes">remote command guide</Link> for
-        safe inspection steps.
+        Verified byte recipes, FACR, photo, and <code>recover</code> are
+        experimental source-build commands. See the{" "}
+        <Link href="/docs/cli/experimental">experimental command guide</Link> and
+        the <Link href="/docs/cli/remotes">remote command guide</Link>.
       </Callout>
 
       <h2>Global Options</h2>
@@ -495,7 +539,7 @@ export default function CLIReferencePage() {
         </TableHeader>
         <TableBody>
           {allCommands.map((cmd) => (
-            <TableRow key={cmd.name}>
+            <TableRow key={`${cmd.category}:${cmd.name}`}>
               <TableCell className="font-mono font-medium">{cmd.name}</TableCell>
               <TableCell>{cmd.description}</TableCell>
               <TableCell>
@@ -659,6 +703,9 @@ dits proxy-status`}
       <ul>
         <li>
           <Link href="/docs/getting-started" prefetch={false}>Getting Started</Link> - Quick start guide
+        </li>
+        <li>
+          <Link href="/docs/cli/experimental" prefetch={false}>Experimental commands</Link> - Recipes, FACR, photo, recover
         </li>
         <li>
           <Link href="/docs/configuration" prefetch={false}>Configuration</Link> - Configure Dits behavior

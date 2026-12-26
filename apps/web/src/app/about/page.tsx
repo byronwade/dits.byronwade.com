@@ -39,7 +39,7 @@ const principles = [
     icon: Target,
     title: "Intent, not only blobs",
     description:
-      "The long-term value is an explicit graph of source, edits, dependencies, and renditions—not a smarter folder of exports.",
+      "The long-term value is an explicit graph of source, edits, dependencies, and renditions, not a smarter folder of exports.",
   },
   {
     icon: Scale,

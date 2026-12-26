@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
  */
 export function RoadmapCallout({
   children,
-  title = "On the roadmap — not shipped yet",
+  title = "On the roadmap, not shipped yet",
   className,
 }: {
   children: React.ReactNode;

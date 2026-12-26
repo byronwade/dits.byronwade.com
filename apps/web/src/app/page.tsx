@@ -6,7 +6,9 @@ import {
   Boxes,
   Check,
   GitBranch,
+  HardDrive,
   Network,
+  Scissors,
   Waypoints,
 } from "lucide-react";
 
@@ -23,25 +25,36 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { StatusPill } from "@/components/status-pill";
 import {
   CURRENT_CAPABILITIES,
   CURRENT_LIMITATIONS,
   MEASURED_BENCHMARKS,
+  PRODUCT_COMPARISON,
   PRODUCT_LAYERS,
   PRODUCT_MILESTONES,
   PRODUCT_POSITIONING,
+  WHAT_DITS_MAKES_POSSIBLE,
 } from "@/lib/product-story";
 import { generateMetadata as genMeta } from "@/lib/seo";
 
 export const metadata: Metadata = genMeta({
   title: "Dits - Local-First Version Control for Media & Assets",
   description:
-    "Dits is open, local-first version control for large media and asset pipelines. Evaluate the local alpha and help shape its open format.",
+    "Dits is open, local-first version control for large media and asset pipelines. FastCDC chunks and BLAKE3 identities let you version multi-gigabyte files without duplicating whole copies. Evaluate the local alpha.",
   canonical: "https://dits.byronwade.com",
 });
 
 const layerIcons = [GitBranch, Boxes, Waypoints, Network];
+const possibleIcons = [HardDrive, Scissors, GitBranch, Waypoints];
 
 export default function HomePage() {
   return (
@@ -66,7 +79,7 @@ export default function HomePage() {
               <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Button
                   size="lg"
-                  render={<Link href="/docs/getting-started" aria-label="Try the local alpha"  prefetch={false} />}
+                  render={<Link href="/docs/getting-started" aria-label="Try the local alpha" prefetch={false} />}
                 >
                   Try the local alpha
                   <ArrowRight data-icon="inline-end" />
@@ -78,7 +91,10 @@ export default function HomePage() {
                     <Link
                       href="https://github.com/byronwade/dits.byronwade.com"
                       target="_blank"
-                      rel="noopener noreferrer" aria-label="Star Dits on GitHub"  prefetch={false} />
+                      rel="noopener noreferrer"
+                      aria-label="Star Dits on GitHub"
+                      prefetch={false}
+                    />
                   }
                 >
                   <GithubIcon data-icon="inline-start" />
@@ -107,13 +123,98 @@ dits log`}</code></pre>
                 Use a disposable or independently backed-up project.
               </p>
               <Link
-                href="/docs/architecture"
+                href="/docs/why-dits"
                 className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline"
-               prefetch={false}>
-                Read the architecture
+                prefetch={false}
+              >
+                Why this is not Git, LFS, Perforce, or a DAM
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
+          </div>
+        </section>
+
+        <section className="container py-20 sm:py-24">
+          <div className="mx-auto max-w-3xl text-center">
+            <Badge variant="outline">What this makes possible</Badge>
+            <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight sm:text-5xl">
+              Version huge binaries the way you already version code
+            </h2>
+            <p className="mt-5 text-pretty text-lg text-muted-foreground">
+              Game assets, footage, caches, and other opaque files do not have
+              to live beside Git, in LFS pointers, or as another whole copy per
+              save. Dits keeps exact bytes, content-defined chunks, and a local
+              commit graph in one repository.
+            </p>
+          </div>
+          <div className="mt-12 grid gap-4 md:grid-cols-2">
+            {WHAT_DITS_MAKES_POSSIBLE.map((item, index) => {
+              const Icon = possibleIcons[index];
+              return (
+                <Card key={item.title}>
+                  <CardHeader>
+                    <span className="mb-3 flex size-9 items-center justify-center rounded-xl bg-brand/10 text-brand">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </span>
+                    <CardTitle>{item.title}</CardTitle>
+                    <CardDescription className="text-base leading-7">
+                      {item.detail}
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="border-y border-border bg-muted/30">
+          <div className="container py-20 sm:py-24">
+            <div className="mx-auto max-w-3xl text-center">
+              <Badge variant="outline">Why Dits is different</Badge>
+              <h2 className="mt-4 text-balance text-3xl font-bold tracking-tight sm:text-5xl">
+                Git copies the blob. LFS copies the object. Dits names the chunks.
+              </h2>
+              <p className="mt-5 text-pretty text-lg leading-8 text-muted-foreground">
+                This is architecture, not a bake-off. There is no public
+                end-to-end comparison against Git LFS, Xet, or Perforce yet.
+                Xet already combines Git, CDC, CAS, and deduplication; those
+                primitives are not Dits&apos;s unique claim. The bet is connecting
+                exact history to explicit media structure.
+              </p>
+            </div>
+            <div className="mx-auto mt-12 max-w-5xl overflow-x-auto rounded-2xl border border-border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>System</TableHead>
+                    <TableHead>How large files are stored</TableHead>
+                    <TableHead>Collaboration today</TableHead>
+                    <TableHead>What Dits does instead</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {PRODUCT_COMPARISON.map((row) => (
+                    <TableRow key={row.option}>
+                      <TableCell className="font-medium">{row.option}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {row.stores}
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        {row.collaboration}
+                      </TableCell>
+                      <TableCell className="text-sm">{row.dits}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <p className="mx-auto mt-6 max-w-3xl text-center text-sm leading-6 text-muted-foreground">
+              Measured component rates: BLAKE3 at 6,713.14 MiB/s on 1 MiB
+              blocks, streaming FastCDC at 1,102.98 MiB/s on a 32 MiB input,
+              and add+commit+checkout of that 32 MiB binary in 238.78 ms on a
+              Linux Xeon (2026-08-04). Those are microbenchmarks, not media-scale
+              or network claims. Throughput divides bytes by 1024 × 1024.
+            </p>
           </div>
         </section>
 
@@ -203,13 +304,14 @@ dits log`}</code></pre>
               </h2>
               <p className="mt-5 leading-7 text-muted-foreground">
                 Committed artifact numbers, loaded through Next.js Cache
-                Components. They do not establish media-scale, peak-memory, or
-                network performance.
+                Components. Throughput is labeled MiB/s because the bench
+                collector divides by 1024 × 1024. They do not establish
+                media-scale, peak-memory, or network performance.
               </p>
               <Button
                 variant="outline"
                 className="mt-6"
-                render={<Link href="/benchmarks" aria-label="See method and limitations"  prefetch={false} />}
+                render={<Link href="/benchmarks" aria-label="See method and limitations" prefetch={false} />}
               >
                 See method and limitations
                 <ArrowRight data-icon="inline-end" />
@@ -351,7 +453,7 @@ dits log`}</code></pre>
               ))}
             </div>
             <div className="mt-8 text-center">
-              <Button variant="outline" render={<Link href="/docs/roadmap" aria-label="Explore the roadmap"  prefetch={false} />}>
+              <Button variant="outline" render={<Link href="/docs/roadmap" aria-label="Explore the roadmap" prefetch={false} />}>
                 Explore the roadmap
                 <ArrowRight data-icon="inline-end" />
               </Button>
@@ -370,7 +472,7 @@ dits log`}</code></pre>
               cases, format reviews, and reproducible workflow evidence.
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button size="lg" render={<Link href="/docs/getting-started" aria-label="Start locally"  prefetch={false} />}>
+              <Button size="lg" render={<Link href="/docs/getting-started" aria-label="Start locally" prefetch={false} />}>
                 Start locally
               </Button>
               <Button
@@ -380,7 +482,10 @@ dits log`}</code></pre>
                   <Link
                     href="https://github.com/byronwade/dits.byronwade.com"
                     target="_blank"
-                    rel="noopener noreferrer" aria-label="Star Dits on GitHub"  prefetch={false} />
+                    rel="noopener noreferrer"
+                    aria-label="Star Dits on GitHub"
+                    prefetch={false}
+                  />
                 }
               >
                 <GithubIcon data-icon="inline-start" />
