@@ -70,3 +70,7 @@ tests, documentation changes, and deliberately deferred work. See the
 
 Security vulnerabilities belong in
 the process described in [`SECURITY.md`](SECURITY.md), not a public bug report.
+
+Research proposals and reproductions should follow the agenda and evaluation
+rules in [`RESEARCH.md`](RESEARCH.md). If Dits contributes to published work,
+cite it using [`CITATION.cff`](CITATION.cff).

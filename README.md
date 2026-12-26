@@ -1,6 +1,6 @@
 <div align="center">
   <a href="https://github.com/byronwade/dits">
-    <img src=".github/assets/dits-readme-hero.jpg" alt="Dits — Version the source. Explain every result." width="100%" />
+    <img src=".github/assets/dits-readme-hero.png" alt="Dits: Git-native version control for huge binary and media files. A 4.8 GB ProRes clip is split into content-defined chunks, and a commit that changes one section stores only the one changed chunk." width="100%" />
   </a>
 </div>
 
@@ -9,9 +9,8 @@
 <p align="center"><strong>Open, local-first version control for large media and asset pipelines.</strong></p>
 
 <p align="center">
-  Give mixed code-and-media projects Git-shaped local history with chunked,
-  content-addressed storage—then help build the open model that can explain how
-  every output was made.
+  Version control for huge binary files (video, audio, 3D, design, and datasets)
+  that works alongside Git, without Git LFS pain.
 </p>
 
 <p align="center">
@@ -24,75 +23,78 @@
 </p>
 
 <p align="center">
-  <a href="#try-dits-in-60-seconds"><strong>Quick start</strong></a> ·
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="#what-dits-is-for"><strong>What it is for</strong></a> ·
   <a href="docs/STATUS.md"><strong>What works</strong></a> ·
   <a href="https://dits.byronwade.com"><strong>Website</strong></a> ·
   <a href="ROADMAP.md"><strong>Roadmap</strong></a> ·
+  <a href="RESEARCH.md"><strong>Research</strong></a> ·
   <a href="CONTRIBUTING.md"><strong>Contribute</strong></a> ·
   <a href="https://github.com/sponsors/byronwade"><strong>Sponsor</strong></a>
 </p>
 
 > [!WARNING]
-> **Alpha — v0.1.5.** Evaluate Dits on disposable or independently backed-up
+> **Alpha, v0.1.5.** Evaluate Dits on disposable or independently backed-up
 > projects, not as the only copy of important data. The local engine works;
 > Internet repository sync, P2P, hosted services, and official SDKs do not.
 > See the [authoritative implementation status](docs/STATUS.md).
 
-## The idea in one minute
+## What Dits is for
 
-Most version-control tools can tell you that a file changed. Dits is working
-toward the harder answer:
+Git is excellent at code and poor at big binary files. Every time a multi-gigabyte
+file changes, Git stores another whole copy, and Git LFS moves that problem to a
+separate store with pointer files, bandwidth quotas, and file locking. Most
+creative teams end up with folders named `final_v7_really_final` instead of a
+real history.
 
-> **Which exact sources, edits, dependencies, tools, and settings produced this
-> result—and can another machine verify and reproduce it?**
+Dits is built for the files Git struggles with:
 
-The current alpha establishes the trust layer first. The longer-term project
-builds an open creative history on top of it.
+- **Video and film**: 4K/8K footage, ProRes and RAW clips, graded masters, audio stems
+- **3D and games**: Blender and other 3D scenes, models, textures, and game assets
+- **Design**: PSD, Figma exports, and Affinity project files
+- **Machine learning**: datasets and model checkpoints
 
-| Question | Dits concept | Maturity |
-|---|---|---|
-| How can a large binary revision avoid becoming another full-file copy? | FastCDC finds boundaries from the content; unchanged BLAKE3-addressed chunks can be reused | **Current alpha** |
-| Can code and large assets share one history without losing useful text behavior? | Text-like files use embedded Git objects while binary/media files use the Dits chunk store | **Current alpha** |
-| How can a checkout know an object was not silently corrupted? | Immutable objects are verified against their content-derived identifiers before they are trusted | **Current alpha** |
-| Is an identical-looking frame necessarily the same source? | No—encoded bytes, canonical decoded media, and perceptual similarity are deliberately different identities | **Experimental model** |
-| Could a final render explain how it was made? | A future graph connects exact masters to edits, dependencies, tools, render recipes, and renditions | **Research direction** |
-| Could collaboration work without trusting hidden server state? | A planned open protocol verifies objects, resumes at trusted boundaries, and updates refs transactionally | **Roadmap** |
+It is for filmmakers, editors, game developers, 3D artists, designers, and ML
+researchers who want commits, branches, diffs, and history for those files, on
+their own machine, next to the code Git already tracks.
 
-## Why that could matter
+What that changes in practice:
 
-Imagine inspecting a final video, game build, 3D scene, or generated asset and
-being able to answer:
-
-- Which exact source files and commit produced it?
-- Which bytes are genuinely new, and which were already stored?
-- Which timeline, crop, grade, dependency, tool version, or render recipe
-  transformed the source?
-- Can the original master still be reconstructed byte-for-byte?
-- Can a collaborator verify the history without trusting one cloud provider?
-
-Dits does **not** claim all of those answers today. It is building the exact
-local history and verification foundation required to make those answers
-portable, testable, and eventually interoperable.
-
-## Version the source. Explain every result.
-
-Creative work is often versioned as `final-v7-really-final`, copied folders,
-or opaque binary blobs. That preserves files, but not a trustworthy account of
-what changed, which source produced an output, or how to reconstruct it.
-
-Dits starts with the part that must be right first: exact local history.
-
-| The problem | The Dits approach |
+| The problem | What Dits does |
 |---|---|
-| Large binary revisions become whole-file copies | Split supported binary content with FastCDC and reuse byte-identical BLAKE3-addressed chunks |
-| Code and assets live in separate histories | Keep Git-backed text history and chunked binary manifests in one local workflow |
-| An exported file hides how it was produced | Build toward explicit edits, dependencies, timelines, and renditions without replacing exact masters |
-| Collaboration can make an unsafe format fail faster | Stabilize verification, recovery, and the repository contract before shipping remote sync |
+| Editing a 10 GB video, scene, or PSD stores another 10 GB on every commit | Splits the file into content-defined chunks and stores only the chunks that actually changed |
+| Binary assets end up outside version control, or locked behind Git LFS | Keeps Git-style local history for binaries: `add`, `commit`, `log`, `diff`, branches, tags, and checkout |
+| Code and assets live in separate histories | Routes text-like files through embedded Git objects and large binary files through the Dits chunk store, in one local repository |
+| A corrupted or truncated object can go unnoticed | Verifies every stored object against its content-derived BLAKE3 identifier before trusting it |
 
-The destination is closer to **Git plus a reproducible build graph for media**
-than another cloud drive or Git LFS wrapper.
+How much a commit saves depends on the edit. Inserting, trimming, or changing
+part of an otherwise identical file usually reuses most chunks. Re-encoding,
+recompressing, or exporting a file again can change most or all of its bytes,
+and then most chunks are new.
 
-## Try Dits in 60 seconds
+## How it works
+
+1. **Chunk.** FastCDC content-defined chunking splits each large binary file at
+   boundaries determined by the content itself. When bytes are inserted or
+   changed in one place, the boundaries elsewhere stay the same, so unchanged
+   regions still produce the same chunks.
+2. **Address.** Each chunk is hashed with BLAKE3. That hash is the chunk's
+   identity, so identical chunks are stored once and reads can be verified.
+3. **Record.** A commit records a manifest of the chunks that make up each file,
+   plus the embedded Git objects for text. Checking out a commit rebuilds each
+   file byte for byte from its chunks.
+4. **Work locally.** The repository lives in a `.dits` directory. Commands follow
+   the Git shape you already know, and everything runs offline.
+
+```text
+source files
+   ├── text ───────────────→ embedded Git objects
+   └── large binary/media ─→ FastCDC chunks ─→ BLAKE3-addressed objects
+                                      ╲        ╱
+                                       commit graph
+```
+
+## Quick start
 
 The published v0.1.5 npm artifact contains Apple-silicon macOS and Windows x64
 binaries. Other targets can [build from source](docs/user-guide/getting-started.md#build-the-source).
@@ -110,13 +112,23 @@ dits commit -m "First exact snapshot"
 dits log
 ```
 
-Then edit `notes.txt`, run `dits diff`, and commit again. The full
-[safe evaluation guide](docs/user-guide/getting-started.md) covers restore and
-hash verification.
+Then edit `notes.txt`, run `dits diff`, and commit again. The same commands
+apply to a large binary file: `dits add shot_010.mov`, `dits commit`, edit the
+file, and commit again.
 
-The npm launcher uses a binary already contained in the package. Dits is not
-currently published to crates.io or Homebrew, and there is no `curl | sh`
-installer.
+Branches work the way you expect:
+
+```bash
+dits branch experiment
+dits switch experiment
+dits checkout HEAD
+dits fsck
+```
+
+The full [safe evaluation guide](docs/user-guide/getting-started.md) covers
+restore and hash verification. The npm launcher uses a binary already contained
+in the package. Dits is not currently published to crates.io or Homebrew, and
+there is no `curl | sh` installer.
 
 ## What you can use today
 
@@ -133,19 +145,16 @@ The current Rust workspace provides a local, offline alpha:
 - bounded MP4/ISOBMFF handling plus experimental FACR video/photo, proxy, and
   feature-gated local FUSE paths.
 
-```text
-source files
-   ├── text ───────────────→ embedded Git objects
-   └── large binary/media ─→ FastCDC chunks ─→ BLAKE3-addressed objects
-                                      ╲        ╱
-                                       commit graph
-```
-
 The exact command-by-command boundary lives in
 [`docs/STATUS.md`](docs/STATUS.md) and the generated
 [`CLI reference`](docs/user-guide/cli-reference.md).
 
-## What comes next
+## Status: alpha v0.1.5
+
+Dits is an alpha. Local history, chunked storage, and verification work today.
+Network `push`, `fetch`, and network clone are disabled; experimental source
+builds can exchange one branch with a trusted local path or HTTP(S) source.
+Treat the repository format as unstable, and keep independent backups.
 
 | Layer | Status | Goal |
 |---|---|---|
@@ -154,26 +163,11 @@ The exact command-by-command boundary lives in
 | Reproducible asset graph | **Research** | Make edits, dependencies, timelines, and provenance explicit and interoperable |
 | Verified collaboration | **Roadmap** | Exchange missing objects and update refs safely over an open, transport-independent protocol |
 
-Work is deliberately dependency-ordered: data safety → stable repository
-contract → scale → semantic media proof → verified remote CAS → ecosystem.
-Read the [roadmap and acceptance gates](ROADMAP.md).
-
-## Built first for asset-heavy teams
-
-Dits is being shaped around small and mid-sized teams that combine Git-shaped
-engineering with large, frequently changing assets:
-
-- **Game development** — code, textures, audio, models, and generated assets in
-  one inspectable project history;
-- **Virtual production and VFX** — exact masters plus explicit dependencies,
-  proxies, and future timeline interchange;
-- **Post-production** — source-preserving experiments around frames, audio,
-  trims, EDL, and OTIO;
-- **Tool builders and researchers** — an open object model, reproducible
-  benchmarks, ADRs, and conformance work that can be independently reviewed.
-
-These are the initial workflows and research direction, not claims of complete
-production support today.
+The longer-term direction is closer to **Git plus a reproducible build graph for
+media** than another cloud drive or Git LFS wrapper: being able to ask which
+exact sources, edits, tools, and settings produced a final render, and to verify
+that answer on another machine. Dits does not claim that today. Read the
+[roadmap and acceptance gates](ROADMAP.md).
 
 ## Evidence, not adjectives
 
@@ -192,9 +186,8 @@ microbenchmarks and a bounded 32 MiB repository scenario:
 
 In that synthetic append-like mutation, about **98.8% of the resulting chunk
 set was already present**. That is a concrete example of content-defined
-chunking resynchronizing around unchanged bytes—not a promise that every media
-edit will deduplicate similarly. Re-encoding, encryption, compression, color
-transforms, and nondeterministic exports can change most or all bytes.
+chunking resynchronizing around unchanged bytes, not a promise that every media
+edit will deduplicate similarly.
 
 These results are not claims about production-scale repositories, network
 performance, memory use, or universal storage savings. See the
@@ -232,10 +225,25 @@ to follow its progress and help the right builders find it.
 | [Active architecture](docs/architecture/active-architecture.md) | Live workspace and dependency boundaries |
 | [Roadmap](ROADMAP.md) | Dependency-ordered delivery gates and linked issues |
 | [Product direction](REVIEW-AND-VISION.md) | Audience, positioning, competitive context, and decisions |
+| [Research agenda](RESEARCH.md) | Open questions, evaluation rules, and affiliation limits |
 | [Contributing](CONTRIBUTING.md) | Newcomer paths, setup, checks, and pull-request expectations |
 | [Security](SECURITY.md) | Alpha limitations and private vulnerability reporting |
+| [Code of Conduct](CODE_OF_CONDUCT.md) | Community standards and how to raise a conduct concern |
+| [Citation](CITATION.cff) | How to cite this repository |
+| [Website](https://dits.byronwade.com) | Project site |
 
-## License
+## Research, governance, and license
+
+Dits is maintained as an independent open-source project. The research agenda,
+including content-defined chunking for large media, verification and provenance,
+hybrid text and binary history, reproducible evaluation, and the limits of the
+current alpha, is in [`RESEARCH.md`](RESEARCH.md). That document does not claim
+an academic affiliation or unpublished results. Capability claims remain
+governed by [`docs/STATUS.md`](docs/STATUS.md).
+
+Community and project governance live in [`CONTRIBUTING.md`](CONTRIBUTING.md),
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SECURITY.md`](SECURITY.md).
+To cite Dits, use [`CITATION.cff`](CITATION.cff).
 
 Dits is dual-licensed under [Apache-2.0](LICENSE) OR
 [MIT](LICENSE-MIT), at your option.
