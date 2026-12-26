@@ -134,6 +134,18 @@ no live provider requests, spending or persistent worker. Record changes in
 Do not release until [V1 acceptance](docs/testing/research-engine-v1.md)
 passes in full. Stop at V1.
 
+## Permanent scientific record
+
+Follow [the record policy](research/RECORDS.md) for every DITS investigation,
+round, experiment, failed attempt, review and conclusion. Reserve immutable
+IDs and append predecessor links to the [searchable index](research/index.jsonl).
+Preserve the original question, competing explanations, sources, approved
+protocol, settings, raw and derived evidence, exact versions, reproducibility
+commands and decisions. Append corrections and dissent without rewriting any
+earlier record. Keep Git metadata and protected local archives recoverable
+offline. Verify every external artifact by ID, byte length, SHA-256 and origin.
+A protocol awaiting independent review cannot be executed.
+
 ## Branches and promotion
 
 Use isolated product, engine, experiment and maintenance branches per the

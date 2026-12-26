@@ -7,6 +7,16 @@ This local Python application studies bounded questions from the
 remains open. Execution starts disabled. No worker, live provider call or
 approval is needed to inspect the evidence. The product runs independently.
 
+## Scientific record
+
+Start with the [permanent record policy and recovery guide](RECORDS.md)
+and [searchable index](index.jsonl). The three completed investigations,
+prefix replay, negative suffix finding and reviews retain their original
+evidence. [DITS-INV-0004](experiments/adaptive-chunking/README.md) proposes
+a predictive FastCDC comparison. It awaits independent protocol review and
+has no executable workload or approval. The worker still supports only the
+existing one-byte experiment.
+
 ## Where to work
 
 | Concern | Owner |

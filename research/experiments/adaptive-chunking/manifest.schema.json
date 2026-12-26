@@ -1,0 +1,366 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DITS-INV-0004-R01 proposed offline research run manifest",
+  "description": "Research records only. Validate each case-catalog row separately using #/$defs/case in this same local document. Apply all cross-record checks in review.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "investigation_id",
+    "round_id",
+    "manifest_id",
+    "run_id",
+    "attempt_id",
+    "predecessors",
+    "phase",
+    "status",
+    "created_utc",
+    "operator",
+    "repository_commit",
+    "question",
+    "objective",
+    "hypotheses",
+    "nulls",
+    "competing_explanations",
+    "assumptions",
+    "equations",
+    "initial_conditions",
+    "boundary_conditions",
+    "limitations",
+    "protocol",
+    "approval",
+    "independent_protocol_review",
+    "sources",
+    "dataset_inventory",
+    "split_and_lineage",
+    "seed_recipe",
+    "configurations",
+    "environment",
+    "bounds",
+    "commands",
+    "analysis_plan",
+    "replay_instructions",
+    "result"
+  ],
+  "properties": {
+    "investigation_id": {"const":"DITS-INV-0004"},
+    "round_id": {"const":"DITS-INV-0004-R01"},
+    "manifest_id": {"$ref":"#/$defs/id"},
+    "run_id": {"$ref":"#/$defs/id"},
+    "attempt_id": {"$ref":"#/$defs/id"},
+    "predecessors": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/id"},"uniqueItems":true},
+    "phase": {
+      "enum": [
+        "inventory",
+        "controls",
+        "development",
+        "prediction-lock",
+        "test",
+        "transfer",
+        "tail",
+        "timing",
+        "verification",
+        "replication",
+        "adjudication"
+      ]
+    },
+    "status": {"enum":["planned","complete","failed","stopped","interrupted"]},
+    "created_utc": {"$ref":"#/$defs/timestamp"},
+    "operator": {"$ref":"#/$defs/text"},
+    "repository_commit": {"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "question": {
+      "const": "Can measurable characteristics of digital content predict when FastCDC content-defined chunking will outperform fixed-size block chunking under different modification workloads?"
+    },
+    "objective": {"$ref":"#/$defs/text"},
+    "hypotheses": {"$ref":"#/$defs/text"},
+    "nulls": {"$ref":"#/$defs/text"},
+    "competing_explanations": {"$ref":"#/$defs/text"},
+    "assumptions": {"$ref":"#/$defs/text"},
+    "equations": {"$ref":"#/$defs/text"},
+    "initial_conditions": {"$ref":"#/$defs/text"},
+    "boundary_conditions": {"$ref":"#/$defs/text"},
+    "limitations": {"$ref":"#/$defs/text"},
+    "protocol": {"type":"array","minItems":6,"items":{"$ref":"#/$defs/artifact"},"maxItems":6,"uniqueItems":true},
+    "approval": {"$ref":"#/$defs/artifact"},
+    "independent_protocol_review": {"$ref":"#/$defs/artifact"},
+    "sources": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/citation"}},
+    "dataset_inventory": {"$ref":"#/$defs/artifact"},
+    "split_and_lineage": {"$ref":"#/$defs/artifact"},
+    "seed_recipe": {"$ref":"#/$defs/artifact"},
+    "configurations": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}},
+    "environment": {"$ref":"#/$defs/environment"},
+    "bounds": {"$ref":"#/$defs/bounds"},
+    "commands": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/command"}},
+    "analysis_plan": {"$ref":"#/$defs/artifact"},
+    "replay_instructions": {"$ref":"#/$defs/artifact"},
+    "result": {"anyOf":[{"$ref":"#/$defs/result"},{"type":"null"}]}
+  },
+  "allOf": [
+    {
+      "if": {"properties":{"status":{"const":"planned"}}},
+      "then": {"properties":{"result":{"type":"null"}}},
+      "else": {"properties":{"result":{"$ref":"#/$defs/result"}}}
+    },
+    {
+      "if": {"properties":{"status":{"const":"complete"}}},
+      "then": {"properties":{"result":{"properties":{"processed":{"minItems":1},"case_catalogs":{"minItems":1}}}}}
+    },
+    {
+      "if": {"properties":{"status":{"enum":["failed","stopped","interrupted"]}}},
+      "then": {"properties":{"result":{"properties":{"incidents":{"minItems":1}}}}}
+    },
+    {
+      "if": {"properties":{"phase":{"const":"tail"}}},
+      "then": {
+        "properties": {
+          "bounds": {
+            "properties": {
+              "core_seconds": {"maximum":7200},
+              "ram_bytes": {"maximum":2147483648},
+              "storage_bytes": {"maximum":4294967296}
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "text": {"type":"string","minLength":1,"pattern":"\\S"},
+    "id": {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$"},
+    "sha256": {"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "timestamp": {"type":"string","format":"date-time","pattern":"Z$"},
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id","bytes","sha256","locator","provenance","access","media_type"],
+      "properties": {
+        "id": {"type":"string","pattern":"^sha256:[0-9a-f]{64}$"},
+        "bytes": {"type":"integer","minimum":0},
+        "sha256": {"$ref":"#/$defs/sha256"},
+        "locator": {
+          "type": "string",
+          "pattern": "^(?!.*(?:^|/)\\.\\.?(?:/|$))[A-Za-z0-9_-][A-Za-z0-9_./+@= -]*(?:#[A-Za-z0-9_./+-]+)?$"
+        },
+        "provenance": {"$ref":"#/$defs/text"},
+        "access": {"enum":["git","protected-local"]},
+        "media_type": {"$ref":"#/$defs/text"},
+        "git_commit": {"type":"string","pattern":"^[0-9a-f]{40}$"}
+      },
+      "allOf": [{"if":{"properties":{"access":{"const":"git"}}},"then":{"required":["git_commit"]}}]
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title","creators","publisher","year","identifier","retrieved_utc","scope","verification","local_copies"],
+      "properties": {
+        "title": {"$ref":"#/$defs/text"},
+        "creators": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/text"}},
+        "publisher": {"$ref":"#/$defs/text"},
+        "year": {"type":"integer","minimum":1},
+        "identifier": {"$ref":"#/$defs/text"},
+        "retrieved_utc": {"$ref":"#/$defs/timestamp"},
+        "scope": {"$ref":"#/$defs/text"},
+        "verification": {"$ref":"#/$defs/artifact"},
+        "local_copies": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}}
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id","cwd","argv","environment","expected_outputs"],
+      "properties": {
+        "id": {"$ref":"#/$defs/id"},
+        "cwd": {"$ref":"#/$defs/text"},
+        "argv": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/text"}},
+        "environment": {"$ref":"#/$defs/artifact"},
+        "expected_outputs": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/text"}}
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "core_seconds",
+        "wall_seconds",
+        "ram_bytes",
+        "storage_bytes",
+        "workers",
+        "max_attempts",
+        "api_requests",
+        "external_spend_usd",
+        "stop_conditions"
+      ],
+      "properties": {
+        "core_seconds": {"type":"integer","minimum":1,"maximum":86400},
+        "wall_seconds": {"type":"integer","minimum":1,"maximum":129600},
+        "ram_bytes": {"type":"integer","minimum":1,"maximum":8589934592},
+        "storage_bytes": {"type":"integer","minimum":1,"maximum":137438953472},
+        "workers": {"const":1},
+        "max_attempts": {"type":"integer","minimum":1,"maximum":2},
+        "api_requests": {"const":0},
+        "external_spend_usd": {"const":0},
+        "stop_conditions": {"$ref":"#/$defs/text"}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "cpu",
+        "memory",
+        "storage",
+        "clock",
+        "affinity",
+        "build_flags",
+        "precision",
+        "threads",
+        "versions",
+        "hardware",
+        "toolchain",
+        "lockfiles",
+        "source_bundle"
+      ],
+      "properties": {
+        "os": {"$ref":"#/$defs/text"},
+        "cpu": {"$ref":"#/$defs/text"},
+        "memory": {"$ref":"#/$defs/text"},
+        "storage": {"$ref":"#/$defs/text"},
+        "clock": {"$ref":"#/$defs/text"},
+        "affinity": {"$ref":"#/$defs/text"},
+        "build_flags": {"$ref":"#/$defs/text"},
+        "precision": {"$ref":"#/$defs/text"},
+        "threads": {"$ref":"#/$defs/text"},
+        "versions": {"$ref":"#/$defs/artifact"},
+        "hardware": {"$ref":"#/$defs/artifact"},
+        "toolchain": {"$ref":"#/$defs/artifact"},
+        "lockfiles": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}},
+        "source_bundle": {"$ref":"#/$defs/artifact"}
+      }
+    },
+    "incident": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observed","cause","proposed","applied","verification","outcome","evidence"],
+      "properties": {
+        "observed": {"$ref":"#/$defs/text"},
+        "cause": {"$ref":"#/$defs/text"},
+        "proposed": {"$ref":"#/$defs/text"},
+        "applied": {"$ref":"#/$defs/text"},
+        "verification": {"$ref":"#/$defs/text"},
+        "outcome": {"$ref":"#/$defs/text"},
+        "evidence": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}}
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "run_id",
+        "attempt_id",
+        "command_id",
+        "panel",
+        "split",
+        "source_family",
+        "original_id",
+        "representation",
+        "operation",
+        "magnitude",
+        "position",
+        "original",
+        "revision",
+        "edit_recipe",
+        "seed_derivation",
+        "parameters",
+        "forecast",
+        "policy",
+        "arm",
+        "control",
+        "iteration",
+        "status",
+        "duration_ns",
+        "raw",
+        "processed",
+        "validation",
+        "incidents"
+      ],
+      "properties": {
+        "case_id": {"$ref":"#/$defs/id"},
+        "run_id": {"$ref":"#/$defs/id"},
+        "attempt_id": {"$ref":"#/$defs/id"},
+        "command_id": {"$ref":"#/$defs/id"},
+        "panel": {"$ref":"#/$defs/text"},
+        "split": {"$ref":"#/$defs/text"},
+        "source_family": {"$ref":"#/$defs/text"},
+        "original_id": {"$ref":"#/$defs/text"},
+        "representation": {"$ref":"#/$defs/text"},
+        "operation": {"$ref":"#/$defs/text"},
+        "magnitude": {"$ref":"#/$defs/text"},
+        "position": {"$ref":"#/$defs/text"},
+        "original": {"$ref":"#/$defs/artifact"},
+        "revision": {"$ref":"#/$defs/artifact"},
+        "edit_recipe": {"$ref":"#/$defs/artifact"},
+        "seed_derivation": {"$ref":"#/$defs/text"},
+        "parameters": {"$ref":"#/$defs/artifact"},
+        "forecast": {"$ref":"#/$defs/text"},
+        "policy": {"$ref":"#/$defs/text"},
+        "arm": {"enum":["C4","F4","C8","F8","C16","F16","C64","F64","C256","F256","C1024","F1024"]},
+        "control": {"type":"boolean"},
+        "iteration": {"type":"integer","minimum":0},
+        "status": {"enum":["complete","failed","stopped","interrupted"]},
+        "duration_ns": {"type":"integer","minimum":0},
+        "raw": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}},
+        "processed": {"type":"array","minItems":0,"items":{"$ref":"#/$defs/artifact"}},
+        "validation": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}},
+        "incidents": {"type":"array","minItems":0,"items":{"$ref":"#/$defs/incident"}}
+      },
+      "allOf": [
+        {
+          "if": {"properties":{"status":{"const":"complete"}}},
+          "then": {"properties":{"processed":{"minItems":1}}},
+          "else": {"properties":{"incidents":{"minItems":1}}}
+        }
+      ]
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan",
+        "started_utc",
+        "ended_utc",
+        "duration_ns",
+        "usage",
+        "checkpoints",
+        "case_catalogs",
+        "raw",
+        "processed",
+        "validation",
+        "incidents",
+        "decisions",
+        "limitations",
+        "unresolved",
+        "reviews",
+        "reproduction"
+      ],
+      "properties": {
+        "plan": {"$ref":"#/$defs/artifact"},
+        "started_utc": {"$ref":"#/$defs/timestamp"},
+        "ended_utc": {"$ref":"#/$defs/timestamp"},
+        "duration_ns": {"type":"integer","minimum":0},
+        "usage": {"$ref":"#/$defs/artifact"},
+        "checkpoints": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}},
+        "case_catalogs": {"type":"array","minItems":0,"items":{"$ref":"#/$defs/artifact"}},
+        "raw": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}},
+        "processed": {"type":"array","minItems":0,"items":{"$ref":"#/$defs/artifact"}},
+        "validation": {"type":"array","minItems":1,"items":{"$ref":"#/$defs/artifact"}},
+        "incidents": {"type":"array","minItems":0,"items":{"$ref":"#/$defs/incident"}},
+        "decisions": {"$ref":"#/$defs/artifact"},
+        "limitations": {"$ref":"#/$defs/text"},
+        "unresolved": {"$ref":"#/$defs/text"},
+        "reviews": {"type":"array","minItems":0,"items":{"$ref":"#/$defs/artifact"}},
+        "reproduction": {"$ref":"#/$defs/artifact"}
+      }
+    }
+  }
+}

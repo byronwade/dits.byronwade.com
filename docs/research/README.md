@@ -11,6 +11,11 @@ audit, literature, architecture options, risks and performance program.
 The [pre-engine baseline](baseline.md) records the state before V1. Read
 both in their historical context. Neither overrides [current status](../STATUS.md).
 
+The [permanent record policy](../../research/RECORDS.md) governs all rounds.
+Search the [index](../../research/index.jsonl) for predecessors and findings.
+The [adaptive chunking protocol](../../research/experiments/adaptive-chunking/README.md)
+is a design awaiting independent review. No experiment has begun.
+
 For the runnable experiment see the [research application](../../research/README.md),
 [method](../../research/experiments/byte-insertion.md) and
 [evidence](../../research/evidence/README.md). The [product roadmap](../../ROADMAP.md)

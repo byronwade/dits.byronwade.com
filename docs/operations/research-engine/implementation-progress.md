@@ -138,3 +138,29 @@ using the cached source in disposable databases. The verified operator
 sequence and budget are in [operations](README.md). The [ten ranked proposals](../../research/investigation-roadmap.md)
 remain unexecuted. V1 acceptance criteria and outcomes are unchanged.
 Operational approvals are absent and the provider slot remains halted.
+
+## Protocol registration and local record on 2026-12-26
+
+Prepared [DITS-INV-0004-R01](../../../research/experiments/adaptive-chunking/README.md)
+at the readiness baseline `d38c869da910331901da0d35c83a00f75813398c`.
+The proposed comparison uses the original content and a forecast available
+before an edit. It preserves the suffix counterexample and includes a
+separate conditional tail prediction. No protocol approval, executable
+adaptive workload, scientific run, provider request or budget change.
+
+[Permanent records](../../../research/RECORDS.md) and an
+[append-only index](../../../research/index.jsonl) link the three original
+V1 findings, prefix replay, errors, verification and predecessor evidence.
+Five protected local ledger copies preserve 14 jobs and 134 checkpoints,
+including the earlier prototype and injected faults. They are historical
+records, with no new scientific samples. Keep the documented prototype
+source gap and offline dependency limits visible. V1 acceptance is unchanged.
+
+Static verification matched all six profile definitions, checked the panel
+and timing arithmetic, parsed six PowerShell examples and their offline
+Python snippet, and passed the repository link and product-claim checks.
+The proposed schema passed 69 in-memory shape checks, including 61 expected
+rejections. The initial index verified 18 ordered events and 50 distinct
+artifact references. All four original ledger plans, checkpoint sequences
+and job histories matched their Git envelopes. No scientific check was
+rerun as part of protocol preparation.
