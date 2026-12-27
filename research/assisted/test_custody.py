@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from publication import records as r
 from . import adaptive as ad, control as c, roles, runtime
-from .lab import archive as a, corpus, inventory, registration as reg, reviewer, timing
+from .lab import archive as a, corpus, inventory, registration as reg, reviewer, runner, timing
 
 
 class TestCustody(unittest.TestCase):
@@ -62,7 +62,7 @@ class TestCustody(unittest.TestCase):
         s.add("fourth", "file-3", "test", x[:-1]+b"!")
         self.assertTrue(any("near-duplicate" in v for v in s.flags.values()))
 
-    def test_immutable_phase_and_failed_manifests(self):
+    def fixture_plan(self):
         v = self.v
         ref = v.seal({"test": True}, "Placeholder evidence in a schema test only")
         host = v.seal(dict(os="mock", cpu="cpu", memory=1024, clock={}, features="fixture"), "Host")
@@ -73,6 +73,50 @@ class TestCustody(unittest.TestCase):
         body = dict(pins=self.pins, inputs=inputs, phase="inventory", parents={}, code=self.revision,
                     run="schema-check", consent=consent, round=roles.ADAPTIVE, study="DITS-INV-0004",
                     budget=reg.limits("inventory"))
+        return body
+
+    def test_reopen_phase_reads_predecessor_and_retains_verified_units(self):
+        # Exercise the real lease reader and vault on inert records only.
+        # No experimental function or probe runs in this fixture.
+        v, body = self.v, self.fixture_plan()
+        previous = ad.manifest(body, [], v, 1, None)
+        prior = dict(phase="inventory", id=previous["attempt_id"], at=c.now(),
+                     manifest=r.encode(v.seal(previous, "Inert prior plan")))
+        summary = v.seal({"fixture": "predecessor"}, "Inert summary")
+        prior_ticket = dict(id=1, step=0, token="test", role="inventory", billed=False, started=0)
+        self.db.execute("INSERT INTO jobs(id,fingerprint,plan,state,token) VALUES(1,'prior',?,'running','test')",
+                        (r.encode({"flow": ["inventory"]}),))
+        with patch.object(runtime, "current", return_value=True):
+            ref = ad.outcome(self.db, 1, prior, v, "complete", ad.usage_record(1, 1, 4096),
+                             "fixture", False, summary, ticket=prior_ticket)
+        tools = {name: v.seal({"fixture": name}, "Inert bytes")
+                 for name in ("adaptive_probe", "research_probe")}
+        body["inputs"]["tools"] = list(tools.values())
+        body.update(mode="adaptive", phase="controls", parents={"inventory": ref},
+                    run="schema-followup", expires=c.now()+300)
+        plan = ad.manifest(body, [], v, 1, None)
+        packet = dict(job=2, token="fixture", attempt=plan["attempt_id"], limits=body["budget"])
+        self.db.execute("""INSERT INTO jobs(id,fingerprint,plan,state,token,expires)
+                           VALUES(2,'toy',?,'running','fixture',?)""", (r.encode(body), body["expires"]))
+        self.db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,?)",
+                        (packet["attempt"], 2, "controls", 1, c.now(), r.encode(v.seal(plan, "Inert followup"))))
+        self.enterContext(patch.object(c, "validate_active", return_value=body))
+        self.enterContext(patch.object(c, "allowed", return_value=True))
+        self.enterContext(patch.object(runner.ledger, "policy", return_value={"enabled": True}))
+        self.enterContext(patch.object(reg, "roots", return_value=(v.root, v.backup)))
+        self.enterContext(patch.object(reg, "tool", side_effect=lambda name: v.root/tools[name]["locator"]))
+        phase = runner.Phase(self.db, packet)
+        self.assertEqual(phase.summary("inventory"), {"fixture": "predecessor"})
+        self.assertEqual(phase.units("inventory"), {})
+        phase.save("inert", {"checkpoint": 17})
+        reopened = runner.Phase(self.db, packet)
+        self.assertEqual(reopened.saved("inert"), {"checkpoint": 17})
+        self.assertRaises(r.Invalid, reopened.save, "inert", {})
+        self.db.execute("UPDATE jobs SET state='paused' WHERE id=2")
+        self.assertRaises(r.Invalid, reopened.tick, True)
+
+    def test_immutable_phase_and_failed_manifests(self):
+        v, body = self.v, self.fixture_plan()
         plan = ad.manifest(body, [], v, 1, None)
         self.assertNotEqual(plan["hypotheses"], plan["nulls"])
         for key in ("hypotheses", "nulls"):

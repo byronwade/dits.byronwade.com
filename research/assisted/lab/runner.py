@@ -26,7 +26,7 @@ class Phase:
         r.require(self.plan["mode"] == "adaptive" and self.phase in reg.PHASES and
                   self.plan["code"] == c.code(), "unapproved code")
         import psutil
-        self.parent = psutil.Process(os.getppid())
+        self.supervisor = psutil.Process(os.getppid())
         self.tick(force=True)
         attempt = db.execute("""SELECT manifest FROM attempts WHERE id=? AND job=? AND
             NOT EXISTS(SELECT 1 FROM outcomes WHERE attempt=?)""", (self.attempt, self.job, self.attempt)).fetchone()
@@ -53,7 +53,7 @@ class Phase:
             row = c.job(self.db, self.job)
             r.require(row["state"] == "running" and row["token"] == self.token and
                       c.now() < min(row["expires"], self.plan["expires"]) and
-                      self.parent.is_running() and os.getppid() == self.parent.pid and
+                      self.supervisor.is_running() and os.getppid() == self.supervisor.pid and
                       c.allowed(self.db, row["fingerprint"]) and
                       ledger.policy(self.db)["enabled"], "revoked offline lease")
             r.require(now-self.start < min(self.limits["wall_seconds"], self.limits["core_seconds"]),
