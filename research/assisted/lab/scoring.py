@@ -7,7 +7,9 @@ import math
 
 from publication.records import require
 from .measure import ARMS, WIDTHS
-from . import exact, model as m
+from . import corpus, exact, model as m
+
+TAIL_PANELS = {"generated": {f"{i:02d}" for i in range(32)}, "repeated": {"32", "33"}}
 
 
 def targets(cases, eligible):
@@ -264,21 +266,27 @@ def transfers(rows):
 
 
 def tail_test(cases):
-    require(len(cases) == 1632 and len({(c["root"], c["n"], c["offset"]) for c in cases}) == 1632,
+    grid = {(f.root, f.size, a) for f in corpus.tail_members() for a in (0, f.size//2, f.size-1, f.size)}
+    require(len(cases) == len(grid) and {(c["root"], c["n"], c["offset"]) for c in cases} == grid and
+            all(x["append"] == (x["n"] == x["offset"]) for x in cases),
             "missing boundary challenge")
     applicable = [x for x in cases if x["applicable"]]
     identity = ("untested" if not applicable else
                 "supported" if all(x["identity"] for x in applicable) else "refuted")
     panels = {}
-    for name, repeated, goal, expected in (("generated", False, 365, 384), ("repeated", True, 23, 24)):
-        part = [x for x in cases if x["append"] and (int(x["root"]) >= 32) == repeated]
-        require(len(part) == expected, "tail panel membership")
+    for name, members in TAIL_PANELS.items():
+        part = [x for x in cases if x["append"] and x["root"] in members]
+        counts = Counter(x["root"] for x in part)
+        require(set(counts) == members and len(set(counts.values())) == 1, "tail panel membership")
+        expected = len(part)
+        goal = (95*expected+99)//100
         def score(rows):
             return sum(x["predicted"] == x["observed"] for x in rows)
         count = score(part)
         omissions = {k: score([v for v in part if v["root"] != k]) for k in {v["root"] for v in part}}
         outcome = stable("supported" if count >= goal else "refuted",
-                         ("supported" if 100*x >= 95*(expected-12) else "refuted" for x in omissions.values()))
+                         ("supported" if 100*x >= 95*(expected-counts[k]) else "refuted"
+                          for k, x in omissions.items()))
         panels[name] = dict(correct=count, total=expected, target=goal, omissions=omissions, decision=outcome)
     return dict(identity=identity, count=len(applicable), panels=panels,
                 signs=dict(Counter(f"{x['append']}/{x['predicted']}/{x['observed']}" for x in cases)),

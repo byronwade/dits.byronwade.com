@@ -160,6 +160,7 @@ def manifest(plan, proof, vault, sequence, previous):
 
 THREADS = ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "NUMEXPR_NUM_THREADS",
            "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS")
+PHASE_MODULE = "research.assisted.lab.runner"
 
 
 def child_env():
@@ -194,10 +195,24 @@ def outcome(db, job, attempt, vault, state, usage, reason, retry, summary=None, 
     unit_index = vault.seal(units, "Verified unit references in execution order", packed=True)
     usage_ref = vault.seal(usage, "Conservative host usage and resource ledger")
     decisions = summary or vault.seal(dict(outcome=state, cause=reason), "Attempt disposition")
-    fault = [] if state == "complete" else [a.incident(reason, unit_index)]
+    raw, catalogs = [unit_index], [v["cases"] for v in units]
+    pending = db.execute("""SELECT unit,at,payload FROM worklog l WHERE attempt=? AND job=? AND
+          NOT EXISTS (SELECT 1 FROM units u WHERE u.job=l.job AND u.name=l.unit) ORDER BY l.id""",
+          (attempt["id"], job))
+    partial, unfinished = [], []
+    for update in pending:
+        fragment = r.parse(a.compressed(update["payload"]))
+        partial.append({"name": update["unit"], "at": update["at"], **fragment["detail"]})
+        unfinished.extend(fragment["cases"])
+    if partial:
+        r.require(state != "complete", "attempt has unfinished experimental units")
+        raw.append(vault.seal(partial, "Interrupted work, retained only for review", packed=True))
+        if unfinished:
+            catalogs.append(vault.catalog(unfinished))
+    fault = [] if state == "complete" else [a.incident(reason, raw[-1])]
     result = dict(plan=original, started_utc=r.utc(attempt["at"]), ended_utc=r.utc(),
                   duration_ns=usage["duration_ns"], usage=usage_ref, checkpoints=[unit_index],
-                  case_catalogs=[v["cases"] for v in units] or [vault.catalog([])], raw=[unit_index],
+                  case_catalogs=catalogs or [vault.catalog([])], raw=raw,
                   processed=[decisions], validation=[u["check"] for u in units] or [unit_index],
                   incidents=fault, decisions=decisions, limitations=plan["limitations"],
                   unresolved="Dependent findings require independent review. A failed or incomplete gate stays open.",
@@ -224,74 +239,81 @@ def usage_record(seconds, peak, written, measured=None):
     # One core is pinned. Charge the complete supervised elapsed duration
     # against both ceilings even when the child was waiting for I/O.
     import math
-    return dict(core_seconds=math.ceil(seconds), wall_seconds=math.ceil(seconds),
+    cpu_ns = (measured or {}).get("tree_cpu_ns", 0)
+    return dict(core_seconds=math.ceil(max(seconds, cpu_ns/1e9)), wall_seconds=math.ceil(seconds),
                 duration_ns=int(seconds*1e9), ram_bytes=peak, storage_bytes=written,
                 metering="single-core elapsed upper bound", measured=measured or {})
 
 
-def supervise(db, ticket, attempt, limits, core):
+def supervise(db, ticket, attempt, limits, core, observations, started):
     import psutil
-    started, last, peak = time.monotonic(), 0, 0
+    from .lab.resources import Meter
+    last, meter = 0, None
     pid = ticket["id"]
-    child = subprocess.Popen([sys.executable, "-B", "-E", "-m", "research.assisted.lab.runner"],
+    child = subprocess.Popen([sys.executable, "-B", "-E", "-m", PHASE_MODULE],
                               cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                               stderr=subprocess.DEVNULL, env=child_env())
-    process = psutil.Process(child.pid)
     try:
-        process.cpu_affinity([core])
-        r.require(process.cpu_affinity() == [core], "enforce one CPU")
+        meter = Meter(child, core, limits)
+        if meter.check() or not runtime.current(db, ticket):
+            return "stopped", meter.peak, "startup cap or authority"
         child.stdin.write(r.encode({"attempt": attempt, "job": pid, "token": ticket["token"],
                                     "limits": limits}).encode())
         child.stdin.close()
         while child.poll() is None:
             if not runtime.current(db, ticket):
-                return "stopped", peak, "authority, interruption or deadline"
+                return "stopped", meter.peak, "authority, interruption or deadline"
             elapsed = time.monotonic()-started
-            if elapsed >= min(limits["wall_seconds"], limits["core_seconds"])-1:
-                return "stopped", peak, "execution ceiling"
+            violation = meter.check()
+            if violation or elapsed >= min(limits["wall_seconds"], limits["core_seconds"])-.25:
+                return "stopped", meter.peak, violation or "execution ceiling"
             if elapsed-last >= 12:
                 with ledger.atomic(db):
                     deadline = r.parse(c.job(db, pid)["plan"])["expires"]
                     db.execute("UPDATE jobs SET expires=? WHERE id=? AND token=? AND state='running'",
                                (min(deadline, c.now()+90), pid, ticket["token"]))
                 last = elapsed
-            try:
-                memory = process.memory_info().rss
-                for nested in process.children(recursive=True):
-                    try:
-                        memory += nested.memory_info().rss
-                    except psutil.NoSuchProcess:
-                        continue
-                peak = max(peak, memory)
-                if peak >= limits["ram_bytes"]:
-                    return "stopped", peak, "memory ceiling"
-            except psutil.NoSuchProcess:
-                continue
             time.sleep(.1)
+        violation = meter.check()
+        observations["exit_code"] = child.returncode
+        if violation or meter.data.get("active", 0):
+            return "stopped", meter.peak, violation or "unjoined worker"
         if child.returncode == 0:
-            return "complete", peak, "last check sealed"
+            return "complete", meter.peak, "last check sealed"
         if child.returncode == 75:
-            return "interrupted", peak, "transient I/O"
-        return "failed", peak, "quarantined phase"
+            return "interrupted", meter.peak, "transient I/O"
+        return "failed", meter.peak, "quarantined phase"
     finally:
-        if child.poll() is None:
-            try:
-                for sub in reversed(process.children(recursive=True)):
-                    try:
-                        sub.kill()
-                    except psutil.NoSuchProcess:
-                        pass
-            finally:
+        try:
+            if meter:
+                if not meter.job and child.poll() is None:
+                    for sub in reversed(meter.process.children(recursive=True)):
+                        try:
+                            sub.kill()
+                        except psutil.NoSuchProcess:
+                            pass
+                meter.close()
+                observations.update(meter.data)
+        finally:
+            if child.poll() is None:
                 child.kill()
-                child.wait()
-        if not child.stdin.closed:
-            child.stdin.close()
+            child.wait()
+            if not child.stdin.closed:
+                child.stdin.close()
 
 
 def disk(root):
     # Count allocated blocks conservatively, including interrupted writes.
-    return sum(((x.stat().st_size+4095)//4096+1)*4096
-               for x in (root/"objects").glob("*/*") if x.is_file())
+    def blocks(n):
+        return ((n+4095)//4096+1)*4096
+    size = sum(blocks(x.stat().st_size) for x in root.parent.glob("assisted.sqlite*") if x.is_file())
+    if (root/"objects").exists():
+        with os.scandir(root/"objects") as prefixes:
+            for prefix in prefixes:
+                r.require(prefix.is_dir(follow_symlinks=False), "invalid archive prefix")
+                with os.scandir(prefix.path) as files:
+                    size += sum(blocks(x.stat(follow_symlinks=False).st_size) for x in files)
+    return size
 
 
 def dispatch(db, job_id, plan):
@@ -338,14 +360,16 @@ def dispatch(db, job_id, plan):
                        (attempt_id, job_id, phase, seq, c.now(), r.encode(ref)))
             ledger.event(db, job_id, "phase sealed", {"phase": phase, "manifest": ref})
         attempt = db.execute("SELECT * FROM attempts WHERE id=?", (attempt_id,)).fetchone()
+        observations = {}
         try:
-            state, peak, why = supervise(db, ticket, attempt_id, caps, plan["consent"]["core"])
+            state, peak, why = supervise(db, ticket, attempt_id, caps, plan["consent"]["core"], observations, started)
         except (OSError, KeyboardInterrupt):
             state, peak, why = "interrupted", caps["ram_bytes"], "transient process interruption"
         except Exception:
             state, peak, why = "failed", caps["ram_bytes"], "supervisor failure"
         value = db.execute("SELECT summary, measured FROM phase_results WHERE attempt=?", (attempt_id,)).fetchone()
         measured = r.parse(value["measured"]) if value else {}
+        measured.update(observations)
         usage = usage_record(time.monotonic()-started, peak, max(0, disk(vault.root)-reserved), measured)
         if state == "complete" and (not value or not runtime.current(db, ticket) or
                                     any(usage[k] > caps[k] for k in ("core_seconds", "wall_seconds",

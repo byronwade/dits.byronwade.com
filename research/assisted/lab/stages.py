@@ -106,6 +106,7 @@ def controls(phase):
 def pair(phase, probe, f, unit, x, item, index, left):
     """Seal the raw cut stream before accounting. Keep every arm on the same x and y."""
     v, arms = phase.vault, tuple(left)
+    phase.mark(f.name, dict(stage="open pair", index=index, arms=arms, input=unit["original"], item=item))
     y = recover(v, x, item)
     edit = src.Edit(**item["edit"])
     r.require(alt.edit_bytes(f, x, edit) == y, "independent edit mismatch")
@@ -117,6 +118,7 @@ def pair(phase, probe, f, unit, x, item, index, left):
     r.require(len({x["blake3"] for x in right.values()}) == 1 and
               len({x["blake3"] for x in left.values()}) == 1, "inconsistent input hashes")
     cut_ref = v.seal(dict(x=left, y=right), "Raw cuts by arm before derivation", packed=True)
+    phase.mark(f.name, dict(stage="cuts", index=index, cuts=cut_ref))
     observed, metadata, check = {}, {}, {}
     for arm in arms:
         start = time.perf_counter_ns()
@@ -137,6 +139,7 @@ def pair(phase, probe, f, unit, x, item, index, left):
                    item["recipe"], phase.parameters, inputs, processed, checks, op=edit.op,
                    magnitude=("level-"+str(edit.level) if edit.op == "R" else edit.k), position=edit.a,
                    control=edit.op == "U", duration=timings[arm]) for arm in arms]
+    phase.mark(f.name, dict(stage="checked pair", index=index), rows)
     return rows, edit, observed, inputs
 
 

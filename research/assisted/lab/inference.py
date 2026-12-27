@@ -11,14 +11,15 @@ from . import corpus, model, scoring
 
 CONTRASTS = ("P", *model.BASES, "Size", "Forecast")
 MARGINS = (.03,) + (.005,)*13 + (.001,)*2
+TEST_ROOTS = tuple(f"{i:02d}" for i in range(48, 64))
+EXAMPLES = 2160
 
 
-def intervals(matrix, tag, *, alternate=False, tick=lambda: None):
+def intervals(matrix, tag, *, tick=lambda: None):
     sizes = [len(a) for a in matrix]
-    require(len(matrix) == 5 and sorted(sizes) in [[16]*5, [15]+[16]*4], "invalid strata")
+    n = len(TEST_ROOTS)
+    require(len(matrix) == 5 and sorted(sizes) in [[n]*5, [n-1]+[n]*4], "invalid strata")
     seed = corpus.seed("analysis", "00", 0, tag)
-    if alternate:
-        seed = int(hashlib.sha256(("DITS-INV-0004-R01|analysis|00|0|" + tag).encode()).hexdigest(), 16)
     rng = random.Random(seed)
     fingerprint = hashlib.sha256()
     stats = np.empty((64000, len(CONTRASTS)))
@@ -32,24 +33,19 @@ def intervals(matrix, tag, *, alternate=False, tick=lambda: None):
         j = 0
         for a, n in zip(matrix, sizes, strict=True):
             chosen = indices[:, j:j+n]
-            if alternate:
-                counts = np.zeros((1000, n))
-                np.add.at(counts, (np.arange(1000)[:, None], chosen), 1)
-                total += (counts @ a) / n
-            else:
-                total += a[chosen].mean(axis=1)
+            total += a[chosen].mean(axis=1)
             j += n
         stats[start:start+1000] = total / 5
     require(np.isfinite(stats).all(), "invalid bootstrap")
-    ordered = np.sort(stats, axis=0) if not alternate else np.partition(stats, (99, 63900), axis=0)
+    ordered = np.sort(stats, axis=0)
     return ordered[99], ordered[63900], stats.std(axis=0, ddof=1), fingerprint.hexdigest()
 
 
-def confirm(rows, *, alternate=False, tick=lambda: None):
+def confirm(rows, *, tick=lambda: None):
     values = scoring.roots(rows)
     keys = sorted(values)
-    require(keys == [(g, f"{i:02d}") for g in corpus.CLASSES for i in range(48, 64)]
-            and len(rows) == 2160, "incomplete primary test")
+    require(keys == [(g, root) for g in corpus.CLASSES for root in TEST_ROOTS]
+            and len(rows) == EXAMPLES, "incomplete primary test")
     checks = {}
     for omit in [None, *keys]:
         remaining = [k for k in keys if k != omit]
@@ -59,7 +55,7 @@ def confirm(rows, *, alternate=False, tick=lambda: None):
                           for k in remaining if k[0] == g]) for g in corpus.CLASSES]
         mean = sum(x.mean(axis=0) for x in data)/5
         spread = np.concatenate(data).std(axis=0, ddof=1)
-        low, high, error, digest = intervals(data, tag, alternate=alternate, tick=tick)
+        low, high, error, digest = intervals(data, tag, tick=tick)
         items = {}
         for i, (key, limit) in enumerate(zip(CONTRASTS, MARGINS, strict=True)):
             valid = key != "P" or all(support[label] >= 5 for label in model.LABELS)

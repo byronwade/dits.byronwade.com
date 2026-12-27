@@ -31,3 +31,13 @@ no scientific observation and supersedes no historical finding.
   and runtime tests and ten allocation and laboratory tests passed. Counts
   are registration arithmetic alone. Full workflow verification remains
   separate from these component checks.
+- Second checkpoint. Separate arithmetic for P, S, C, T and G now lives
+  in the laboratory verifier. Fifteen allocation, checker and laboratory
+  tests passed, including all 64,000 resampling draws on an invented number
+  table with a disjoint seed. Three resource tests passed, including kernel
+  denial of a 96 MiB request under a 64 MiB limit. A first termination test
+  expected a nonzero Windows exit status. The corrected test observes a
+  live child, closure of the job, prompt exit and no completion marker.
+  The isolated Rust example checked all twelve configurations on a software
+  marker. The append-only work log, interrupted unit capture and excluded
+  walkthrough are ready for the integrated regression run.

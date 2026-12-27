@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import asdict
 from fractions import Fraction as Q
 import math
 import statistics
 
 import science
 from publication import records as r
-from . import corpus as src, exact, independent as alt, inference, registration as reg, scoring
+from . import corpus as src, exact, independent as alt, inference, registration as reg, recheck
 from .inventory import entries, original_entries
 from .measure import Probe
 
@@ -36,6 +37,21 @@ def edits(f, n):
     return [src.Edit(*args) for args in target]
 
 
+def delta(v, f, x, original, item, e, y):
+    """Reconstruct the retained edit independently, including identical encodings."""
+    reference = item["recipe"]
+    recipe = v.load(reference)
+    start = e.a
+    count = len(x) if e.op == "R" else e.k if e.op in ("O", "D") else 0
+    literal = v.read(recipe["patch"])
+    archived = bytearray(x)
+    archived[start:start+count] = literal
+    r.require(recipe["original"] == original and recipe["family"] == asdict(f) and
+              recipe["edit"] == asdict(e) == item["edit"] and recipe["offset"] == start and
+              recipe["remove"] == count and archived == y and
+              item["revision"]["locator"] == reference["locator"]+"#revision", "independent edit record")
+
+
 def raw_cases(phase, probe, f, unit, record):
     v = phase.vault
     x = alt.source_bytes(f, phase.media, phase.catalog)
@@ -46,19 +62,27 @@ def raw_cases(phase, probe, f, unit, record):
     r.require(len(events) == len(unit["edits"]), "edit coverage")
     for i, (e, ref) in enumerate(zip(events, unit["edits"], strict=True)):
         y = alt.edit_bytes(f, x, e)
+        delta(v, f, x, unit["original"], ref, e, y)
         r.require(e == src.Edit(**ref["edit"]) and len(y) == ref["revision"]["bytes"] and
                   r.sha(y) == ref["revision"]["sha256"], "edit differs")
         rows = [next(iterator) for _ in arms]
         first = rows[0]
         raw = v.load(first["raw"][0])
         cuts = v.load(raw["cuts"])
+        r.require(set(raw["stores"]) == set(cuts["x"]) == set(cuts["y"]) == set(arms),
+                  "missing or extra arm in raw trace")
         data = {}
         for row, arm in zip(rows, arms, strict=True):
             r.require(row["case_id"] == f"{f.name}-{i}-{arm}" and row["arm"] == arm and
                       row["operation"] == e.op and row["original"] == unit["original"] and
                       row["revision"] == ref["revision"] and row["edit_recipe"] == ref["recipe"] and
-                      row["status"] == "complete" and row["raw"] == first["raw"]
-                      and row["processed"] == first["processed"], "case coverage")
+                      row["source_family"] == f.family and row["original_id"] == f.name and
+                      row["panel"] == f.panel and row["split"] == f.split and row["representation"] == f.rep and
+                      row["position"] == str(e.a) and row["control"] == (e.op == "U") and
+                      row["magnitude"] == ("level-"+str(e.level) if e.op == "R" else str(e.k)) and
+                      row["status"] == "complete" and row["raw"] == first["raw"] and
+                      row["validation"] == first["validation"] and row["processed"] == first["processed"] and
+                      len(row["validation"]) == len(row["processed"]) == len(row["raw"]) == 1, "case coverage")
             trace = {**raw["stores"][arm], "x": cuts["x"][arm], "y": cuts["y"][arm]}
             data[arm] = alt.verify(probe, arm, x, y, e, trace)
         yield e, data, raw, cuts, first["processed"][0]
@@ -180,14 +204,33 @@ def tail_record(f, e, stats, raw, cuts):
                 identity=delta+c == rem if applies else None, delta=str(Q(delta, n+1)))
 
 
+def golden(probe):
+    r.require(probe.cut("C64", science.lcg(0x12345678), alternate=True)["cuts"] == science.golden(),
+              "independent golden check")
+
+
+def coverage(phase, source):
+    panels = recheck.allocation(phase.catalog)
+    inventory = phase.summary("inventory")
+    r.require(panels.keys() == inventory["originals"].keys(), "independent allocation mismatch")
+    for stage, groups in (("development", {"development", "validation"}), ("test", {"test"}),
+                          ("transfer", {"large", "mixed", "media"}), ("tail", {"tail"})):
+        required = {key for key, value in panels.items() if value in groups}
+        if stage == "development":
+            required.add("fit")
+        elif stage != "tail":
+            required |= {"decisions-"+name for name in required}
+        r.require(source[stage].keys() == required, "independent unit coverage mismatch")
+
+
 def verify(phase):
     v = phase.vault
     source = {p: phase.units(p) for p in ("development", "test", "transfer", "tail")}
+    coverage(phase, source)
     training, grouped = defaultdict(list), defaultdict(list)
     tails, sealed, metric_checks = [], {}, []
     with Probe(reg.tool("adaptive_probe")) as probe:
-        r.require(probe.cut("C64", science.lcg(0x12345678), alternate=True)["cuts"] == science.golden(),
-                  "independent golden check")
+        golden(probe)
         for f, unit in entries(phase, {"development", "validation"}):
             def observations():
                 for e, stats, raw, cuts, ref in raw_cases(phase, probe, f, unit, source["development"][f.name]):
@@ -215,9 +258,9 @@ def verify(phase):
                 rows = results(independent_rows(f, v.read(unit["original"]), read()), sealed[f.name])
                 grouped[f.panel].extend(x for x in rows if x["forecast"] not in ("I", "D"))
                 phase.save(f.name, {"targets": rows})
-    primary = inference.confirm(grouped.pop("test"), alternate=True, tick=phase.tick)
-    transfer = {k: scoring.transfers(rows) for k, rows in grouped.items()}
-    t = scoring.tail_test(tails)
+    primary = recheck.confirm(grouped.pop("test"), tick=phase.tick)
+    transfer = {k: recheck.transfer(rows) for k, rows in grouped.items()}
+    t = recheck.boundary(tails)
     phase.save("blinded", dict(primary=primary, transfer=transfer, tail=t))
     # Only now unseal original processed records. Preserve the alternate
     # tables even on disagreement, with no second look or retuning.
@@ -228,7 +271,13 @@ def verify(phase):
     for name in scores:
         r.require(scores[name] == [x["loss"] for x in original["tuning"][name]] and
                   original["selectors"][name]["penalty"] == models[name]["penalty"], "validation difference")
+    for name, params in models.items():
+        archived = original["selectors"][name]
+        max_error = max(max_error, inference.difference(params, {k: archived[k] for k in params}))
     reference = phase.summary("prediction-lock")
+    r.require(reference["predictions"].keys() == sealed.keys() and
+              reference["digest"] == r.digest([reference["fit"], reference["predictions"]]),
+              "independent prediction index")
     for name, alternate in sealed.items():
         original = v.load(v.load(reference["predictions"][name])["predictions"])
         max_error = max(max_error, inference.difference(alternate, original))
@@ -239,7 +288,7 @@ def verify(phase):
             raw = v.load(item["value"])
             yours = phase.saved(key)
             if stage == "tail":
-                inference.difference(yours["signs"], raw["signs"])
+                max_error = max(max_error, inference.difference(yours["signs"], raw["signs"]))
             elif stage == "development":
                 observed = [x for x in yours["targets"] if x["forecast"] not in ("I", "D")]
                 max_error = max(max_error, inference.difference(observed, raw["rows"]))
@@ -248,9 +297,9 @@ def verify(phase):
                 for obs, expected in zip(yours["targets"], result["evaluated"]+result["pure_shifts"], strict=True):
                     max_error = max(max_error, inference.difference(obs, {k: expected[k] for k in obs}))
     max_error = max(max_error, inference.difference(primary, phase.summary("test")["test"]["tests"]))
-    inference.difference(t, phase.summary("tail"))
+    max_error = max(max_error, inference.difference(t, phase.summary("tail")))
     for group in transfer:
-        inference.difference(transfer[group], phase.summary("transfer")[group]["tests"])
+        max_error = max(max_error, inference.difference(transfer[group], phase.summary("transfer")[group]["tests"]))
     return dict(scope="independent recomputation", max_discrepancy=max_error, comparisons=len(metric_checks),
-                shared="FastCDC, BLAKE3, CPython, NumPy, scenario schema and interval decision checks",
+                shared="FastCDC, BLAKE3, CPython, zlib, Pillow, NumPy, storage transport and scenario schema",
                 human_attestation=False)

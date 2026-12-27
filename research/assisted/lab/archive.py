@@ -135,14 +135,17 @@ class Vault:
         self.root, self.backup, self.cap = root, mirror, cap
         self.spent, self.guard = spent, guard
 
+    def reserve(self, size):
+        self.spent += ((size+4095)//4096 + 1)*4096
+        r.require(self.spent <= self.cap, "storage ceiling reached")
+
     def put(self, data, reason, mime=JSON):
         self.guard()
         r.require(isinstance(data, bytes) and len(data) <= MAX_ARTIFACT, "oversize raw object")
         path = relative({"sha256": r.sha(data)})
         ref = metadata(data, path, reason, mime)
         if not (self.root/path).exists():
-            self.spent += ((len(data)+4095)//4096 + 1)*4096
-        r.require(self.spent <= self.cap, "storage ceiling reached")
+            self.reserve(len(data))
         for top in (self.root, self.backup):
             store_once(top/path, data)
         return ref

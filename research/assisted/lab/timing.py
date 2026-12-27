@@ -16,11 +16,15 @@ from .. import ROOT, adaptive, control as c
 from . import archive as a, corpus as src, measure as lab, model as m, registration as reg
 from .inventory import entries, recover
 
+BATCH_MODULE = "research.assisted.lab.timing"
+SCENARIOS = 680
+TIMED_ROOTS = ("48", "63")
+
 
 def schedule(phase):
     scenarios = {}
     for f, unit in entries(phase, {"test", "large"}):
-        if f.root not in ("48", "63"):
+        if f.root not in TIMED_ROOTS:
             continue
         n = unit["original"]["bytes"]
         k = src.magnitudes(n)[1]
@@ -35,7 +39,11 @@ def schedule(phase):
                 if prob:
                     key = f"{f.name}-{forecast}-{op}"
                     scenarios[key] = f, unit["original"], forecast, by_op[op]
-    r.require(len(scenarios) == 680, "incomplete timing panel")
+    r.require(len(scenarios) == SCENARIOS, "incomplete timing panel")
+    return scenarios, process_order(scenarios)
+
+
+def process_order(scenarios):
     order = sorted(scenarios)
     rng = random.Random(src.seed("timing", "00", 0, "order"))
     rng.shuffle(order)
@@ -45,7 +53,7 @@ def schedule(phase):
         rng.shuffle(policies)
         for batch in range(6):
             output.extend((key, batch, name) for name in policies[batch:]+policies[:batch])
-    return scenarios, output
+    return output
 
 
 def choice(policy, x, forecast, selectors, profile=False):
@@ -190,7 +198,7 @@ def measure_batch(phase, f, original, forecast, item, policy, expected, fit):
     stamp = time.perf_counter_ns()
     packet = dict(id=phase.job, token=phase.token, policy=policy, expected=expected, fit=fit,
                   original=original, forecast=forecast, edit=item)
-    result = subprocess.run([sys.executable, "-B", "-E", "-m", "research.assisted.lab.timing"],
+    result = subprocess.run([sys.executable, "-B", "-E", "-m", BATCH_MODULE],
                             cwd=ROOT, env=adaptive.child_env(), capture_output=True, timeout=300,
                             input=r.encode(packet).encode(), check=False)
     duration = time.perf_counter_ns()-stamp
@@ -249,7 +257,7 @@ def benchmark(phase):
     v = phase.vault
     frozen = checked_lock(phase)
     inputs, order = schedule(phase)
-    r.require(len(order) == 65280, "timing order mismatch")
+    r.require(len(order) == SCENARIOS*16*6, "timing order mismatch")
     phase.save("schedule", order)
     fit = v.load(frozen["fit"])
     results = []
@@ -261,6 +269,8 @@ def benchmark(phase):
         sensors = host_sample()
         for _, number, policy in calls:
             arm = selections.get(policy, policy)
+            phase.mark(key, dict(stage="begin batch", batch=number, policy=policy, arm=arm, edit=edit,
+                                 original=original, forecast=forecast, fit=frozen["fit"]))
             data = measure_batch(phase, f, original, forecast, edit, policy, arm, frozen["fit"])
             data["batch"] = number
             data["warmup"] = number == 0
@@ -273,6 +283,7 @@ def benchmark(phase):
                 edit["revision"], edit["recipe"], phase.parameters, ref, metrics, validation, op=edit["edit"]["op"],
                 magnitude=edit["edit"]["k"], position=edit["edit"]["a"], forecast=forecast, policy=policy,
                 control=number == 0, duration=data["duration"], iteration=number))
+            phase.mark(key, dict(stage="checked batch", batch=number, policy=policy), [cases[-1]])
         r.require(len(cases) == 96 and set(samples) == set(m.POLICIES), "incomplete timing record")
         result = dict(group=f.group, root=f.root, size=f.size, rep=f.rep, forecast=forecast,
                       op=edit["edit"]["op"], policies={p: summarize(vs[1:]) for p, vs in samples.items()})

@@ -168,6 +168,7 @@ def inventory(phase):
             unit = phase.saved(f.name)
             x = v.read(unit["original"])
         else:
+            phase.mark(f.name, dict(stage="inventory", family=asdict(f)))
             x = tail if tail is not None else src.original(f, phase.media, phase.catalog)
             r.require(32 <= len(x) <= src.MAX_BYTES, "invalid original length")
         r.require(x == alt.source_bytes(f, phase.media, phase.catalog), "original generator disagreement")
@@ -178,6 +179,7 @@ def inventory(phase):
             for e in edit_list(f, len(x)):
                 y = revision(f, x, e)
                 item = encode_edit(v, f, x, original, e, y)
+                phase.mark(f.name, dict(stage="input pair", original=original, item=item))
                 r.require(recover(v, x, item) == y, "lossless delta test")
                 cases.append(item)
             encoded = len(src.wrap(x, 6)) if f.rep == "raw" else None

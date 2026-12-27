@@ -45,6 +45,9 @@ CREATE TABLE IF NOT EXISTS attempts(
  UNIQUE(job,sequence));
 CREATE TABLE IF NOT EXISTS units(
  job INTEGER, name TEXT, attempt TEXT, at INTEGER, record TEXT, PRIMARY KEY(job,name));
+CREATE TABLE IF NOT EXISTS worklog(
+ id INTEGER PRIMARY KEY, job INTEGER, attempt TEXT, unit TEXT, at INTEGER, payload BLOB NOT NULL);
+CREATE INDEX IF NOT EXISTS partial_work ON worklog(attempt,unit);
 CREATE TABLE IF NOT EXISTS outcomes(
  attempt TEXT PRIMARY KEY, job INTEGER, at INTEGER, phase TEXT, status TEXT,
  manifest TEXT, resources TEXT, retry INTEGER);
@@ -103,7 +106,7 @@ def connect(state: Path = STATE, *, create=False, inspect_only=False):
     if create:
         db.executescript(SCHEMA)
         for name in ("trust", "proposals", "decisions", "holds", "dispatch", "receipts",
-                     "settlements", "referrals", "integrity", "attempts", "units", "outcomes", "phase_results"):
+                     "settlements", "referrals", "integrity", "attempts", "units", "worklog", "outcomes", "phase_results"):
             events.protect(db, name)
     return db
 

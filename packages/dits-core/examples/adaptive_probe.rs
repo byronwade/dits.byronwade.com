@@ -91,6 +91,41 @@ mod tests {
     use super::*;
 
     #[test]
+    fn software_marker_exercises_every_profile_and_grid() {
+        // Deliberately outside the frozen inventory, including controls.
+        let marker = b"SOFTWARE-ONLY: adaptive probe framing fixture\n".repeat(99_107);
+        for (index, kib) in [4, 8, 16, 64, 256, 1024].into_iter().enumerate() {
+            let slot = index as u8;
+            let width = kib * 1024;
+            let cfg = config(slot).unwrap();
+            assert_eq!(
+                (cfg.min_size, cfg.avg_size, cfg.max_size),
+                (width / 4, width, width * 4)
+            );
+            let mut stream = Vec::new();
+            trace(b'S', slot, &marker, &mut stream).unwrap();
+            let mut memory = Vec::new();
+            trace(b'M', slot, &marker, &mut memory).unwrap();
+            assert_eq!(stream, memory);
+            let mut fixed = Vec::new();
+            trace(b'F', slot, &marker, &mut fixed).unwrap();
+            assert_eq!(&stream[..32], &fixed[..32]);
+            let width = width as usize;
+            let count = marker.len().div_ceil(width);
+            assert_eq!(&fixed[32..36], &(count as u32).to_le_bytes());
+            assert_eq!(fixed.len(), 36 + count * 40);
+            for (index, cut) in fixed[36..].chunks_exact(40).enumerate() {
+                let offset = index * width;
+                let size = width.min(marker.len() - offset);
+                assert_eq!(&cut[..4], &(offset as u32).to_le_bytes());
+                assert_eq!(&cut[4..8], &(size as u32).to_le_bytes());
+                let block = &marker[offset..offset + size];
+                assert_eq!(&cut[8..], blake3::hash(block).as_bytes());
+            }
+        }
+    }
+
+    #[test]
     fn isolated_wire_fixture() {
         let mut reference = Vec::new();
         trace(b'S', 3, b"wire-fixture", &mut reference).unwrap();

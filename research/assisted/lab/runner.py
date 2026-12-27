@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+import zlib
 
 import ledger
 from publication import records as r
@@ -25,6 +26,10 @@ class Phase:
         self.phase = self.plan["phase"]
         r.require(self.plan["mode"] == "adaptive" and self.phase in reg.PHASES and
                   self.plan["code"] == c.code(), "unapproved code")
+        r.require(all(type(self.limits[k]) is int and 0 < self.limits[k] <= self.plan["budget"][k]
+                      for k in ("core_seconds", "ram_bytes", "wall_seconds", "storage_bytes")) and
+                  self.limits["workers"] == 1 and self.limits["api_requests"] == 0 and
+                  self.limits["external_spend_usd"] == 0, "invalid phase allowance")
         import psutil
         self.supervisor = psutil.Process(os.getppid())
         self.tick(force=True)
@@ -40,6 +45,13 @@ class Phase:
                          "SELECT * FROM units WHERE job=? ORDER BY rowid", (self.job,))}
         self.parameters = self.vault.seal({"arms": self.manifest["protocol"],
                                           "phase": self.phase, "code": self.plan["code"]}, "Frozen definitions")
+        self.case_ids = set()
+        for name, record in self.verified.items():
+            r.require(name == record["name"], "recovery unit identity")
+            self.vault.read(record["check"])
+            self.vault.read(record["value"])
+            for row in self.vault.cases(record["cases"]):
+                self.check_case(row, record["attempt"])
         self.inputs = self.plan["inputs"]
         self.media = self.state/"intake/media"
         self.catalog = r.parse(self.vault.read(self.inputs["catalog"]))
@@ -60,9 +72,28 @@ class Phase:
                       "phase deadline")
             self.last = now
 
+    def mark(self, name, detail, rows=()):
+        """Append work before and after each paired cut or timed batch, never resume a partial unit."""
+        self.tick()
+        raw = zlib.compress(r.encode(dict(detail=detail, cases=rows)).encode(), 1)
+        self.vault.reserve(len(raw))
+        self.db.execute("INSERT INTO worklog(job,attempt,unit,at,payload) VALUES(?,?,?,?,?)",
+                        (self.job, self.attempt, name, c.now(), raw))
+
+    def check_case(self, row, attempt):
+        key = row["case_id"]
+        r.require(key not in self.case_ids and row["attempt_id"] == attempt and
+                  row["run_id"] == self.manifest["run_id"] and
+                  row["command_id"] == self.manifest["commands"][0]["id"] and
+                  row["parameters"] == self.parameters, "unbound or repeated case")
+        self.case_ids.add(key)
+
     def save(self, name, value, cases=(), check=None):
         r.require(name not in self.verified, "unit already saved")
-        record = {"name": name, "value": self.vault.seal(value, "Unit record "+name, packed=True),
+        for row in cases:
+            self.check_case(row, self.attempt)
+        record = {"name": name, "attempt": self.attempt, "case_count": len(cases),
+                  "value": self.vault.seal(value, "Unit record "+name, packed=True),
                   "cases": self.vault.catalog(cases),
                   "check": self.vault.seal(check or dict(checked=name, cases=len(cases)), "Validation record")}
         with ledger.atomic(self.db):
@@ -114,17 +145,15 @@ def execute(phase):
     return routes[phase.phase](phase)
 
 
-def main():
+def worker_main(db, packet):
     from threadpoolctl import threadpool_limits
     # Load both BLAS users before threadpoolctl sets the limit.
     import numpy  # noqa: F401
     import scipy.linalg  # noqa: F401
     import psutil
-    data = sys.stdin.buffer.read(8192)
-    db = c.connect()
     phase = None
     try:
-        phase = Phase(db, r.parse(data))
+        phase = Phase(db, packet)
         r.require(psutil.Process().cpu_affinity() == [phase.plan["consent"]["core"]], "invalid affinity")
         with threadpool_limits(limits=1):
             phase.finish(execute(phase))
@@ -141,4 +170,6 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # The supervisor binds affinity and hard OS limits before releasing the packet.
+    packet = r.parse(sys.stdin.buffer.read(8192))
+    sys.exit(worker_main(c.connect(), packet))

@@ -201,6 +201,7 @@ def package(db, path, code, parent, keys):
     data = a.read_file(path.absolute(), 64000)
     info = r.parse(data)
     phase = info["phase"]
+    r.require(not info["record_id"].casefold().startswith("excluded-"), "software test records cannot enter custody")
     r.require(phase in PHASES, "unknown phase")
     check_consent(info, code, phase, parent, keys)
     signature = a.read_file(state/"intake/custody.json.sig", 4096)
