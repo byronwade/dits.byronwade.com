@@ -2,7 +2,7 @@
 
 **Maturity:** Experimental
 
-- **Date:** 2026-12-27
+- **Date:** 2026-12-27 (`git_sha: 5c019e5efecac966568e6840c74e30ff07f2a425`)
 - **Design contract:** [ADR 0018](../adr/0018-experimental-packfile-v1-and-batch-durability.md)
 - **Machine-readable artifact:** [`benchmarks/packfile-durability.json`](../../benchmarks/packfile-durability.json)
 - **Harness:** [`apps/cli/tests/packfile_bench.rs`](../../apps/cli/tests/packfile_bench.rs)
@@ -38,26 +38,28 @@
 
 | Workload | Mode | `sync_all()` calls | Wall ms | Throughput | Disk bytes | Overhead |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `media_32mib_512_chunks` | `loose_per_chunk_fsync` | `512` | `6,329.47` | `5.06 MiB/s` | `33,554,432` | `0.00%` |
-| `media_32mib_512_chunks` | `loose_no_fsync` | `0` | `2,442.77` | `13.10 MiB/s` | `33,554,432` | `0.00%` |
-| `media_32mib_512_chunks` | `ditspack_v1_single_fsync` | `2` | **`334.63`** | **`95.63 MiB/s`** | `33,605,760` | `+0.15%` |
-| `many_small_2000_chunks` | `loose_per_chunk_fsync` | `2,000` | `16,108.78` | `0.97 MiB/s` | `16,384,000` | `0.00%` |
-| `many_small_2000_chunks` | `loose_no_fsync` | `0` | `5,146.69` | `3.04 MiB/s` | `16,384,000` | `0.00%` |
-| `many_small_2000_chunks` | `ditspack_v1_single_fsync` | `2` | **`211.32`** | **`73.94 MiB/s`** | `16,584,128` | `+1.22%` |
+| `media_32mib_512_chunks` | `loose_per_chunk_fsync` | `512` | `3,903.84` | `8.20 MiB/s` | `33,554,432` | `0.00%` |
+| `media_32mib_512_chunks` | `loose_no_fsync` | `0` | `950.02` | `33.68 MiB/s` | `33,554,432` | `0.00%` |
+| `media_32mib_512_chunks` | `ditspack_v1_single_fsync` | `2` | **`478.76`** | **`66.84 MiB/s`** | `33,605,760` | `+0.15%` |
+| `many_small_2000_chunks` | `loose_per_chunk_fsync` | `2,000` | `10,726.25` | `1.46 MiB/s` | `16,384,000` | `0.00%` |
+| `many_small_2000_chunks` | `loose_no_fsync` | `0` | `3,257.12` | `4.80 MiB/s` | `16,384,000` | `0.00%` |
+| `many_small_2000_chunks` | `ditspack_v1_single_fsync` | `2` | **`140.56`** | **`111.16 MiB/s`** | `16,584,128` | `+1.22%` |
 
 Note the key architectural finding: even **removing `sync_all()` completely** on
-loose files (`loose_no_fsync`) still leaves Windows NTFS **7.3× slower** on
-32 MiB and **24.4× slower** on 2,000 small objects than a durable
+loose files (`loose_no_fsync`) still leaves Windows NTFS **`1.98×` slower** on
+32 MiB and **`23.17×` slower** on 2,000 small objects than a durable
 `DITSPACK` v1 container with `sync_all()` enabled. Eliminating per-chunk
 `CreateFile`/`Rename` directory churn matters as much as batching
-`FlushFileBuffers`.
+`FlushFileBuffers`. Run-to-run host variance on NTFS is non-negligible
+(an earlier pre-commit run measured `6,329.47 ms` vs `334.63 ms` on 32 MiB);
+report raw JSON artifacts and host state rather than single-point claims.
 
 ### Verification, Random Reads, and Index Rebuild
 
 | Workload | Speedup vs. `loose_per_chunk_fsync` | 64 random BLAKE3-verified reads | Full `.idx` rebuild from `.pack` |
 | --- | ---: | ---: | ---: |
-| `media_32mib_512_chunks` | **`18.91×`** | `9.60 ms` | `70.96 ms` |
-| `many_small_2000_chunks` | **`76.23×`** | `5.11 ms` | `38.30 ms` |
+| `media_32mib_512_chunks` | **`8.15×`** | `5.87 ms` | `35.02 ms` |
+| `many_small_2000_chunks` | **`76.31×`** | `6.26 ms` | `30.37 ms` |
 
 ## Correctness & Fault-Injection Coverage
 
