@@ -54,12 +54,12 @@ export const PRODUCT_MILESTONES = [
   {
     name: "Credibility and data safety",
     state: "Now",
-    summary: "Crash-safe writes, recovery, compatibility fixtures, and truthful docs.",
+    summary: "Bounded streaming ingest, recoverable ingest transactions, corruption checks, and generated media/format conformance matrices.",
   },
   {
     name: "Stable format and scale",
     state: "Next",
-    summary: "Versioned deterministic objects; finish text/MP4 bounded ingest; packs, indexes, and trees.",
+    summary: "Packfiles, multi-pack indexes, and hierarchical tree objects above Format v1.",
   },
   {
     name: "Semantic media",
@@ -77,18 +77,18 @@ export const PRODUCT_MILESTONES = [
 export const MEASURED_BENCHMARKS = [
   {
     name: "BLAKE3 hashing",
-    value: "6,713.14 MiB/s",
-    detail: "1 MiB input, 200 iterations · Linux Xeon · 2026-08-04",
+    value: "5,450.88 MiB/s",
+    detail: "1 MiB input, 200 iterations · Ryzen 9 5950X, win32 x64 · 2026-12-27",
   },
   {
     name: "FastCDC streaming",
-    value: "1,102.98 MiB/s",
-    detail: "32 MiB input, 5 iterations · Linux Xeon · 2026-08-04",
+    value: "832.05 MiB/s",
+    detail: "32 MiB input, 5 iterations · Ryzen 9 5950X, win32 x64 · 2026-12-27",
   },
   {
-    name: "add+commit+checkout",
-    value: "238.78 ms",
-    detail: "32 MiB binary via streaming ingest · 3 iterations · Linux Xeon",
+    name: "MP4 metadata edit",
+    value: "2,526 B growth",
+    detail: "16 MiB MP4 pad edit · 0 new media chunks · 834.6 ms · win32 x64",
   },
 ] as const;
 

@@ -85,15 +85,16 @@ function ArchitecturePage() {
       <ol>
         <li>Crash-safe local writes and recovery.</li>
         <li>Versioned deterministic objects and manifests.</li>
-        <li>Remaining text/MP4 bounded-memory ingest, packs, indexes, and trees (large classified binary streaming is already Current).</li>
+        <li>Bounded streaming ingest (text, binary, and MP4 <code>mdat</code> payloads), Format v1 <code>DITSOBJ1</code> envelope and Level 0 verifier (<code>scripts/verify-format-v1.mjs</code>), and generated 18-case media conformance matrix.</li>
+        <li>Packfiles, multi-pack indexes, and hierarchical tree objects (still Design).</li>
         <li>Semantic media records proven on real workflows.</li>
         <li>A transport-independent remote protocol and conformance suite.</li>
       </ol>
 
       <p>
         The detailed authority lives in the repository’s
-        <a href="https://github.com/byronwade/dits/blob/main/docs/architecture/active-architecture.md"> active architecture</a>,
-        <a href="https://github.com/byronwade/dits/blob/main/docs/research/technical-foundations.md"> technical foundations</a>,
+        <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/architecture/active-architecture.md"> active architecture</a>,
+        <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/technical-foundations.md"> technical foundations</a>,
         and <Link to="/docs/roadmap">status and roadmap</Link>.
       </p>
     </div>

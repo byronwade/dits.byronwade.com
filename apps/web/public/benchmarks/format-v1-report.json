@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "format_version": 1,
+  "verifier": "scripts/verify-format-v1.mjs (independent zero-dependency Level 0 verifier)",
+  "summary": {
+    "total": 25,
+    "passed": 25,
+    "envelopes": 14,
+    "commits": 3,
+    "manifests": 4,
+    "format_configs": 4
+  },
+  "results": [
+    {
+      "id": "chunk-raw-valid",
+      "group": "envelope",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "blob-raw-valid",
+      "group": "envelope",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "chunk-optional-flag-valid",
+      "group": "envelope",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "recipe-binary-valid",
+      "group": "envelope",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "manifest-json-valid",
+      "group": "envelope",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "commit-json-valid",
+      "group": "envelope",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "bad-magic",
+      "group": "envelope",
+      "passed": true,
+      "expected": "bad_magic"
+    },
+    {
+      "id": "unknown-kind",
+      "group": "envelope",
+      "passed": true,
+      "expected": "unknown_kind"
+    },
+    {
+      "id": "unknown-encoding",
+      "group": "envelope",
+      "passed": true,
+      "expected": "unknown_encoding"
+    },
+    {
+      "id": "unsupported-required-flags",
+      "group": "envelope",
+      "passed": true,
+      "expected": "unsupported_required_flags"
+    },
+    {
+      "id": "oversized-chunk-declared",
+      "group": "envelope",
+      "passed": true,
+      "expected": "payload_too_large"
+    },
+    {
+      "id": "truncated-payload",
+      "group": "envelope",
+      "passed": true,
+      "expected": "truncated"
+    },
+    {
+      "id": "trailing-bytes",
+      "group": "envelope",
+      "passed": true,
+      "expected": "trailing_bytes"
+    },
+    {
+      "id": "digest-mismatch",
+      "group": "envelope",
+      "passed": true,
+      "expected": "digest_mismatch"
+    },
+    {
+      "id": "commit-v2-valid",
+      "group": "commit",
+      "passed": true,
+      "expected": "v2"
+    },
+    {
+      "id": "commit-legacy-bridge-valid",
+      "group": "commit",
+      "passed": true,
+      "expected": "legacy-bridge"
+    },
+    {
+      "id": "commit-legacy-tampered-committer",
+      "group": "commit",
+      "passed": true,
+      "expected": "commit_hash_mismatch"
+    },
+    {
+      "id": "manifest-valid",
+      "group": "manifest",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "manifest-duplicate-key",
+      "group": "manifest",
+      "passed": true,
+      "expected": "duplicate_key"
+    },
+    {
+      "id": "manifest-path-traversal",
+      "group": "manifest",
+      "passed": true,
+      "expected": "invalid_path"
+    },
+    {
+      "id": "manifest-key-path-mismatch",
+      "group": "manifest",
+      "passed": true,
+      "expected": "key_path_mismatch"
+    },
+    {
+      "id": "format-v1-default",
+      "group": "format_config",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "format-v1-unknown-optional",
+      "group": "format_config",
+      "passed": true,
+      "expected": "accept"
+    },
+    {
+      "id": "format-v2-unsupported",
+      "group": "format_config",
+      "passed": true,
+      "expected": "unsupported_format_version"
+    },
+    {
+      "id": "format-v1-unknown-required",
+      "group": "format_config",
+      "passed": true,
+      "expected": "unsupported_required_feature"
+    }
+  ]
+}

@@ -19,7 +19,8 @@ fn dits(dir: &Path, home: &Path) -> Command {
 fn malformed_global_config_is_never_overwritten_by_telemetry_commands() {
     let tmp = TempDir::new().unwrap();
     let home = tmp.path().join("config-home");
-    // Match dirs::config_dir in the child, including Windows' roaming known folder.
+    // Match dirs::config_dir in the child, including Windows' roaming known
+    // folder.
     let config_home = if cfg!(windows) {
         home.join("AppData").join("Roaming")
     } else if cfg!(target_os = "macos") {

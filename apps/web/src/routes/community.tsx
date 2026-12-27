@@ -190,7 +190,7 @@ function CommunityPage() {
                   variant="outline"
                   render={
                     <a
-                      href="https://github.com/byronwade/dits"
+                      href="https://github.com/byronwade/dits.byronwade.com"
                       target="_blank"
                       rel="noopener noreferrer"
                        aria-label="Source on GitHub" />

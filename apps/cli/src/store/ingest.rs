@@ -48,6 +48,41 @@ struct StoredContent {
     git_oid:      Option<String>,
 }
 
+/// Recoverable journal entry recorded under `.dits/transactions/<id>.json`
+/// while an ingest operation is streaming objects before publishing the index.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct IngestTransaction {
+    pub id:              String,
+    pub started_at_unix: u64,
+    pub requested_paths: Vec<String>,
+    pub completed_files: Vec<CompletedIngestFile>,
+}
+
+/// Summary of one file whose objects finished writing during ingest.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct CompletedIngestFile {
+    pub path:         String,
+    pub content_hash: String,
+    pub size:         u64,
+    pub chunk_count:  usize,
+}
+
+impl IngestTransaction {
+    fn begin(requested_paths: &[String]) -> Self {
+        let started_at_unix = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let id = uuid::Uuid::new_v4().simple().to_string();
+        Self {
+            id,
+            started_at_unix,
+            requested_paths: requested_paths.to_vec(),
+            completed_files: Vec::new(),
+        }
+    }
+}
+
 /// The version a path should have from now on.
 enum Change {
     /// The recorded content of a file that exists.
@@ -154,9 +189,66 @@ impl Repository {
                 .collect());
         }
 
-        let (added, outcomes) = self.examine(prepared)?;
+        let requested: Vec<String> = prepared
+            .iter()
+            .filter_map(|item| item.as_ref().ok().map(|(path, _)| path.clone()))
+            .collect();
+        let mut transaction = IngestTransaction::begin(&requested);
+        self.write_ingest_transaction(&transaction)?;
+
+        let (added, outcomes) = self.examine_with_transaction(prepared, Some(&mut transaction))?;
         self.publish_changes(added)?;
+        self.finish_ingest_transaction(&transaction.id);
         Ok(outcomes)
+    }
+
+    /// List unfinished ingest transaction journal files under
+    /// `.dits/transactions/`.
+    pub fn pending_ingest_transactions(&self) -> Result<Vec<PathBuf>, RepoError> {
+        let dir = self.state_dir().join("transactions");
+        if !dir.is_dir() {
+            return Ok(Vec::new());
+        }
+        let mut paths = Vec::new();
+        for entry in fs::read_dir(&dir)? {
+            let path = entry?.path();
+            if path.extension().and_then(|e| e.to_str()) == Some("json") && path.is_file() {
+                paths.push(path);
+            }
+        }
+        paths.sort();
+        Ok(paths)
+    }
+
+    /// Remove stale ingest transaction journal files after verifying or
+    /// retrying interrupted work. Never removes objects or modifies the index.
+    pub fn clear_stale_transactions(&self) -> Result<usize, RepoError> {
+        let mut removed = 0;
+        for path in self.pending_ingest_transactions()? {
+            if fs::remove_file(&path).is_ok() {
+                removed += 1;
+            }
+        }
+        let dir = self.state_dir().join("transactions");
+        if dir.is_dir() {
+            let _ = fs::remove_dir(&dir);
+        }
+        Ok(removed)
+    }
+
+    fn write_ingest_transaction(&self, transaction: &IngestTransaction) -> Result<(), RepoError> {
+        let dir = self.state_dir().join("transactions");
+        fs::create_dir_all(&dir)?;
+        let path = dir.join(format!("{}.json", transaction.id));
+        let json = serde_json::to_vec(transaction)?;
+        super::atomic::replace_file(&dir, &path, &json)?;
+        Ok(())
+    }
+
+    fn finish_ingest_transaction(&self, id: &str) {
+        let dir = self.state_dir().join("transactions");
+        let _ = fs::remove_file(dir.join(format!("{id}.json")));
+        let _ = fs::remove_dir(&dir);
     }
 
     fn delta_base(&self) -> Result<(Option<Hash>, Manifest), RepoError> {
@@ -172,9 +264,19 @@ impl Repository {
     /// Read and store the content of what is to be added, without changing the
     /// index.
     #[allow(clippy::type_complexity)]
+    #[cfg(test)]
     fn examine(
         &self,
         prepared: Vec<Result<(String, PathBuf), RepoError>>,
+    ) -> Result<(Vec<Added>, Vec<Result<AddResult, RepoError>>), RepoError> {
+        self.examine_with_transaction(prepared, None)
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn examine_with_transaction(
+        &self,
+        prepared: Vec<Result<(String, PathBuf), RepoError>>,
+        mut transaction: Option<&mut IngestTransaction>,
     ) -> Result<(Vec<Added>, Vec<Result<AddResult, RepoError>>), RepoError> {
         let index = self.load_index()?;
         let (head_id, head) = self.delta_base()?;
@@ -187,6 +289,19 @@ impl Repository {
                 let mut staging =
                     Staging { index: &index, head: &head, head_id, changes: BTreeMap::new() };
                 self.stage_path(&mut staging, &path, &full_path, &mut cache, &mut result)?;
+                if let Some(tx) = transaction.as_deref_mut() {
+                    for (entry_path, change) in &staging.changes {
+                        if let Change::Present(entry) | Change::Repaired(entry) = change {
+                            tx.completed_files.push(CompletedIngestFile {
+                                path:         entry_path.clone(),
+                                content_hash: entry.content_hash.to_hex(),
+                                size:         entry.size,
+                                chunk_count:  entry.chunks.len(),
+                            });
+                        }
+                    }
+                    self.write_ingest_transaction(tx)?;
+                }
                 added.push(Added {
                     scope:    path,
                     changes:  staging.changes,
@@ -621,16 +736,17 @@ impl Repository {
 
         match strategy {
             StorageStrategy::GitText if metadata.len() <= MAX_GIT_TEXT_BYTES => {
-                let data = fs::read(full_path)?;
-                let oid = self.text_engine()?.store_blob(&data)?;
-                result.new_bytes += data.len() as u64;
+                let (oid, content_hash, size) = self
+                    .text_engine()?
+                    .store_blob_reader(File::open(full_path)?)?;
+                result.new_bytes += size;
                 Ok(StoredContent {
-                    content_hash: Hasher::hash(&data),
-                    size:         data.len() as u64,
-                    chunks:       Vec::new(),
+                    content_hash,
+                    size,
+                    chunks: Vec::new(),
                     mp4_metadata: None,
-                    storage:      StorageStrategy::GitText,
-                    git_oid:      Some(oid.to_string()),
+                    storage: StorageStrategy::GitText,
+                    git_oid: Some(oid.to_string()),
                 })
             },
             _ => self.store_chunked(path, full_path, result),

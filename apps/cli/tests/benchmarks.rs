@@ -225,3 +225,63 @@ fn bench_repo_dedup_append_edit() {
         add.dedup_chunks
     );
 }
+
+#[test]
+#[ignore]
+fn bench_mp4_structure_edit_dedup() {
+    let atom = |kind: &[u8; 4], body: &[u8]| -> Vec<u8> {
+        let mut out = ((body.len() as u32) + 8).to_be_bytes().to_vec();
+        out.extend_from_slice(kind);
+        out.extend_from_slice(body);
+        out
+    };
+    let ftyp = atom(b"ftyp", b"isom\0\0\x02\0isomiso2avc1mp41");
+    let moov = |offset: u32| -> Vec<u8> {
+        let mut stco = vec![0u8; 4];
+        stco.extend_from_slice(&1u32.to_be_bytes());
+        stco.extend_from_slice(&offset.to_be_bytes());
+        let stbl = atom(b"stbl", &atom(b"stco", &stco));
+        let minf = atom(b"minf", &stbl);
+        let mdia = atom(b"mdia", &[atom(b"hdlr", &[0; 24]), minf].concat());
+        let trak = atom(b"trak", &[atom(b"tkhd", &[0; 84]), mdia].concat());
+        atom(b"moov", &[atom(b"mvhd", &[0; 100]), trak].concat())
+    };
+    let payload = make_bytes(16 * MIB);
+    let build = |padding: usize| {
+        let free = atom(b"free", &vec![0u8; padding]);
+        let start = (ftyp.len() + moov(0).len() + free.len() + 8) as u32;
+        [ftyp.clone(), moov(start), free, atom(b"mdat", &payload)].concat()
+    };
+
+    let v1 = build(64);
+    let v2 = build(1024);
+    let temp = tempdir().unwrap();
+    let repo = Repository::init(temp.path()).unwrap();
+    let path = temp.path().join("clip.mp4");
+    std::fs::write(&path, &v1).unwrap();
+    repo.add("clip.mp4").unwrap();
+    repo.commit("v1").unwrap();
+    let before = repo.stats().unwrap().storage_bytes;
+
+    std::fs::write(&path, &v2).unwrap();
+    let t0 = Instant::now();
+    let add = repo.add("clip.mp4").unwrap();
+    let ms = t0.elapsed().as_secs_f64() * 1000.0;
+    assert_eq!(add.new_chunks, 0);
+    let c2 = repo.commit("v2 metadata pad").unwrap();
+    let growth = repo.stats().unwrap().storage_bytes.saturating_sub(before);
+    assert!(growth < 8192, "expected < 8 KiB growth, got {growth}");
+
+    std::fs::remove_file(&path).unwrap();
+    repo.checkout(&c2.hash).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), v2);
+
+    emit_wall_ms("rust.dits-repo", "re-add MP4 metadata edit (16 MiB)", 1, ms, Some(v2.len()));
+    println!(
+        r#"DITS_BENCH: {{"suite":"rust.dits-repo","name":"MP4 metadata edit object store growth","metric":"count","unit":"bytes","value":{growth},"iterations":1,"elapsed_ms_total":{ms}}}"#
+    );
+    println!(
+        r#"DITS_BENCH: {{"suite":"rust.dits-repo","name":"MP4 metadata edit new media chunks","metric":"count","unit":"chunks","value":{},"iterations":1,"elapsed_ms_total":{ms}}}"#,
+        add.new_chunks
+    );
+}

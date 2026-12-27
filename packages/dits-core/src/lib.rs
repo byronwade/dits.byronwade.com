@@ -20,6 +20,7 @@ pub mod combine;
 pub mod compose;
 pub mod delivery;
 pub mod entropy;
+pub mod envelope;
 pub mod field_index;
 pub mod hash;
 pub mod jpeg;
@@ -44,6 +45,10 @@ pub mod y4m;
 pub use chunk::{
     chunk_data, chunk_data_with_refs, stream_chunk_reader, Chunk, ChunkRef, ChunkStreamError,
     ChunkerConfig, StreamChunkSummary,
+};
+pub use envelope::{
+    EnvelopeError, EnvelopeHeader, ObjectEncoding, ObjectEnvelope, ObjectKind, ENVELOPE_HEADER_LEN,
+    ENVELOPE_ID_DOMAIN, ENVELOPE_MAGIC,
 };
 pub use hash::{Hash, HashLengthError, Hasher};
 

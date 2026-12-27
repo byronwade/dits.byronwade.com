@@ -80,7 +80,7 @@ function HomePage() {
                   variant="outline"
                   render={
                     <a
-                      href="https://github.com/byronwade/dits"
+                      href="https://github.com/byronwade/dits.byronwade.com"
                       target="_blank"
                       rel="noopener noreferrer" aria-label="Star Dits on GitHub"   />
                   }
@@ -376,7 +376,7 @@ dits log`}</code></pre>
                 variant="outline"
                 render={
                   <a
-                    href="https://github.com/byronwade/dits"
+                    href="https://github.com/byronwade/dits.byronwade.com"
                     target="_blank"
                     rel="noopener noreferrer" aria-label="Star Dits on GitHub"   />
                 }

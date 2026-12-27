@@ -302,6 +302,9 @@ impl Repository {
         // Initialize ignore matcher
         let ignore = IgnoreMatcher::new(&work_dir);
 
+        // Record the Format v1 marker explicitly for new repositories (ADR 0017).
+        replace_file(&dits_dir, &dits_dir.join("config.toml"), b"[format]\nversion = 1\n")?;
+
         // Load config (or default)
         let config = Self::load_config(&dits_dir)?;
 
@@ -460,7 +463,9 @@ impl Repository {
     /// exists. Malformed configuration is an error rather than a reason to
     /// silently change chunking behavior.
     fn load_config(dits_dir: &Path) -> Result<Config, RepoError> {
-        Ok(Config::load(&dits_dir.join("config.toml"))?)
+        let config = Config::load(&dits_dir.join("config.toml"))?;
+        config.format.validate_supported()?;
+        Ok(config)
     }
 
     /// Find the repository root by searching up from the given path.

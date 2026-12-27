@@ -67,8 +67,19 @@ Named limitations:
 ### Storage and integrity
 
 - FastCDC chunking and BLAKE3 content IDs.
-- Streaming FastCDC ingest for large binary files (peak buffers track the
-  chunker `max_size`, not the whole file).
+- Streaming FastCDC ingest for classified binaries, large text (`> 32 MiB`),
+  and MP4/MOV `mdat` payloads (peak chunk buffers track the chunker `max_size`,
+  not the whole file); text files `<= 32 MiB` stream into the embedded Git
+  blob writer using a fixed 64 KiB buffer.
+- Recoverable ingest transaction journals under `.dits/transactions/<id>.json`
+  removed after atomic index publication; retries reuse already written
+  immutable chunks.
+- Repository Format v1 marker (`[format] version = 1` in `.dits/config.toml`),
+  fail-closed unknown-version and unknown-required-feature checks, `DITSOBJ1`
+  binary envelope framing, conformance vectors, and standalone Level 0
+  verifier ([ADR 0017](adr/0017-repository-format-v1-and-conformance.md)).
+- Deterministic FFmpeg non-faststart MP4 fixture and generated 18-case media
+  conformance matrix (`benchmarks/media/support-matrix.json`).
 - Source size/mtime mutation checks around ingest; mid-write changes fail closed.
 - Atomic index publication via temp file + rename.
 - Deduplication of byte-identical chunks.
@@ -82,12 +93,13 @@ Named limitations:
 
 Named limitations:
 
-- Text and MP4-specialized ingest paths may still buffer whole files; the
-  streaming path covers classified large binary files at or above 1 MiB.
+- MP4/MOV structural atoms (`ftyp`, `moov`, auxiliary boxes) are capped at
+  64 MiB and fall back to opaque chunked storage when non-canonical or
+  malformed.
 - Loose object storage is not appropriate for very high object counts until
   packfiles and indexes are implemented.
-- Exact format support is bounded by the current corpus; no universal
-  MP4/MOV/media support claim is valid.
+- Exact format support is bounded by the generated conformance matrix; no
+  universal MP4/MOV/media support claim is valid.
 
 ### Media
 
@@ -140,7 +152,7 @@ status and single-file comparisons. Ordinary CLI caching is unchanged.
   No plugin submission or public availability is claimed. See the
   [candidate verification record](testing/release-readiness.md).
 - The [research publisher](operations/research-engine/publication.md) projects
-  approved DITS records into the Next.js research section. The initial catalog
+  approved DITS records into the TanStack Start website's `/research` section. The initial catalog
   covers three computational investigations, including a rejected hypothesis,
   and a fourth proposed question. The integration branch has local deployment
   receipts only. Public deployment requires a separate signed release.

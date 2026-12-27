@@ -91,7 +91,7 @@ function PlaygroundPage() {
                 <Button
                   variant="outline"
                   render={
-                    <a href="https://github.com/byronwade/dits" target="_blank" rel="noopener noreferrer" aria-label="GitHub"   />
+                    <a href="https://github.com/byronwade/dits.byronwade.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub"   />
                   }
                 >
                   <GithubIcon data-icon="inline-start" />

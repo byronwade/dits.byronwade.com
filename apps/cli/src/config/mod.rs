@@ -11,9 +11,72 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+/// Current repository format version emitted by `Repository::init`.
+pub const REPOSITORY_FORMAT_VERSION: u32 = 1;
+
+fn default_format_version() -> u32 {
+    REPOSITORY_FORMAT_VERSION
+}
+
+/// Repository format marker and feature negotiation (ADR 0017).
+///
+/// Missing `[format]` sections in pre-v1 repositories default to version 1 with
+/// empty feature sets so existing 0.1.x repositories continue to open cleanly.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+pub struct FormatConfig {
+    /// Repository format version; only version `1` is supported today.
+    #[serde(default = "default_format_version")]
+    pub version:           u32,
+    /// Features a reader MUST understand before opening this repository.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_features: Vec<String>,
+    /// Advisory features that older readers MAY safely ignore.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub optional_features: Vec<String>,
+}
+
+impl Default for FormatConfig {
+    fn default() -> Self {
+        Self {
+            version:           REPOSITORY_FORMAT_VERSION,
+            required_features: Vec::new(),
+            optional_features: Vec::new(),
+        }
+    }
+}
+
+impl FormatConfig {
+    /// Known required feature names supported by this build.
+    pub const SUPPORTED_REQUIRED_FEATURES: &'static [&'static str] = &[];
+
+    /// Fail closed if the repository declares an unsupported format version or
+    /// an unknown required feature. Unknown optional features are ignored.
+    pub fn validate_supported(&self) -> Result<(), ConfigError> {
+        if self.version != REPOSITORY_FORMAT_VERSION {
+            return Err(ConfigError::UnsupportedFormat(format!(
+                "unsupported repository format version {} (this build supports version {})",
+                self.version, REPOSITORY_FORMAT_VERSION
+            )));
+        }
+        if let Some(feature) = self
+            .required_features
+            .iter()
+            .find(|feature| !Self::SUPPORTED_REQUIRED_FEATURES.contains(&feature.as_str()))
+        {
+            return Err(ConfigError::UnsupportedFormat(format!(
+                "repository requires unsupported format feature '{feature}'"
+            )));
+        }
+        Ok(())
+    }
+}
+
 /// Dits configuration.
 #[derive(Debug, Default, Serialize, Deserialize, Clone)]
 pub struct Config {
+    /// Repository format version and feature negotiation.
+    #[serde(default)]
+    pub format:    FormatConfig,
     /// User settings.
     #[serde(default)]
     pub user:      UserConfig,
@@ -174,6 +237,7 @@ impl Config {
     /// Settings that `dits add` could not work with are refused here, so a
     /// typing mistake surfaces when it is made.
     pub fn save(&self, path: &Path) -> Result<(), ConfigError> {
+        self.format.validate_supported()?;
         self.chunking.to_chunker_config()?;
         let parent = match path.parent() {
             Some(parent) if !parent.as_os_str().is_empty() => parent,
@@ -189,6 +253,7 @@ impl Config {
     pub fn get(&self, key: &str) -> Option<String> {
         let parts: Vec<&str> = key.split('.').collect();
         match parts.as_slice() {
+            ["format", "version"] => Some(self.format.version.to_string()),
             ["user", "name"] => self.user.name.clone(),
             ["user", "email"] => self.user.email.clone(),
             ["core", "default_branch"] => Some(self.core.default_branch.clone()),
@@ -320,6 +385,9 @@ pub enum ConfigError {
 
     #[error("Invalid size format: {0}")]
     InvalidSize(String),
+
+    #[error("Unsupported repository format: {0}")]
+    UnsupportedFormat(String),
 }
 
 /// Parse a size string (e.g., "1MB", "512KB", "4096").

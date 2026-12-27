@@ -134,14 +134,14 @@ dits telemetry disable`}
       <h2>Reporting security issues</h2>
       <p>
         Use the details-free{" "}
-        <a href="https://github.com/byronwade/dits/issues/new?template=security-contact.yml">
+        <a href="https://github.com/byronwade/dits.byronwade.com/issues/new?template=security-contact.yml">
           security contact form
         </a>{" "}
         to ask a maintainer to arrange private follow-up. The request is public,
         so include no vulnerability details, proof of concept, secrets, affected
         data, paths, or logs. The project does not promise a bounty, response
         deadline, embargo window, or remediation SLA. General bugs can be filed in the{" "}
-        <a href="https://github.com/byronwade/dits/issues">public issue tracker</a>.
+        <a href="https://github.com/byronwade/dits.byronwade.com/issues">public issue tracker</a>.
       </p>
     </div>
   );

@@ -1,0 +1,20 @@
+{
+  "id": "ffmpeg-non-faststart-h264",
+  "license": "CC0-1.0 / Public Domain (synthetic FFmpeg testsrc2 pattern)",
+  "ffmpeg_version": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+  "command": "ffmpeg -y -v error -f lavfi -i \"testsrc2=size=64x64:rate=10:duration=1\" -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 10 -bf 0 -flags +bitexact -fflags +bitexact -map_metadata -1 -movflags -faststart tests/corpus/media/non_faststart_1s.mp4",
+  "bytes": 11782,
+  "sha256": "f2de47f6b25cbd08df2d8d295b8f27560d0a263b771e4d7abbca1dddc98a3969",
+  "blake3": "371219110d759e36517523c3ac8b0924a2a778b2b5e05c1c48324a9b065e2b38",
+  "top_level_boxes": [
+    { "type": "ftyp", "offset": 0, "size": 32 },
+    { "type": "free", "offset": 32, "size": 8 },
+    { "type": "mdat", "offset": 40, "size": 10937 },
+    { "type": "moov", "offset": 10977, "size": 805 }
+  ],
+  "metadata_stripped": true,
+  "expected_contract": "byte-exact",
+  "expected_storage_mode": "split-mp4",
+  "expected_is_fast_start": false,
+  "notes": "Synthetic 1-second 64x64 10fps H.264 clip with mdat preceding moov. Contains zero camera, location, account, device, or proprietary metadata. Makes no claim about universal MP4/MOV support."
+}

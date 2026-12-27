@@ -177,6 +177,31 @@ impl GitTextEngine {
         Ok(self.repo().blob(content)?)
     }
 
+    /// Stream content from `reader` into a Git blob using a fixed 64 KiB
+    /// buffer, returning `(git_oid, blake3_hash, total_bytes)`.
+    pub fn store_blob_reader<R: std::io::Read>(
+        &self,
+        mut reader: R,
+    ) -> GitResult<(Oid, crate::core::Hash, u64)> {
+        use std::io::Write;
+        let repo = self.repo();
+        let mut writer = repo.blob_writer(None)?;
+        let mut hasher = crate::core::Hasher::new();
+        let mut buffer = [0u8; 64 * 1024];
+        let mut total = 0u64;
+        loop {
+            let count = reader.read(&mut buffer)?;
+            if count == 0 {
+                break;
+            }
+            writer.write_all(&buffer[..count])?;
+            hasher.update(&buffer[..count]);
+            total += count as u64;
+        }
+        let oid = writer.commit()?;
+        Ok((oid, hasher.finalize(), total))
+    }
+
     /// Return the byte size of a stored blob from its ODB header without
     /// loading the blob body into memory.
     pub fn blob_size(&self, oid: Oid) -> GitResult<u64> {

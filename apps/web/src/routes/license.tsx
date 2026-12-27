@@ -127,7 +127,7 @@ function LicensePage() {
               </p>
             </div>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Button render={<a href="https://github.com/byronwade/dits" target="_blank" rel="noopener noreferrer" aria-label="View the repository"   />}>
+              <Button render={<a href="https://github.com/byronwade/dits.byronwade.com" target="_blank" rel="noopener noreferrer" aria-label="View the repository"   />}>
                 <GithubIcon data-icon="inline-start" />
                 View the repository
               </Button>

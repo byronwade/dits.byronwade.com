@@ -19,7 +19,7 @@ const schemas = [
   ["source-code-schema", generateSoftwareSourceCodeSchema({
     name: "Dits",
     description: "Open-source, local-first version control for large media and asset pipelines.",
-    codeRepository: "https://github.com/byronwade/dits",
+    codeRepository: "https://github.com/byronwade/dits.byronwade.com",
     programmingLanguage: ["Rust", "TypeScript"],
     runtimePlatform: ["Command line", "Node.js"],
     license: "Apache-2.0 OR MIT",

@@ -36,3 +36,4 @@ Current records:
 - [`0014-record-reversal.md`](0014-record-reversal.md)
 - [`0015-local-tools-and-publication.md`](0015-local-tools-and-publication.md)
 - [`0016-utc-timestamp-compatibility.md`](0016-utc-timestamp-compatibility.md)
+- [`0017-repository-format-v1-and-conformance.md`](0017-repository-format-v1-and-conformance.md)

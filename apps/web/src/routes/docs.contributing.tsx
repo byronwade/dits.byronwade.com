@@ -33,7 +33,7 @@ function ContributingPage() {
         <li>Crash-safety, corruption, and recovery regression tests.</li>
         <li>Generated or redistributable real-media fixtures.</li>
         <li>Deterministic format vectors and compatibility tests.</li>
-        <li>Extend streaming ingest to text/MP4 paths; packfiles and high-object-count storage.</li>
+        <li>Packfiles, multi-pack indexes, hierarchical trees, and high-object-count storage (streaming ingest and Format v1 Level 0 vectors are already Current).</li>
         <li>Fair, reproducible workload comparisons.</li>
         <li>CLI and documentation corrections tied to actual behavior.</li>
       </ul>
@@ -57,7 +57,7 @@ git diff --check`}</code></pre>
 
       <p>
         The complete guide is maintained in
-        <a href="https://github.com/byronwade/dits/blob/main/docs/development/contributing.md"> docs/development/contributing.md</a>.
+        <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/development/contributing.md"> docs/development/contributing.md</a>.
       </p>
     </div>
   );

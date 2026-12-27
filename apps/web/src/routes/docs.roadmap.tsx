@@ -96,10 +96,11 @@ function RoadmapPage() {
 
       <h3>Gate 2: stable format and scale</h3>
       <p>
-        Versioned canonical objects and manifests; finish remaining text/MP4
-        ingest bounds (large classified binary streaming is already Current);
-        packs, indexes, tree objects, garbage collection, and representative
-        end-to-end benchmarks.
+        Format v1 markers, <code>DITSOBJ1</code> envelopes, independent Level 0
+        conformance vectors, and bounded streaming ingest (text, binary, and MP4{" "}
+        <code>mdat</code>) are in place; packs, multi-pack indexes, tree
+        objects, garbage collection, and representative end-to-end scale
+        benchmarks remain next.
       </p>
 
       <h3>Gate 3: semantic media</h3>

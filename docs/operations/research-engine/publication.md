@@ -72,7 +72,7 @@ before a separate `drain`. On an already advanced catalog, restore the
 corresponding private register from backup. Never replace a newer approved
 record with this baseline.
 
-The preview runs a Next production build, starts its standalone server on a
+The preview runs a Vite + TanStack Start production build, serves it on a
 temporary loopback port, compares the served catalog, five indexes, stable
 and versioned URLs, manifest bytes and negative lookups, then exits. No
 persistent service is installed. To read the current site interactively, run
@@ -229,9 +229,9 @@ revision, catalog SHA-256, disclosure scope and destination. Use the existing
 Cloudflare project and a scoped deployment environment. Never put credentials
 in source, screenshots, CLI arguments, website files or reports.
 
-The publication job pins `apps/web/wrangler.jsonc` for the OpenNext build,
-local dry run and dispatch. It rejects a generated deployment redirect in
-the website checkout. The reviewed origin is `dits-byronwade-com-origin`.
+The publication job pins `dist/server/wrangler.json` emitted by the Vite build
+for dry-run and dispatch. It rejects any `.wrangler/deploy/config.json` redirect
+that does not resolve strictly to `dist/server/wrangler.json`. The reviewed origin is `dits-byronwade-com`.
 Keep the public gateway `dits-byronwade-com` and its private configuration
 intact. No direct worker or preview URLs are authorized. Follow the
 [origin, rollback and health checks](../production-release-checklist.md#prepare-production-without-sending)
@@ -244,8 +244,8 @@ python -B -m research.publication promote $releaseSignature
 ```
 
 The second command **can publish**. It validates the release signature,
-rechecks committed inputs, builds the existing OpenNext Worker and verifies
-it using Wrangler dry-run and a local workerd instance before dispatch.
+rechecks committed inputs, builds the TanStack Start + Vite Worker and verifies
+it using the local loopback Worker acceptance check before dispatch.
 Only the deployment child receives explicit `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`. The application verifies the exact approved catalog,
 report markers, old and current URLs and downloaded manifests on

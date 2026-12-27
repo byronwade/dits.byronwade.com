@@ -2,15 +2,18 @@ import { writeFileSync, mkdirSync, statSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { WORKLOADS } from "./workloads.mjs";
 import { validateRecord, emptyDoc } from "./schema.mjs";
 import { derive } from "./cost.mjs";
 
-const HERE = new URL(".", import.meta.url).pathname;
+const HERE = fileURLToPath(new URL(".", import.meta.url));
 const MEDIA = path.join(HERE, "media");
 const ROOT = path.resolve(HERE, "..", "..");
 const profile = process.argv.includes("--profile")
   ? process.argv[process.argv.indexOf("--profile") + 1] : "ci";
+const outArgIdx = process.argv.indexOf("--out");
+const outOverride = outArgIdx !== -1 ? process.argv[outArgIdx + 1] : null;
 
 const runnerModules = await Promise.all(
   ["gitlfs", "restic", "borg", "xdelta3", "ditsGeneric", "ditsFacr"].map((n) =>
@@ -80,8 +83,13 @@ if (profile === "ci") {
 if (process.exitCode) {
   console.error("comparative benchmark failed validation; existing result artifacts were not replaced");
 } else {
-  for (const out of [path.join(HERE, "latest.json"),
-    path.join(ROOT, "apps", "web", "public", "benchmarks", "comparative", "latest.json")]) {
+  const outputs = outOverride
+    ? [path.resolve(outOverride)]
+    : [
+        path.join(HERE, "latest.json"),
+        path.join(ROOT, "apps", "web", "public", "benchmarks", "comparative", "latest.json"),
+      ];
+  for (const out of outputs) {
     mkdirSync(path.dirname(out), { recursive: true });
     writeFileSync(out, JSON.stringify(doc, null, 2) + "\n");
   }

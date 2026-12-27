@@ -256,8 +256,8 @@ dits unlock path/to/file --force`}
       <h2>Report a reproducible problem</h2>
 
       <p>
-        Search <a href="https://github.com/byronwade/dits/issues">GitHub issues</a>
-        and <a href="https://github.com/byronwade/dits/issues/new/choose">structured issue forms</a>.
+        Search <a href="https://github.com/byronwade/dits.byronwade.com/issues">GitHub issues</a>
+        and <a href="https://github.com/byronwade/dits.byronwade.com/issues/new/choose">structured issue forms</a>.
         A new report should include the exact command and error, Dits version,
         platform details, expected behavior, and a minimal fixture you have
         permission to share. Remove secrets, personal data, proprietary media,

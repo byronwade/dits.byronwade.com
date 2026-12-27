@@ -9,7 +9,7 @@ export interface BenchmarkMeta {
 }
 
 export type BenchmarkMetric = "throughput" | "latency" | "count";
-export type BenchmarkUnit = "mb_per_s" | "ops_per_s" | "ms" | "chunks";
+export type BenchmarkUnit = "mb_per_s" | "ops_per_s" | "ms" | "chunks" | "bytes";
 
 export interface BenchmarkEntry {
   timestamp?: string;
@@ -47,4 +47,70 @@ export interface BenchmarkHistory {
     max_per_benchmark: number;
   };
   benchmarks: Record<string, BenchmarkHistoryEntry[]>;
+}
+
+export interface ComparativeRecord {
+  workload: string;
+  workload_label: string;
+  tier: string;
+  tool: string;
+  dataset: { bytes: number; codec: string; label: string };
+  metrics: {
+    stored_bytes: number | null;
+    wire_bytes: number | null;
+    wall_ms: number | null;
+    peak_rss_bytes: number | null;
+    restore_ms: number | null;
+    dedup_pct: number | null;
+  };
+  available: boolean;
+  machine: string;
+  git_sha: string;
+  run_timestamp: string;
+}
+
+export interface ComparativeRun {
+  meta: {
+    profile: string;
+    generated_at: string;
+    git_sha: string;
+    machine: string;
+    tool_versions: Record<string, string>;
+  };
+  records: ComparativeRecord[];
+}
+
+export interface MediaSupportMatrix {
+  schema: number;
+  summary: {
+    total: number;
+    byte_exact: number;
+    split_mp4: number;
+    opaque_fallback: number;
+    malformed_safe: number;
+  };
+  fixtures: Array<{
+    id: string;
+    category: string;
+    contract: string;
+    storage_mode: string;
+    parser_outcome: string;
+    bytes: number;
+    roundtrip_exact: boolean;
+    panic_free: boolean;
+  }>;
+}
+
+export interface FormatConformanceReport {
+  schema: number;
+  format_version: number;
+  verifier: string;
+  summary: {
+    total: number;
+    passed: number;
+    envelopes: number;
+    commits: number;
+    manifests: number;
+    format_configs: number;
+  };
 }

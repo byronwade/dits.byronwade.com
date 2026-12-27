@@ -18,7 +18,7 @@
 // crate so the exact same engine compiles to the CLI and to wasm for the web
 // Playground. Re-exported as `core::hash` / `core::chunk` so the rest of the
 // CLI keeps its existing import paths unchanged.
-pub use dits_core::{chunk, hash};
+pub use dits_core::{chunk, envelope, hash};
 
 mod commit;
 mod filetype;
@@ -36,10 +36,14 @@ pub use chunk::{
     stream_chunk_reader, Chunk, ChunkRef, ChunkStreamError, ChunkerConfig, StreamChunkSummary,
 };
 pub use commit::{Author, Commit};
+// Universal Layer exports
+pub use envelope::{
+    EnvelopeError, EnvelopeHeader, ObjectEncoding, ObjectEnvelope, ObjectKind, ENVELOPE_HEADER_LEN,
+    ENVELOPE_ID_DOMAIN, ENVELOPE_MAGIC,
+};
 // Smart Layer exports
 #[allow(unused_imports)]
 pub use filetype::{FileCategory, FileHandling};
-// Universal Layer exports
 pub use hash::{Hash, Hasher};
 pub use ignore::IgnoreMatcher;
 pub use index::{FileStatus, FileType, Index, IndexEntry, Mp4Metadata, StoredAtom};

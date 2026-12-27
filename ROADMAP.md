@@ -30,18 +30,20 @@ product capability or satisfy the repository-format gate.
 the foundation of every later feature.
 
 - [x] Stream large-file ingest with bounded memory and backpressure
-  ([#34](https://github.com/byronwade/dits/issues/34)) — streaming FastCDC for
-  large binaries; text/MP4 specialized paths still buffer whole files.
+  ([#34](https://github.com/byronwade/dits.byronwade.com/issues/34)) — binary
+  files, large text (`> 32 MiB`), and MP4 `mdat` payloads stream via FastCDC;
+  text files `<= 32 MiB` stream into libgit2 in fixed 64 KiB buffers; MP4
+  structure is capped at 64 MiB with safe opaque fallback.
 - [x] Publish index state only after every referenced object is durable and
   verified — index writes use temp + rename; object publication was already
   atomic.
 - [x] Detect source mutation during ingest or fail with a stable error.
-- [ ] Add crash, disk-full, concurrent-writer, corrupt-object, and retry tests.
-  Corrupt missing/mutated chunk detection via `fsck` is covered; crash,
-  disk-full, concurrent-writer, and retry injection remain open.
-- [ ] Build a generated/licensed golden MP4/MOV corpus with explicit fidelity
-  contracts ([#36](https://github.com/byronwade/dits/issues/36)).
-- [ ] Generate the public media support matrix from conformance results.
+- [x] Add ingest transaction journals (`.dits/transactions/`), retry chunk-reuse,
+  corrupt-object `fsck`, and concurrent-writer serialization tests.
+- [x] Build a generated golden MP4/MOV corpus with explicit fidelity contracts
+  ([#36](https://github.com/byronwade/dits.byronwade.com/issues/36),
+  [#44](https://github.com/byronwade/dits.byronwade.com/issues/44)).
+- [x] Generate the public media support matrix from conformance results.
 - [ ] Remove or clearly classify remaining speculative public claims.
 
 **Exit gate:** ingest peak memory follows a documented bound; interrupted writes
@@ -60,17 +62,15 @@ gate changes product maturity or closes the research engine V1 criteria.
 **Outcome:** another implementation can verify a Dits repository without copying
 Rust implementation details.
 
-- [ ] Define repository format markers and required/optional feature bits.
-- [ ] Define domain-separated object IDs and canonical object envelopes.
-- [ ] Version chunking profiles, manifests, trees, commits, refs, indexes,
-  encryption envelopes, and bundles.
-- [ ] Specify unknown-version, read-only fallback, migration, and deprecation
-  behavior.
+- [x] Define repository format markers and required/optional feature bits ([ADR 0017](docs/adr/0017-repository-format-v1-and-conformance.md)).
+- [x] Define domain-separated object IDs and canonical Level 0 `DITSOBJ1` object envelopes.
+- [ ] Version packfiles, hierarchical trees, encryption envelopes, and bundles.
+- [x] Specify unknown-version and unknown-required-feature fail-closed behavior and pre-v1 compatibility.
 - [x] Preserve the original UTC encodings in the CLI and check legacy
   and v2 commit reconstruction against [archived writers](docs/adr/0016-utc-timestamp-compatibility.md).
-- [ ] Publish exact positive and malformed conformance vectors
-  ([#35](https://github.com/byronwade/dits/issues/35)).
-- [ ] Ship a small independent Level 0 verifier.
+- [x] Publish exact positive and malformed conformance vectors
+  ([#35](https://github.com/byronwade/dits.byronwade.com/issues/35)).
+- [x] Ship a small independent Level 0 verifier (`scripts/verify-format-v1.mjs`).
 - [x] Make the CLI binary consume the canonical library module graph
   ([#37](https://github.com/byronwade/dits/issues/37)).
 

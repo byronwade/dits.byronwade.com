@@ -1,0 +1,220 @@
+{
+  "schema": 1,
+  "blake3_multichunk_2049": "5f4d72f40d7a5f82b15ca2b2e44b1de3c2ef86c426c95c1af0b6879522563030",
+  "envelopes": [
+    {
+      "id": "chunk-raw-valid",
+      "hex": "444954534f424a3101000000000000000000000d646974732d6368756e6b2d7631",
+      "expect_valid": true,
+      "expected_id": "7cd4959428dc4f4cea4855e98e8697202a9d001e1ad77cd52ec9972d77e7d896"
+    },
+    {
+      "id": "blob-raw-valid",
+      "hex": "444954534f424a310200000000000000000000086674797069736f6d",
+      "expect_valid": true,
+      "expected_id": "b7f4e96bf64b91afb9feaf7dc9115cdfa271f0ecfddd0874961ef85a7d4c22fb"
+    },
+    {
+      "id": "chunk-optional-flag-valid",
+      "hex": "444954534f424a310100000100000000000000026f6b",
+      "expect_valid": true,
+      "expected_id": "8bb4814d9306b6295500aa029b52ee36a5d9490ad146577954144df999aeb49b"
+    },
+    {
+      "id": "recipe-binary-valid",
+      "hex": "444954534f424a3106020000000000000000000401020304",
+      "expect_valid": true,
+      "expected_id": "d0cf242a576c129bd6ed7296e12e067b2921f5397c4d5ae46b894b0707a28859"
+    },
+    {
+      "id": "manifest-json-valid",
+      "hex": "444954534f424a310301000000000000000005177b0a202022656e7472696573223a207b0a20202020226d656469612f74616b652e62696e223a207b0a2020202020202270617468223a20226d656469612f74616b652e62696e222c0a202020202020226d6f6465223a2022526567756c6172222c0a2020202020202266696c655f74797065223a2022526567756c6172222c0a2020202020202273796d6c696e6b5f746172676574223a2022222c0a2020202020202273697a65223a2031332c0a20202020202022636f6e74656e745f68617368223a205b0a20202020202020203132342c0a20202020202020203231322c0a20202020202020203134392c0a20202020202020203134382c0a202020202020202034302c0a20202020202020203232302c0a202020202020202037392c0a202020202020202037362c0a20202020202020203233342c0a202020202020202037322c0a202020202020202038352c0a20202020202020203233332c0a20202020202020203134322c0a20202020202020203133342c0a20202020202020203135312c0a202020202020202033322c0a202020202020202034322c0a20202020202020203135372c0a2020202020202020302c0a202020202020202033302c0a202020202020202032362c0a20202020202020203231352c0a20202020202020203132342c0a20202020202020203231332c0a202020202020202034362c0a20202020202020203230312c0a20202020202020203135312c0a202020202020202034352c0a20202020202020203131392c0a20202020202020203233312c0a20202020202020203231362c0a20202020202020203135300a2020202020205d2c0a202020202020226368756e6b73223a205b0a20202020202020207b0a202020202020202020202268617368223a205b0a2020202020202020202020203132342c0a2020202020202020202020203231322c0a2020202020202020202020203134392c0a2020202020202020202020203134382c0a20202020202020202020202034302c0a2020202020202020202020203232302c0a20202020202020202020202037392c0a20202020202020202020202037362c0a2020202020202020202020203233342c0a20202020202020202020202037322c0a20202020202020202020202038352c0a2020202020202020202020203233332c0a2020202020202020202020203134322c0a2020202020202020202020203133342c0a2020202020202020202020203135312c0a20202020202020202020202033322c0a20202020202020202020202034322c0a2020202020202020202020203135372c0a202020202020202020202020302c0a20202020202020202020202033302c0a20202020202020202020202032362c0a2020202020202020202020203231352c0a2020202020202020202020203132342c0a2020202020202020202020203231332c0a20202020202020202020202034362c0a2020202020202020202020203230312c0a2020202020202020202020203135312c0a20202020202020202020202034352c0a2020202020202020202020203131392c0a2020202020202020202020203233312c0a2020202020202020202020203231362c0a2020202020202020202020203135300a202020202020202020205d2c0a20202020202020202020226f6666736574223a20302c0a202020202020202020202273697a65223a2031330a20202020202020207d0a2020202020205d2c0a2020202020202273746f72616765223a2022446974734368756e6b220a202020207d0a20207d0a7d",
+      "expect_valid": true,
+      "expected_id": "76b13137914bf07d126c67befd82815fea790a7600cbbdf7726c1a16bd655c8a"
+    },
+    {
+      "id": "commit-json-valid",
+      "hex": "444954534f424a310401000000000000000002317b2268617368223a5b37342c34382c3131332c3131352c3230362c3231312c3131352c3232302c3232302c39392c32352c34392c3132372c3138392c35302c38342c3134302c3134342c3233362c3138312c3138382c32332c3235312c3133312c3230352c3136332c36302c3136382c392c3138372c33312c3139365d2c22706172656e74223a5b31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31372c31375d2c226d616e6966657374223a5b32332c3135302c37392c3133372c3134332c35382c3233382c302c31342c3139382c3134372c3133392c332c3230392c3137392c3137312c3136322c33372c3133322c3230342c32322c37352c33312c39342c3230372c3139312c3234372c3138362c3136332c36332c39332c3234325d2c226d657373616765223a22466f726d617420763120766563746f7220636f6d6d6974222c22617574686f72223a7b226e616d65223a22416c69636520456469746f72222c22656d61696c223a22616c696365406578616d706c652e696e76616c6964227d2c22636f6d6d6974746572223a7b226e616d65223a22426f62205265766965776572222c22656d61696c223a22626f62406578616d706c652e696e76616c6964227d2c2274696d657374616d70223a22323032362d31322d32375431323a30303a30305a227d",
+      "expect_valid": true,
+      "expected_id": "fa749748af5f236cc6bc957c9accb777c939b67457148be1fe88b6094c8d1cd2"
+    },
+    {
+      "id": "bad-magic",
+      "hex": "584954534f424a3101000000000000000000000d646974732d6368756e6b2d7631",
+      "expect_valid": false,
+      "expected_error": "bad_magic"
+    },
+    {
+      "id": "unknown-kind",
+      "hex": "444954534f424a31630000000000000000000000",
+      "expect_valid": false,
+      "expected_error": "unknown_kind"
+    },
+    {
+      "id": "unknown-encoding",
+      "hex": "444954534f424a31012a00000000000000000000",
+      "expect_valid": false,
+      "expected_error": "unknown_encoding"
+    },
+    {
+      "id": "unsupported-required-flags",
+      "hex": "444954534f424a31010001000000000000000000",
+      "expect_valid": false,
+      "expected_error": "unsupported_required_flags"
+    },
+    {
+      "id": "oversized-chunk-declared",
+      "hex": "444954534f424a31010000000000000001000001",
+      "expect_valid": false,
+      "expected_error": "payload_too_large"
+    },
+    {
+      "id": "truncated-payload",
+      "hex": "444954534f424a3101000000000000000000000d646974732d6368756e6b2d76",
+      "expect_valid": false,
+      "expected_error": "truncated"
+    },
+    {
+      "id": "trailing-bytes",
+      "hex": "444954534f424a3101000000000000000000000d646974732d6368756e6b2d763100",
+      "expect_valid": false,
+      "expected_error": "trailing_bytes"
+    },
+    {
+      "id": "digest-mismatch",
+      "hex": "444954534f424a3101000000000000000000000d646974732d6368756e6b2d7631",
+      "expect_valid": false,
+      "expected_id": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expected_error": "digest_mismatch"
+    }
+  ],
+  "commits": [
+    {
+      "id": "commit-v2-valid",
+      "commit": {
+        "hash": "4a307173ced373dcdc6319317fbd32548c90ecb5bc17fb83cda33ca809bb1fc4",
+        "parent": "1111111111111111111111111111111111111111111111111111111111111111",
+        "parents": [],
+        "manifest": "17964f898f3aee000ec6938b03d1b3aba22584cc164b1f5ecfbff7baa33f5df2",
+        "message": "Format v1 vector commit",
+        "author": {
+          "name": "Alice Editor",
+          "email": "alice@example.invalid"
+        },
+        "committer": {
+          "name": "Bob Reviewer",
+          "email": "bob@example.invalid"
+        },
+        "timestamp": "2026-12-27T12:00:00+00:00"
+      },
+      "expect_valid": true,
+      "expected_scheme": "v2"
+    },
+    {
+      "id": "commit-legacy-bridge-valid",
+      "commit": {
+        "hash": "4bb5b2aa1fafcbbf2b6f8af07f3e4119aa271f66924b182316494e40c32f373e",
+        "parent": null,
+        "parents": [],
+        "manifest": "17964f898f3aee000ec6938b03d1b3aba22584cc164b1f5ecfbff7baa33f5df2",
+        "message": "Legacy commit",
+        "author": {
+          "name": "Alice",
+          "email": "alice@example.invalid"
+        },
+        "committer": {
+          "name": "Alice",
+          "email": "alice@example.invalid"
+        },
+        "timestamp": "2026-07-01T00:00:00+00:00"
+      },
+      "expect_valid": true,
+      "expected_scheme": "legacy-bridge"
+    },
+    {
+      "id": "commit-legacy-tampered-committer",
+      "commit": {
+        "hash": "4bb5b2aa1fafcbbf2b6f8af07f3e4119aa271f66924b182316494e40c32f373e",
+        "parent": null,
+        "parents": [],
+        "manifest": "17964f898f3aee000ec6938b03d1b3aba22584cc164b1f5ecfbff7baa33f5df2",
+        "message": "Legacy commit",
+        "author": {
+          "name": "Alice",
+          "email": "alice@example.invalid"
+        },
+        "committer": {
+          "name": "Eve",
+          "email": "eve@example.invalid"
+        },
+        "timestamp": "2026-07-01T00:00:00+00:00"
+      },
+      "expect_valid": false,
+      "expected_error": "commit_hash_mismatch"
+    }
+  ],
+  "manifests": [
+    {
+      "id": "manifest-valid",
+      "json": "{\n  \"entries\": {\n    \"media/take.bin\": {\n      \"path\": \"media/take.bin\",\n      \"mode\": \"Regular\",\n      \"file_type\": \"Regular\",\n      \"symlink_target\": \"\",\n      \"size\": 13,\n      \"content_hash\": [\n        124,\n        212,\n        149,\n        148,\n        40,\n        220,\n        79,\n        76,\n        234,\n        72,\n        85,\n        233,\n        142,\n        134,\n        151,\n        32,\n        42,\n        157,\n        0,\n        30,\n        26,\n        215,\n        124,\n        213,\n        46,\n        201,\n        151,\n        45,\n        119,\n        231,\n        216,\n        150\n      ],\n      \"chunks\": [\n        {\n          \"hash\": [\n            124,\n            212,\n            149,\n            148,\n            40,\n            220,\n            79,\n            76,\n            234,\n            72,\n            85,\n            233,\n            142,\n            134,\n            151,\n            32,\n            42,\n            157,\n            0,\n            30,\n            26,\n            215,\n            124,\n            213,\n            46,\n            201,\n            151,\n            45,\n            119,\n            231,\n            216,\n            150\n          ],\n          \"offset\": 0,\n          \"size\": 13\n        }\n      ],\n      \"storage\": \"DitsChunk\"\n    }\n  }\n}",
+      "expect_valid": true,
+      "expected_id": "d36138f3c9268316fada7bfa6819859e53604f3fe7329daf538a5082646f4fb1"
+    },
+    {
+      "id": "manifest-duplicate-key",
+      "json": "{\"entries\":{\"a\":{\"path\":\"a\"},\"a\":{\"path\":\"a\"}}}",
+      "expect_valid": false,
+      "expected_error": "duplicate_key"
+    },
+    {
+      "id": "manifest-path-traversal",
+      "json": "{\"entries\":{\"../evil\":{\"path\":\"../evil\"}}}",
+      "expect_valid": false,
+      "expected_error": "invalid_path"
+    },
+    {
+      "id": "manifest-key-path-mismatch",
+      "json": "{\"entries\":{\"a.bin\":{\"path\":\"b.bin\"}}}",
+      "expect_valid": false,
+      "expected_error": "key_path_mismatch"
+    }
+  ],
+  "format_configs": [
+    {
+      "id": "format-v1-default",
+      "config": {
+        "version": 1
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "format-v1-unknown-optional",
+      "config": {
+        "version": 1,
+        "optional_features": [
+          "future-hint"
+        ]
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "format-v2-unsupported",
+      "config": {
+        "version": 2
+      },
+      "expect_valid": false,
+      "expected_error": "unsupported_format_version"
+    },
+    {
+      "id": "format-v1-unknown-required",
+      "config": {
+        "version": 1,
+        "required_features": [
+          "packfiles-v2"
+        ]
+      },
+      "expect_valid": false,
+      "expected_error": "unsupported_required_feature"
+    }
+  ]
+}

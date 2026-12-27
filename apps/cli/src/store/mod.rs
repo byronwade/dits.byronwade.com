@@ -64,7 +64,7 @@ pub use git_engine::{
     BlameLine, BlameResult, DiffHunk, DiffLine, DiffLineType, DiffResult, DiffStats,
     GitEngineError, GitResult, GitStoreStats, GitTextEngine, MergeResult,
 };
-pub use ingest::roundtrip_mp4;
+pub use ingest::{roundtrip_mp4, CompletedIngestFile, IngestTransaction};
 pub use linked::WorkingTree;
 pub use peer::Peer;
 pub use receive::{ReceiveMode, SyncReport};

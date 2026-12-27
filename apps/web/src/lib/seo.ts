@@ -232,12 +232,12 @@ export function generateOrganizationSchema() {
     logo: `${SITE_URL}/icon-512x512.png`,
     description: DEFAULT_DESCRIPTION,
     sameAs: [
-      "https://github.com/byronwade/dits",
+      "https://github.com/byronwade/dits.byronwade.com",
     ],
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "Project issues and questions",
-      url: "https://github.com/byronwade/dits/issues",
+      url: "https://github.com/byronwade/dits.byronwade.com/issues",
     },
   };
 }

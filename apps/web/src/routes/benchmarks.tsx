@@ -55,12 +55,22 @@ function formatValue(entry: BenchmarkEntry): string {
     return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ops/s`;
   }
   if (entry.unit === "ms") {
-    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 1 })} ms`;
+    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 2 })} ms`;
   }
   if (entry.unit === "chunks") {
     return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 0 })} chunks`;
   }
+  if (entry.unit === "bytes") {
+    return `${entry.value.toLocaleString(undefined, { maximumFractionDigits: 0 })} B`;
+  }
   return String(entry.value);
+}
+
+function formatBytes(value: number | null): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(2)} MiB`;
+  if (value >= 1024) return `${(value / 1024).toFixed(1)} KiB`;
+  return `${value.toLocaleString()} B`;
 }
 
 function formatDetail(entry: BenchmarkEntry): string {
@@ -96,7 +106,7 @@ function FallbackBenchmarkCards() {
 }
 
 function CachedBenchmarkCards() {
-  const run = Route.useLoaderData();
+  const { run, comparative, showcase, mediaMatrix, formatReport } = Route.useLoaderData();
   const byName = new Map((run?.results ?? []).map((r) => [r.name, r]));
   const highlights: BenchmarkEntry[] = [];
   for (const name of highlightNames) {
@@ -120,6 +130,10 @@ function CachedBenchmarkCards() {
   const machine = [run?.meta.cpu, run?.meta.arch, run?.meta.platform]
     .filter(Boolean)
     .join(", ");
+  const activeComp = comparative ?? showcase;
+  const activeCompPath = comparative
+    ? "/benchmarks/comparative/ci-latest.json"
+    : "/benchmarks/comparative/latest.json";
 
   return (
     <>
@@ -138,9 +152,135 @@ function CachedBenchmarkCards() {
       </div>
       <Callout type="note" title="Measurement environment" className="mt-6">
         {machine || "See artifact meta"}, {run?.meta.rustc ?? "rustc unknown"}, commit
-        <code> {sha}</code> · recorded {when}.{" "}
-        <a className="underline" href="/benchmarks/latest.json" download>Download this benchmark record</a>
+        <code> {sha}</code> · recorded {when}. On Windows, <code>atomic::write_out</code> calls
+        per-chunk <code>sync_all()</code> (NTFS durability barrier), so loose-chunk ingest latency
+        exceeds Linux batched directory flush runs stored in{" "}
+        <a className="underline" href="/benchmarks/history.json" download>history.json</a>.{" "}
+        <a className="underline" href="/benchmarks/latest.json" download>Download latest.json</a>
       </Callout>
+
+      <div className="mt-10 overflow-x-auto rounded-lg border border-border">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-border bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3">Benchmark</th>
+              <th className="px-4 py-3">Suite</th>
+              <th className="px-4 py-3 text-right">Measured value</th>
+              <th className="px-4 py-3 text-right">Iters</th>
+              <th className="px-4 py-3 text-right">Payload</th>
+              <th className="px-4 py-3 text-right">Total ms</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {(run?.results ?? []).map((entry) => (
+              <tr key={`${entry.suite}:${entry.name}`}>
+                <td className="px-4 py-2.5 font-medium">{entry.name}</td>
+                <td className="px-4 py-2.5 text-muted-foreground"><code>{entry.suite}</code></td>
+                <td className="px-4 py-2.5 text-right font-mono">{formatValue(entry)}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{entry.iterations ?? "—"}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{formatBytes(entry.bytes_per_iter ?? null)}</td>
+                <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                  {entry.elapsed_ms_total != null ? entry.elapsed_ms_total.toFixed(2) : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {activeComp && activeComp.records.length > 0 && (
+        <div className="mt-12">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">Measured media workloads</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {activeComp.meta.machine} · commit <code>{activeComp.meta.git_sha.slice(0, 12)}</code> ·{" "}
+                {activeComp.meta.generated_at.slice(0, 10)} · includes honest 0% generic-chunking cases.
+              </p>
+            </div>
+            <a className="text-sm underline" href={activeCompPath} download>
+              Download comparative JSON
+            </a>
+          </div>
+          <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Workload</th>
+                  <th className="px-4 py-3">Tool</th>
+                  <th className="px-4 py-3 text-right">Dataset</th>
+                  <th className="px-4 py-3 text-right">Stored</th>
+                  <th className="px-4 py-3 text-right">Dedup %</th>
+                  <th className="px-4 py-3 text-right">Wall ms</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {activeComp.records.filter((r) => r.available).map((rec) => (
+                  <tr key={`${rec.workload}:${rec.tool}`}>
+                    <td className="px-4 py-2.5 font-medium">{rec.workload_label}</td>
+                    <td className="px-4 py-2.5 text-muted-foreground"><code>{rec.tool}</code></td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{formatBytes(rec.dataset.bytes || null)}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">{formatBytes(rec.metrics.stored_bytes)}</td>
+                    <td className="px-4 py-2.5 text-right font-mono">
+                      {rec.metrics.dedup_pct != null ? `${rec.metrics.dedup_pct.toFixed(1)}%` : "—"}
+                    </td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                      {rec.metrics.wall_ms != null ? rec.metrics.wall_ms.toFixed(1) : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {(mediaMatrix || formatReport) && (
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          {mediaMatrix && (
+            <Card>
+              <CardHeader>
+                <CardDescription>Golden media conformance matrix</CardDescription>
+                <CardTitle className="text-2xl">
+                  {mediaMatrix.summary.total} fixtures verified
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm text-muted-foreground">
+                <p>
+                  {mediaMatrix.summary.split_mp4} split-MP4 ·{" "}
+                  {mediaMatrix.summary.opaque_fallback} opaque fallback ·{" "}
+                  {mediaMatrix.summary.malformed_safe} malformed safely rejected ·{" "}
+                  {mediaMatrix.summary.byte_exact} byte-exact contracts.
+                </p>
+                <a className="underline" href="/benchmarks/media-support-matrix.json" download>
+                  Download media-support-matrix.json
+                </a>
+              </CardContent>
+            </Card>
+          )}
+          {formatReport && (
+            <Card>
+              <CardHeader>
+                <CardDescription>Repository Format v{formatReport.format_version} Level 0 verifier</CardDescription>
+                <CardTitle className="text-2xl">
+                  {formatReport.summary.passed}/{formatReport.summary.total} vectors passed
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm text-muted-foreground">
+                <p>
+                  {formatReport.summary.envelopes} envelopes ·{" "}
+                  {formatReport.summary.commits} commits ·{" "}
+                  {formatReport.summary.manifests} manifests ·{" "}
+                  {formatReport.summary.format_configs} format configs.
+                </p>
+                <a className="underline" href="/benchmarks/format-v1-report.json" download>
+                  Download format-v1-report.json
+                </a>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -293,7 +433,7 @@ function BenchmarksPage() {
             <Button
               render={
                 <a
-                  href="https://github.com/byronwade/dits/blob/main/benchmarks/latest.json"
+                  href="https://github.com/byronwade/dits.byronwade.com/blob/main/benchmarks/latest.json"
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="View raw results"
