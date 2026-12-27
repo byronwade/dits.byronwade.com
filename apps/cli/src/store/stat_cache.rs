@@ -33,7 +33,7 @@ use super::atomic::replace_file;
 use crate::core::{Hash, Hasher};
 
 const CACHE_FILE: &str = "stat-cache";
-const CACHE_VERSION: u32 = 1;
+const CACHE_VERSION: u32 = 2;
 const MAX_CACHE_BYTES: u64 = 256 * 1024 * 1024;
 
 /// Safety margin for filesystems with sub-second timestamps. Linux updates them
@@ -51,10 +51,116 @@ const HASH_BUFFER_BYTES: usize = 4 * 1024 * 1024;
 pub(crate) struct Fingerprint {
     size:        u64,
     modified_ns: i128,
-    /// Inode change time on Unix; equal to `modified_ns` elsewhere.
+    /// Inode change time on Unix; NTFS `ChangeTime` on Windows (or
+    /// `modified_ns` when unavailable).
     changed_ns:  i128,
-    inode:       u64,
+    inode:       u128,
     device:      u64,
+    mode:        u32,
+}
+
+#[cfg(windows)]
+mod win_meta {
+    use std::{
+        ffi::c_void,
+        fs::OpenOptions,
+        os::windows::{fs::OpenOptionsExt, io::AsRawHandle},
+        path::Path,
+    };
+
+    const FILE_READ_ATTRIBUTES_ZERO: u32 = 0;
+    const FILE_SHARE_ALL: u32 = 0x1 | 0x2 | 0x4;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    const FILE_BASIC_INFO_CLASS: i32 = 0;
+    const FILE_ID_INFO_CLASS: i32 = 18;
+    const WINDOWS_TO_UNIX_EPOCH_100NS: i128 = 116_444_736_000_000_000;
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct FileBasicInfo {
+        creation_time:    i64,
+        last_access_time: i64,
+        last_write_time:  i64,
+        change_time:      i64,
+        file_attributes:  u32,
+        _reserved:        u32,
+    }
+
+    #[repr(C)]
+    #[derive(Default)]
+    struct FileIdInfo {
+        volume_serial_number: u64,
+        file_id:              [u8; 16],
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetFileInformationByHandleEx(
+            file: *mut c_void,
+            info_class: i32,
+            buffer: *mut c_void,
+            buffer_size: u32,
+        ) -> i32;
+    }
+
+    pub(super) struct WinMeta {
+        pub changed_ns: Option<i128>,
+        pub device:     u64,
+        pub inode:      u128,
+        pub mode:       Option<u32>,
+    }
+
+    fn filetime_to_unix_ns(ticks: i64) -> Option<i128> {
+        (ticks > 0).then(|| (i128::from(ticks) - WINDOWS_TO_UNIX_EPOCH_100NS) * 100)
+    }
+
+    pub(super) fn query(path: &Path) -> Option<WinMeta> {
+        let file = OpenOptions::new()
+            .access_mode(FILE_READ_ATTRIBUTES_ZERO)
+            .share_mode(FILE_SHARE_ALL)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(path)
+            .ok()?;
+        let handle = file.as_raw_handle();
+
+        let mut basic = FileBasicInfo::default();
+        // SAFETY: `handle` is open for the call and `basic` matches Win32
+        // FILE_BASIC_INFO.
+        let basic_ok = unsafe {
+            GetFileInformationByHandleEx(
+                handle,
+                FILE_BASIC_INFO_CLASS,
+                (&mut basic as *mut FileBasicInfo).cast(),
+                std::mem::size_of::<FileBasicInfo>() as u32,
+            )
+        } != 0;
+
+        let mut id = FileIdInfo::default();
+        // SAFETY: `handle` is open for the call and `id` matches Win32 FILE_ID_INFO.
+        let id_ok = unsafe {
+            GetFileInformationByHandleEx(
+                handle,
+                FILE_ID_INFO_CLASS,
+                (&mut id as *mut FileIdInfo).cast(),
+                std::mem::size_of::<FileIdInfo>() as u32,
+            )
+        } != 0;
+
+        Some(WinMeta {
+            changed_ns: if basic_ok {
+                filetime_to_unix_ns(basic.change_time)
+            } else {
+                None
+            },
+            device:     if id_ok { id.volume_serial_number } else { 0 },
+            inode:      if id_ok {
+                u128::from_le_bytes(id.file_id)
+            } else {
+                0
+            },
+            mode:       basic_ok.then_some(basic.file_attributes),
+        })
+    }
 }
 
 impl Fingerprint {
@@ -68,12 +174,57 @@ impl Fingerprint {
                 modified_ns,
                 changed_ns: i128::from(metadata.ctime()) * 1_000_000_000
                     + i128::from(metadata.ctime_nsec()),
-                inode: metadata.ino(),
+                inode: u128::from(metadata.ino()),
                 device: metadata.dev(),
+                mode: metadata.mode(),
             }
         }
-        #[cfg(not(unix))]
-        Self { size: metadata.len(), modified_ns, changed_ns: modified_ns, inode: 0, device: 0 }
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            Self {
+                size: metadata.len(),
+                modified_ns,
+                changed_ns: modified_ns,
+                inode: 0,
+                device: 0,
+                mode: metadata.file_attributes(),
+            }
+        }
+        #[cfg(not(any(unix, windows)))]
+        Self {
+            size: metadata.len(),
+            modified_ns,
+            changed_ns: modified_ns,
+            inode: 0,
+            device: 0,
+            mode: 0,
+        }
+    }
+
+    /// Richer fingerprint that queries `FILE_ID_INFO` and `ChangeTime` on
+    /// Windows (falling back cleanly to [`Fingerprint::of`] when unsupported).
+    pub(crate) fn of_path(path: &Path, metadata: &Metadata) -> Self {
+        #[cfg(windows)]
+        {
+            let mut fp = Self::of(metadata);
+            if let Some(extra) = win_meta::query(path) {
+                if let Some(changed_ns) = extra.changed_ns {
+                    fp.changed_ns = changed_ns;
+                }
+                fp.device = extra.device;
+                fp.inode = extra.inode;
+                if let Some(mode) = extra.mode {
+                    fp.mode = mode;
+                }
+            }
+            fp
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = path;
+            Self::of(metadata)
+        }
     }
 
     pub(crate) fn size(&self) -> u64 {
@@ -92,7 +243,7 @@ impl Fingerprint {
     /// How long after the newest timestamp an observation must be made before a
     /// later write is guaranteed to look different.
     fn margin(&self) -> Duration {
-        if self.modified_ns % 1_000_000_000 == 0 {
+        if self.modified_ns % 1_000_000_000 == 0 || self.changed_ns % 1_000_000_000 == 0 {
             COARSE_CLOCK_MARGIN
         } else {
             FINE_CLOCK_MARGIN
@@ -173,6 +324,7 @@ impl StatCache {
     }
 
     /// The hash recorded for `path`, if the file provably has not changed.
+    #[allow(dead_code)]
     pub(crate) fn lookup(&self, path: &str, metadata: &Metadata) -> Option<Hash> {
         let record = self.files.get(path)?;
         (record.fingerprint == Fingerprint::of(metadata)
@@ -180,17 +332,30 @@ impl StatCache {
         .then_some(record.content_hash)
     }
 
+    /// Path-aware lookup capturing Windows `FILE_ID_INFO` and `ChangeTime`.
+    pub(crate) fn lookup_path(
+        &self,
+        path: &str,
+        full_path: &Path,
+        metadata: &Metadata,
+    ) -> Option<Hash> {
+        let record = self.files.get(path)?;
+        (record.fingerprint == Fingerprint::of_path(full_path, metadata)
+            && record.fingerprint.settled_at(record.observed_ns))
+        .then_some(record.content_hash)
+    }
+
     /// Hash of the file at `full_path`, read only if the cache cannot answer.
     pub(crate) fn content_hash(&mut self, path: &str, full_path: &Path) -> io::Result<Hash> {
         let before = fs::metadata(full_path)?;
-        if let Some(hash) = self.lookup(path, &before) {
+        if let Some(hash) = self.lookup_path(path, full_path, &before) {
             return Ok(hash);
         }
         let observed_ns = nanoseconds(SystemTime::now());
         let (hash, _) = hash_file(full_path)?;
         // Only remember the hash if the file held still while it was read.
-        let fingerprint = Fingerprint::of(&before);
-        if Fingerprint::of(&fs::metadata(full_path)?) == fingerprint {
+        let fingerprint = Fingerprint::of_path(full_path, &before);
+        if Fingerprint::of_path(full_path, &fs::metadata(full_path)?) == fingerprint {
             self.insert(path, Record { fingerprint, observed_ns, content_hash: hash });
         }
         Ok(hash)
@@ -201,11 +366,31 @@ impl StatCache {
     ///
     /// The record only becomes useful once the file has settled; see
     /// [`StatCache::wait_until_settled`].
+    #[allow(dead_code)]
     pub(crate) fn remember(&mut self, path: &str, metadata: &Metadata, content_hash: Hash) {
         self.insert(
             path,
             Record {
                 fingerprint: Fingerprint::of(metadata),
+                observed_ns: nanoseconds(SystemTime::now()),
+                content_hash,
+            },
+        );
+    }
+
+    /// Path-aware [`StatCache::remember`] including Windows `FILE_ID_INFO` and
+    /// `ChangeTime`.
+    pub(crate) fn remember_path(
+        &mut self,
+        path: &str,
+        full_path: &Path,
+        metadata: &Metadata,
+        content_hash: Hash,
+    ) {
+        self.insert(
+            path,
+            Record {
+                fingerprint: Fingerprint::of_path(full_path, metadata),
                 observed_ns: nanoseconds(SystemTime::now()),
                 content_hash,
             },
@@ -369,5 +554,53 @@ mod tests {
         assert_eq!(hash_file(&file).unwrap(), (Hasher::hash(&data), data.len() as u64));
         fs::write(&file, b"").unwrap();
         assert_eq!(hash_file(&file).unwrap(), (Hasher::hash(b""), 0));
+    }
+
+    #[test]
+    fn whole_second_changed_ns_triggers_coarse_clock_margin() {
+        let fp = Fingerprint {
+            size:        10,
+            modified_ns: 1_700_000_000_123_456_789,
+            changed_ns:  1_700_000_000_000_000_000,
+            inode:       1,
+            device:      1,
+            mode:        0o644,
+        };
+        assert_eq!(fp.margin(), COARSE_CLOCK_MARGIN);
+    }
+
+    #[test]
+    fn legacy_v1_cache_is_ignored_and_rebuilt() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("clip.bin");
+        fs::write(&file, b"frames").unwrap();
+        let v1_bytes = bincode::serialize(&(1u32, BTreeMap::<String, Vec<u8>>::new())).unwrap();
+        fs::write(temp.path().join(CACHE_FILE), v1_bytes).unwrap();
+        let mut cache = StatCache::load(temp.path());
+        assert_eq!(cache.content_hash("clip.bin", &file).unwrap(), Hasher::hash(b"frames"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_fingerprint_captures_file_id_and_change_time_on_mtime_restore() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("clip.bin");
+        fs::write(&file, b"before").unwrap();
+        settle(&file);
+        let fp = Fingerprint::of_path(&file, &fs::metadata(&file).unwrap());
+        assert_ne!(fp.device, 0);
+        assert_ne!(fp.inode, 0);
+
+        let mut cache = StatCache::load(temp.path());
+        cache.content_hash("clip.bin", &file).unwrap();
+        let modified = fs::metadata(&file).unwrap().modified().unwrap();
+        fs::write(&file, b"after!").unwrap();
+        File::options()
+            .write(true)
+            .open(&file)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+        assert_eq!(cache.content_hash("clip.bin", &file).unwrap(), Hasher::hash(b"after!"));
     }
 }

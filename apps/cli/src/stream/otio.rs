@@ -29,13 +29,25 @@ struct Stack {
 #[derive(Deserialize)]
 struct Track {
     #[serde(default)]
+    name:     String,
+    #[serde(default)]
+    kind:     String,
+    #[serde(default = "default_true")]
+    enabled:  bool,
+    #[serde(default)]
     children: Vec<Item>,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 /// A track item. Clips carry a media reference + source range; gaps/others are
-/// tolerated and skipped.
+/// reported explicitly in [`parse_otio_detailed`].
 #[derive(Deserialize)]
 struct Item {
+    #[serde(rename = "OTIO_SCHEMA", default)]
+    schema:          String,
     #[serde(default)]
     media_reference: Option<MediaRef>,
     #[serde(default)]
@@ -57,6 +69,32 @@ struct TimeRange {
 #[derive(Deserialize)]
 struct RationalTime {
     value: f64,
+    #[serde(default)]
+    rate:  Option<f64>,
+}
+
+/// Structured diagnostic for skipped or rescaled OTIO items.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OtioDiagnostic {
+    pub path:   String,
+    pub schema: String,
+    pub reason: String,
+}
+
+/// One parsed track with its resolved clips.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OtioTrack {
+    pub name:    String,
+    pub kind:    String,
+    pub enabled: bool,
+    pub clips:   Vec<ImportClip>,
+}
+
+/// Full multi-track OTIO import result with explicit diagnostics.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OtioImportReport {
+    pub tracks:      Vec<OtioTrack>,
+    pub diagnostics: Vec<OtioDiagnostic>,
 }
 
 /// One resolved clip: a contiguous frame range taken from a named source.
@@ -67,33 +105,85 @@ pub struct ImportClip {
     pub count:  usize,
 }
 
-/// Parse an OTIO JSON document into the ordered clips of its first clip-bearing
-/// video track.
-pub fn parse_otio(json: &str) -> Result<Vec<ImportClip>> {
+fn validate_rational(rt: &RationalTime) -> Result<(f64, f64)> {
+    if !rt.value.is_finite() {
+        bail!("OTIO RationalTime value must be finite, got {}", rt.value);
+    }
+    let rate = rt.rate.unwrap_or(1.0);
+    if !rate.is_finite() || rate <= 0.0 {
+        bail!("OTIO RationalTime rate must be finite and positive, got {rate}");
+    }
+    Ok((rt.value, rate))
+}
+
+/// Parse an OTIO JSON document preserving every track and reporting skipped or
+/// rescaled constructs explicitly.
+pub fn parse_otio_detailed(json: &str) -> Result<OtioImportReport> {
     let tl: Timeline = serde_json::from_str(json).context("parse OTIO json")?;
-    // Use the first track that actually contains clips (the primary video
-    // track).
-    for track in &tl.tracks.children {
+    let mut tracks = Vec::new();
+    let mut diagnostics = Vec::new();
+
+    for (ti, track) in tl.tracks.children.iter().enumerate() {
+        if !track.enabled {
+            diagnostics.push(OtioDiagnostic {
+                path:   format!("tracks[{ti}]"),
+                schema: "Track".into(),
+                reason: "disabled_track".into(),
+            });
+        }
         let mut clips = Vec::new();
-        for item in &track.children {
-            // Skip gaps / non-clip items (no media reference or no source
-            // range).
+        for (ci, item) in track.children.iter().enumerate() {
             let (Some(mref), Some(range)) = (&item.media_reference, &item.source_range) else {
+                diagnostics.push(OtioDiagnostic {
+                    path:   format!("tracks[{ti}].children[{ci}]"),
+                    schema: if item.schema.is_empty() {
+                        "Unknown".into()
+                    } else {
+                        item.schema.clone()
+                    },
+                    reason: "passthrough_only".into(),
+                });
                 continue;
             };
             let source = mref
                 .target_url
                 .clone()
                 .context("clip media_reference has no target_url")?;
-            let start = range.start_time.value.round() as i64;
-            let count = range.duration.value.round() as i64;
+            let (start_val, start_rate) = validate_rational(&range.start_time)?;
+            let (dur_val, dur_rate) = validate_rational(&range.duration)?;
+            let start = start_val.round() as i64;
+            let count = if start_rate.to_bits() != dur_rate.to_bits() {
+                diagnostics.push(OtioDiagnostic {
+                    path:   format!("tracks[{ti}].children[{ci}].source_range.duration"),
+                    schema: "RationalTime".into(),
+                    reason: format!("rate_rescaled:{dur_rate}->{start_rate}"),
+                });
+                (dur_val * (start_rate / dur_rate)).round() as i64
+            } else {
+                dur_val.round() as i64
+            };
             if start < 0 || count < 0 {
                 bail!("clip has negative source_range (start {start}, count {count})");
             }
             clips.push(ImportClip { source, start: start as usize, count: count as usize });
         }
-        if !clips.is_empty() {
-            return Ok(clips);
+        tracks.push(OtioTrack {
+            name: track.name.clone(),
+            kind: track.kind.clone(),
+            enabled: track.enabled,
+            clips,
+        });
+    }
+    Ok(OtioImportReport { tracks, diagnostics })
+}
+
+/// Parse an OTIO JSON document into the ordered clips of its first clip-bearing
+/// video track.
+pub fn parse_otio(json: &str) -> Result<Vec<ImportClip>> {
+    let report = parse_otio_detailed(json)?;
+    for track in report.tracks {
+        if !track.clips.is_empty() {
+            return Ok(track.clips);
         }
     }
     Ok(Vec::new())
@@ -217,5 +307,41 @@ mod tests {
         // unknown source
         let unknown = vec![ImportClip { source: "other.mp4".into(), start: 0, count: 1 }];
         assert!(timeline_to_manifest(&unknown, &sources).is_err());
+    }
+
+    #[test]
+    fn detailed_parse_reports_gaps_rescales_rates_and_rejects_bad_rate() {
+        let report = parse_otio_detailed(DOC).unwrap();
+        assert_eq!(report.tracks.len(), 1);
+        assert!(report.diagnostics.iter().any(|d| d.schema == "Gap.1"));
+
+        let bad_rate = r#"
+        { "OTIO_SCHEMA": "Timeline.1",
+          "tracks": { "OTIO_SCHEMA": "Stack.1", "children": [
+            { "OTIO_SCHEMA": "Track.1", "children": [
+              { "OTIO_SCHEMA": "Clip.1",
+                "media_reference": { "target_url": "src.mp4" },
+                "source_range": {
+                  "start_time": {"value": 0, "rate": 0},
+                  "duration":   {"value": 5, "rate": 24}
+                } } ] } ] } }"#;
+        assert!(parse_otio_detailed(bad_rate).is_err());
+
+        let rescaled = r#"
+        { "OTIO_SCHEMA": "Timeline.1",
+          "tracks": { "OTIO_SCHEMA": "Stack.1", "children": [
+            { "OTIO_SCHEMA": "Track.1", "children": [
+              { "OTIO_SCHEMA": "Clip.1",
+                "media_reference": { "target_url": "src.mp4" },
+                "source_range": {
+                  "start_time": {"value": 10, "rate": 24},
+                  "duration":   {"value": 20, "rate": 48}
+                } } ] } ] } }"#;
+        let rep = parse_otio_detailed(rescaled).unwrap();
+        assert_eq!(rep.tracks[0].clips[0].count, 10);
+        assert!(rep
+            .diagnostics
+            .iter()
+            .any(|d| d.reason.starts_with("rate_rescaled:")));
     }
 }

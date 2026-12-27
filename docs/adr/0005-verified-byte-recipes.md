@@ -194,7 +194,10 @@ repository. Use the updated CLI on every peer before writing these entries.
 The fetch handshake advertises a reader generation. Generation 1 reads the
 original kinds 1…3 and transforms through 6. Generation 2 adds kind 4,
 generation 3 adds transform 7, generation 4 adds kind 5, generation 5
-adds transform 8, generation 6 adds transform 9 and generation 7 adds assembly piece 3. A newer reader accepts older senders. An older
+adds transform 8, generation 6 adds transform 9 and generation 7 adds assembly piece 3.
+Generations 8, 9, and 10 are specified in [ADR 0011](0011-record-fields.md),
+[ADR 0013](0013-escaped-prefix.md), and [ADR 0014](0014-record-reversal.md),
+matching `peer.rs` and [STATUS.md](../STATUS.md). A newer reader accepts older senders. An older
 reader rejects an unsupported generation, even on a branch without edits. Unsupported
 versions fail before publication. Export a prior or new version via `dits cat
 FILE --source REV --output NEW_FILE` or a verified archive to move bytes to

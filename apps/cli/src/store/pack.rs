@@ -233,7 +233,9 @@ impl PackWriter {
         let index = PackIndex::from_entries(pack_checksum, entries)?;
         let idx_bytes = index.encode()?;
         atomic::replace_file(&self.staging_dir, &self.index_dest, &idx_bytes)?;
-        atomic::sync_directory(&self.staging_dir);
+        if self.index_dest.parent() != Some(self.staging_dir.as_path()) {
+            atomic::sync_directory(&self.staging_dir);
+        }
 
         Ok(SealedPack {
             pack_path: self.pack_dest.clone(),
@@ -287,18 +289,48 @@ impl PackReader {
         self.index.lookup(hash).is_some()
     }
 
+    /// Return whether `(kind, hash)` exists in this pack's index.
+    pub fn has_typed(&self, kind: ObjectKind, hash: &Hash) -> bool {
+        self.index.lookup_typed(kind, hash).is_some()
+    }
+
     /// Seek directly to `hash`, read only that record, and verify BLAKE3.
     pub fn read_verified(&self, hash: &Hash) -> Result<Vec<u8>, PackStoreError> {
         let entry = self
             .index
             .lookup(hash)
             .ok_or(PackStoreError::NotFound(*hash))?;
+        self.read_entry_verified(entry, hash, None)
+    }
+
+    /// Seek directly to `(kind, hash)`, verify record kind, and verify BLAKE3.
+    pub fn read_verified_typed(
+        &self,
+        kind: ObjectKind,
+        hash: &Hash,
+    ) -> Result<Vec<u8>, PackStoreError> {
+        let entry = self
+            .index
+            .lookup_typed(kind, hash)
+            .ok_or(PackStoreError::NotFound(*hash))?;
+        self.read_entry_verified(entry, hash, Some(kind))
+    }
+
+    fn read_entry_verified(
+        &self,
+        entry: PackIndexEntry,
+        hash: &Hash,
+        expected_kind: Option<ObjectKind>,
+    ) -> Result<Vec<u8>, PackStoreError> {
         let mut file = File::open(&self.pack_path)?;
         file.seek(SeekFrom::Start(entry.offset))?;
 
         let mut raw_hdr = [0u8; PACK_RECORD_HEADER_LEN];
         file.read_exact(&mut raw_hdr)?;
         let header = PackRecordHeader::decode(&raw_hdr)?;
+        if expected_kind.is_some_and(|k| header.kind != k) {
+            return Err(PackStoreError::NotFound(*hash));
+        }
         if header.hash != *hash || header.payload_len != entry.payload_len {
             return Err(PackError::DigestMismatch.into());
         }

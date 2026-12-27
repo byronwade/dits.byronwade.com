@@ -683,9 +683,10 @@ impl Repository {
         if let Some(newest) = newest {
             StatCache::wait_until_settled(&newest);
             for (path, entry) in plan.writes.iter().chain(&plan.chmods) {
-                let metadata = fs::metadata(self.resolve_worktree_path(path)?)?;
+                let full = self.resolve_worktree_path(path)?;
+                let metadata = fs::metadata(&full)?;
                 if metadata.len() == entry.size {
-                    cache.remember(path, &metadata, entry.content_hash);
+                    cache.remember_path(path, &full, &metadata, entry.content_hash);
                 }
             }
         }

@@ -59,6 +59,16 @@ function hueFor(hash: string): number {
   return h;
 }
 
+function toByteNumber(v: number | bigint): number {
+  if (typeof v === "bigint") {
+    if (v > BigInt(Number.MAX_SAFE_INTEGER) || v < BigInt(Number.MIN_SAFE_INTEGER)) {
+      throw new RangeError(`Byte count ${v.toString()} exceeds JS safe integer precision`);
+    }
+    return Number(v);
+  }
+  return v;
+}
+
 function formatBytes(n: number): string {
   if (n < 1024) return `${Math.round(n)} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
@@ -108,12 +118,16 @@ export function PlaygroundClient() {
   const recompute = useCallback(
     (data: Uint8Array, key: keyof typeof Profile) => {
       if (!ready) return;
-      const result = wasmChunk(data, Profile[key]) as { offset: number; length: number; hash: string }[];
+      const result = wasmChunk(data, Profile[key]) as {
+        offset: number | bigint;
+        length: number | bigint;
+        hash: string;
+      }[];
       const known = store.current;
       setChunks(
         result.map((c) => ({
-          offset: c.offset,
-          length: c.length,
+          offset: toByteNumber(c.offset),
+          length: toByteNumber(c.length),
           hash: c.hash,
           isNew: !known.has(c.hash),
         })),

@@ -11,9 +11,9 @@ use wasm_bindgen::prelude::*;
 #[wasm_bindgen(getter_with_clone)]
 pub struct Chunk {
     /// Byte offset of this chunk within the input.
-    pub offset: u32,
+    pub offset: u64,
     /// Length of this chunk in bytes.
-    pub length: u32,
+    pub length: u64,
     /// Full BLAKE3 content address as a hex string.
     pub hash: String,
 }
@@ -40,6 +40,14 @@ fn config_for(profile: Profile) -> ChunkerConfig {
     }
 }
 
+fn chunk_from_ref(r: dits_core::ChunkRef) -> Chunk {
+    Chunk {
+        offset: r.offset,
+        length: r.size,
+        hash: r.hash.to_hex().to_string(),
+    }
+}
+
 /// Chunk a buffer with the real engine and return one [`Chunk`] per piece.
 ///
 /// This is exactly what the CLI computes in `chunk_data_with_refs` — same
@@ -48,13 +56,7 @@ fn config_for(profile: Profile) -> ChunkerConfig {
 #[wasm_bindgen]
 pub fn chunk(data: &[u8], profile: Profile) -> Vec<Chunk> {
     let (_chunks, refs) = chunk_data_with_refs(data, &config_for(profile));
-    refs.into_iter()
-        .map(|r| Chunk {
-            offset: r.offset as u32,
-            length: r.size as u32,
-            hash: r.hash.to_hex().to_string(),
-        })
-        .collect()
+    refs.into_iter().map(chunk_from_ref).collect()
 }
 
 /// BLAKE3 content address of a whole buffer, as hex. Handy for a quick
@@ -62,4 +64,34 @@ pub fn chunk(data: &[u8], profile: Profile) -> Vec<Chunk> {
 #[wasm_bindgen]
 pub fn hash_hex(data: &[u8]) -> String {
     dits_core::Hasher::hash(data).to_hex().to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dits_core::{ChunkRef, Hasher};
+
+    #[test]
+    fn chunk_from_ref_preserves_offsets_and_lengths_past_u32_max() {
+        let large_offset = u64::from(u32::MAX) + 4096;
+        let large_length = u64::from(u32::MAX) + 1;
+        let expected_hash = Hasher::hash(b"dits-wasm-u64-test");
+        let chunk = chunk_from_ref(ChunkRef::new(expected_hash, large_offset, large_length));
+        assert_eq!(chunk.offset, large_offset);
+        assert_eq!(chunk.length, large_length);
+        assert_eq!(chunk.hash, expected_hash.to_hex());
+    }
+
+    #[test]
+    fn chunk_matches_dits_core_chunk_data_with_refs() {
+        let data: Vec<u8> = (0..32_768).map(|i| ((i * 37 + 13) % 251) as u8).collect();
+        let (_raw, expected) = chunk_data_with_refs(&data, &ChunkerConfig::small());
+        let got = chunk(&data, Profile::Demo);
+        assert_eq!(got.len(), expected.len());
+        for (a, b) in got.iter().zip(expected.iter()) {
+            assert_eq!(a.offset, b.offset);
+            assert_eq!(a.length, b.size);
+            assert_eq!(a.hash, b.hash.to_hex());
+        }
+    }
 }

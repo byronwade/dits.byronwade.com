@@ -195,6 +195,10 @@ fn build_vectors() -> ConformanceVectors {
     huge[..8].copy_from_slice(ENVELOPE_MAGIC);
     huge[8] = ObjectKind::Chunk as u8;
     huge[12..20].copy_from_slice(&(16u64 * 1024 * 1024 + 1).to_be_bytes());
+    let mut huge_commit = [0u8; 20];
+    huge_commit[..8].copy_from_slice(ENVELOPE_MAGIC);
+    huge_commit[8] = ObjectKind::Commit as u8;
+    huge_commit[12..20].copy_from_slice(&(4u64 * 1024 * 1024 + 1).to_be_bytes());
     let mut truncated = chunk_env.encode().unwrap();
     truncated.pop();
     let mut trailing = chunk_env.encode().unwrap();
@@ -274,6 +278,13 @@ fn build_vectors() -> ConformanceVectors {
         EnvelopeVector {
             id:             "oversized-chunk-declared".into(),
             hex:            hex::encode(huge),
+            expect_valid:   false,
+            expected_id:    None,
+            expected_error: Some("payload_too_large".into()),
+        },
+        EnvelopeVector {
+            id:             "oversized-commit-declared".into(),
+            hex:            hex::encode(huge_commit),
             expect_valid:   false,
             expected_id:    None,
             expected_error: Some("payload_too_large".into()),

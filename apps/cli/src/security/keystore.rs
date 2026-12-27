@@ -10,19 +10,8 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     encryption::{decrypt_with_key, encrypt_with_key},
-    keys::{derive_keys, generate_salt, Argon2Params, KeyBundle, SerializableKeyBundle},
+    keys::{derive_keys, generate_salt, Argon2Params, KeyBundle},
 };
-
-/// Cached encryption keys for session use.
-#[derive(Debug, Serialize, Deserialize)]
-struct CachedKeys {
-    /// Encrypted key bundle.
-    encrypted_bundle: Vec<u8>,
-    /// Nonce for bundle encryption.
-    bundle_nonce:     [u8; 12],
-    /// Session key used for encryption.
-    session_key:      [u8; 32],
-}
 
 /// Encrypted keystore stored on disk.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -324,36 +313,6 @@ impl KeyStore {
             fs::remove_file(&cache_path).map_err(|e| KeyStoreError::Io(e.to_string()))?;
         }
         Ok(())
-    }
-
-    /// Load cached keys for the current session.
-    pub fn load_cached(&self) -> Result<KeyBundle, KeyStoreError> {
-        let dits_dir = self
-            .path
-            .parent()
-            .ok_or(KeyStoreError::Io("Invalid keystore path".to_string()))?;
-        let cache_path = dits_dir.join("keys.cache");
-
-        if !cache_path.exists() {
-            return Err(KeyStoreError::NotFound);
-        }
-
-        let cache_file = File::open(&cache_path).map_err(|e| KeyStoreError::Io(e.to_string()))?;
-        let reader = BufReader::new(cache_file);
-        let cache_data: CachedKeys = serde_json::from_reader(reader)
-            .map_err(|e| KeyStoreError::Serialization(e.to_string()))?;
-
-        let plaintext = decrypt_with_key(
-            &cache_data.encrypted_bundle,
-            &cache_data.session_key,
-            &cache_data.bundle_nonce,
-        )
-        .map_err(|e| KeyStoreError::Decryption(e.to_string()))?;
-
-        let serializable_bundle: SerializableKeyBundle = serde_json::from_slice(&plaintext)
-            .map_err(|e| KeyStoreError::Serialization(e.to_string()))?;
-
-        Ok(KeyBundle::from(serializable_bundle))
     }
 
     /// Clear cached keys.

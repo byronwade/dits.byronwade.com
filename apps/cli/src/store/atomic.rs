@@ -54,7 +54,7 @@ pub(crate) fn replace_file(
             .open(&temporary)?;
         file.write_all(data)?;
         // The rename must not become durable before the bytes it publishes.
-        file.sync_data()?;
+        flush_temp_before_rename(&file)?;
         drop(file);
         fs::rename(&temporary, destination)
     })();
@@ -70,6 +70,40 @@ pub(crate) fn replace_file(
     Ok(())
 }
 
+#[cfg(target_vendor = "apple")]
+const F_BARRIERFSYNC: libc::c_int = 85;
+
+#[cfg(target_vendor = "apple")]
+fn barrier_sync(file: &File) -> io::Result<()> {
+    use std::os::fd::AsRawFd;
+    // Order writes without flushing the drive cache on intermediate files;
+    // final directory/seal calls still issue F_FULLFSYNC via sync_all().
+    // SAFETY: the descriptor is open for the duration of the call.
+    if unsafe { libc::fcntl(file.as_raw_fd(), F_BARRIERFSYNC) } == 0 {
+        return Ok(());
+    }
+    let err = io::Error::last_os_error();
+    if matches!(err.raw_os_error(), Some(libc::EINVAL | libc::ENOTSUP)) {
+        // SAFETY: the descriptor is open for the duration of the call.
+        if unsafe { libc::fsync(file.as_raw_fd()) } == 0 {
+            return Ok(());
+        }
+        return Err(io::Error::last_os_error());
+    }
+    Err(err)
+}
+
+fn flush_temp_before_rename(file: &File) -> io::Result<()> {
+    #[cfg(target_vendor = "apple")]
+    {
+        barrier_sync(file)
+    }
+    #[cfg(not(target_vendor = "apple"))]
+    {
+        file.sync_data()
+    }
+}
+
 /// Hand a finished file to the operating system without waiting for the device
 /// where a later [`flush_written_files`] covers it.
 ///
@@ -78,36 +112,33 @@ pub(crate) fn replace_file(
 pub(crate) fn write_out(file: &File) -> io::Result<()> {
     #[cfg(any(target_os = "linux", target_os = "android"))]
     {
-        let _ = file;
-        Ok(())
+        // Per-file sync_data avoids relying on syncfs(), which silently
+        // returns 0 on kernels older than 5.8 and flushes the whole volume.
+        file.sync_data()
     }
     #[cfg(target_vendor = "apple")]
     {
-        use std::os::fd::AsRawFd;
-        // `sync_all` flushes the drive cache on macOS. A plain fsync only moves
-        // the data to the drive, which is what is wanted per file.
-        // SAFETY: the descriptor is open for the duration of the call.
-        match unsafe { libc::fsync(file.as_raw_fd()) } {
-            0 => Ok(()),
-            _ => Err(io::Error::last_os_error()),
-        }
+        barrier_sync(file)
     }
     #[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
     file.sync_all()
 }
 
-/// Make every file passed to [`write_out`] on the filesystem of `directory`
+/// Make every file passed to [`write_out`] in the object store directories
 /// survive a power loss.
 pub(crate) fn flush_written_files(directory: &Path) -> io::Result<()> {
     #[cfg(any(target_os = "linux", target_os = "android"))]
     {
-        use std::os::fd::AsRawFd;
-        let handle = File::open(directory)?;
-        // SAFETY: the descriptor is open for the duration of the call.
-        match unsafe { libc::syncfs(handle.as_raw_fd()) } {
-            0 => Ok(()),
-            _ => Err(io::Error::last_os_error()),
+        File::open(directory)?.sync_all()?;
+        for subdir in ["chunks", "manifests", "commits", "blobs"] {
+            let path = directory.join(subdir);
+            match File::open(&path) {
+                Ok(handle) => handle.sync_all()?,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {},
+                Err(error) => return Err(error),
+            }
         }
+        Ok(())
     }
     #[cfg(target_vendor = "apple")]
     {

@@ -124,7 +124,108 @@ struct Receiver<'a> {
     limit:    u64,
 }
 
+const MAX_CONCURRENT_HTTP_FETCHES: usize = 16;
+const MAX_INFLIGHT_HTTP_BYTES: u64 = 64 * 1024 * 1024;
+
 impl Receiver<'_> {
+    async fn flush_chunk_batch(&mut self, items: Vec<(usize, Payload, u64)>) -> Result<()> {
+        if items.is_empty() {
+            return Ok(());
+        }
+        use futures_util::stream::{self, StreamExt};
+
+        let room = self
+            .limit
+            .checked_sub(self.stats.bytes)
+            .context("transfer limit exceeded")?;
+        let source = self.source;
+        let mut results: Vec<(usize, Payload, u64, Vec<u8>)> = stream::iter(items)
+            .map(|(idx, key, expected)| async move {
+                let bytes = source.object(key, expected).await?;
+                Ok::<_, anyhow::Error>((idx, key, expected, bytes))
+            })
+            .buffer_unordered(MAX_CONCURRENT_HTTP_FETCHES)
+            .collect::<Vec<_>>()
+            .await
+            .into_iter()
+            .collect::<Result<Vec<_>>>()?;
+        results.sort_by_key(|(idx, _, _, _)| *idx);
+
+        let mut used = 0u64;
+        for (_, key, expected, bytes) in results {
+            let size = bytes.len() as u64;
+            ensure!(size == expected, "object length disagrees with manifest");
+            ensure!(used + size <= room, "transfer limit exceeded");
+            used += size;
+            key.store(self.dest, &bytes)?;
+            self.seen.insert(key, size);
+            self.stats.count(key, size, true);
+        }
+        Ok(())
+    }
+
+    /// Prefetch missing unique chunks over HTTP using a bounded concurrency and
+    /// in-flight byte budget, returning `Ok(Some(true))` when all chunks were
+    /// handled or `Ok(Some(false))` to use the serial `read()` path.
+    async fn fetch_chunks(&mut self, parts: &[crate::core::ChunkRef]) -> Result<Option<bool>> {
+        if !matches!(self.source, Peer::Http { .. }) || self.stats.dry_run || parts.len() <= 1 {
+            return Ok(Some(false));
+        }
+
+        let mut pending: Vec<(usize, Payload, u64)> = Vec::new();
+        let mut pending_keys: HashSet<Payload> = HashSet::new();
+        let mut pending_bytes = 0u64;
+
+        for (idx, part) in parts.iter().enumerate() {
+            let key = Payload::Cas(ObjectType::Chunk, part.hash);
+            if let Some(&known) = self.seen.get(&key) {
+                ensure!(known == part.size, "conflicting object lengths");
+                continue;
+            }
+            if pending_keys.contains(&key) {
+                continue;
+            }
+            ensure!(part.size <= key.limit(), "oversized object declaration");
+            if key.present(self.dest)? {
+                let batch = std::mem::take(&mut pending);
+                pending_keys.clear();
+                pending_bytes = 0;
+                self.flush_chunk_batch(batch).await?;
+                self.read(key, Some(part.size), false).await?;
+                continue;
+            }
+            let room = self
+                .limit
+                .checked_sub(self.stats.bytes)
+                .context("transfer limit exceeded")?;
+            let budget = MAX_INFLIGHT_HTTP_BYTES.min(room);
+            ensure!(part.size <= room, "transfer limit exceeded");
+            ensure!(
+                self.seen.len() + pending.len() < MAX_OBJECTS,
+                "sync exceeds {MAX_OBJECTS} unique objects"
+            );
+            if !pending.is_empty()
+                && (pending.len() >= MAX_CONCURRENT_HTTP_FETCHES
+                    || pending_bytes.saturating_add(part.size) > budget)
+            {
+                let batch = std::mem::take(&mut pending);
+                pending_keys.clear();
+                pending_bytes = 0;
+                self.flush_chunk_batch(batch).await?;
+            }
+            if part.size > MAX_INFLIGHT_HTTP_BYTES {
+                self.read(key, Some(part.size), false).await?;
+                continue;
+            }
+            pending_keys.insert(key);
+            pending_bytes = pending_bytes.saturating_add(part.size);
+            pending.push((idx, key, part.size));
+        }
+
+        self.flush_chunk_batch(pending).await?;
+        Ok(Some(true))
+    }
+
     fn unchanged(&self, entry: &ManifestEntry) -> Result<bool> {
         // The content ID alone is insufficient: a changed recipe, mode,
         // source link or storage declaration must be checked independently.
@@ -452,9 +553,13 @@ impl Receiver<'_> {
             self.read(key, Some(entry.size), false).await?;
             return Ok(());
         }
-        for part in &entry.chunks {
-            self.read(Payload::Cas(ObjectType::Chunk, part.hash), Some(part.size), false)
-                .await?;
+        if let Some(parts_ok) = self.fetch_chunks(&entry.chunks).await? {
+            if !parts_ok {
+                for part in &entry.chunks {
+                    self.read(Payload::Cas(ObjectType::Chunk, part.hash), Some(part.size), false)
+                        .await?;
+                }
+            }
         }
         if let Some(mp4) = &entry.mp4_metadata {
             for hash in mp4

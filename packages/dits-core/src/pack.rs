@@ -343,6 +343,12 @@ impl PackIndex {
             .map(|idx| self.entries[idx])
     }
 
+    /// Binary-search for `(kind, hash)` so identical raw bytes cannot collide
+    /// across object kinds (e.g., raw chunk vs. v1 JSON manifest).
+    pub fn lookup_typed(&self, kind: ObjectKind, hash: &Hash) -> Option<PackIndexEntry> {
+        self.lookup(hash).filter(|entry| entry.kind == kind)
+    }
+
     /// Serialize this index into canonical `DITSIDX1` bytes.
     pub fn encode(&self) -> Result<Vec<u8>, PackError> {
         let count: u32 = self

@@ -149,3 +149,31 @@ fn recovers_complete_records_from_crash_truncated_pack() {
         assert!(!reader.has(hash));
     }
 }
+
+#[test]
+fn typed_lookup_prevents_cross_kind_namespace_collision() {
+    let dir = TempDir::new().unwrap();
+    let pack_path = dir.path().join("typed.pack");
+    let idx_path = dir.path().join("typed.idx");
+
+    let mut writer = PackWriter::create(&pack_path, &idx_path).unwrap();
+    let payload = synth_chunk(77, 1024);
+    let (hash, _) = writer
+        .append(ObjectKind::Chunk, ObjectEncoding::Raw, 0, &payload)
+        .unwrap();
+    writer.finish().unwrap();
+
+    let reader = PackReader::open(&pack_path, &idx_path).unwrap();
+    assert!(reader.has_typed(ObjectKind::Chunk, &hash));
+    assert!(!reader.has_typed(ObjectKind::Manifest, &hash));
+    assert_eq!(
+        reader
+            .read_verified_typed(ObjectKind::Chunk, &hash)
+            .unwrap(),
+        payload
+    );
+    assert!(matches!(
+        reader.read_verified_typed(ObjectKind::Manifest, &hash),
+        Err(PackStoreError::NotFound(_))
+    ));
+}

@@ -39,6 +39,12 @@ pub const MAX_MANIFEST_PAYLOAD: u64 = 256 * 1024 * 1024;
 pub const MAX_INDEX_PAYLOAD: u64 = 256 * 1024 * 1024;
 pub const MAX_RECIPE_PAYLOAD: u64 = 64 * 1024 * 1024;
 
+/// Legacy v1 loose-object read ceilings preserved for backwards compatibility
+/// with pre-ADR-0019 local stores (ADR 0019). New writes enforce the stricter
+/// `MAX_*_PAYLOAD` limits above.
+pub const MAX_LEGACY_CHUNK_PAYLOAD: u64 = 64 * 1024 * 1024;
+pub const MAX_LEGACY_COMMIT_PAYLOAD: u64 = 16 * 1024 * 1024;
+
 /// Normative object kinds carried in a `DITSOBJ1` envelope.
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -83,6 +89,15 @@ impl ObjectKind {
             Self::Commit => MAX_COMMIT_PAYLOAD,
             Self::Index => MAX_INDEX_PAYLOAD,
             Self::Recipe => MAX_RECIPE_PAYLOAD,
+        }
+    }
+
+    /// Maximum payload bytes accepted when reading legacy v1 loose objects.
+    pub fn legacy_read_limit(self) -> u64 {
+        match self {
+            Self::Chunk => MAX_LEGACY_CHUNK_PAYLOAD,
+            Self::Commit => MAX_LEGACY_COMMIT_PAYLOAD,
+            other => other.max_payload_bytes(),
         }
     }
 }

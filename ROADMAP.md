@@ -83,7 +83,15 @@ ambiguous or unsupported bytes safely; legacy compatibility is explicit.
 repeated full-directory scans.
 
 - [ ] Add deterministic tree objects for sparse traversal and lower write
-  amplification.
+  amplification
+  ([#48](https://github.com/byronwade/dits.byronwade.com/issues/48)).
+- [ ] Make status incremental with a verified stat cache and optional monitor
+  hints
+  ([#49](https://github.com/byronwade/dits.byronwade.com/issues/49)).
+- [ ] Skip verified-unchanged files and publish checkout transactions atomically
+  ([#50](https://github.com/byronwade/dits.byronwade.com/issues/50)).
+- [ ] Establish a reproducible end-to-end performance lab and CI budgets
+  ([#51](https://github.com/byronwade/dits.byronwade.com/issues/51)).
 - [ ] Introduce immutable versioned packs with independently verifiable records
   — Experimental standalone `DITSPACK` v1 / `DITSIDX1` module and Windows NTFS
   durability study landed ([ADR 0018](docs/adr/0018-experimental-packfile-v1-and-batch-durability.md));

@@ -31,6 +31,7 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
+use dits_core::envelope::{ObjectKind, MAX_CHUNK_PAYLOAD, MAX_LEGACY_CHUNK_PAYLOAD};
 use flate2::read::GzDecoder;
 use thiserror::Error;
 
@@ -66,9 +67,9 @@ pub enum ObjectError {
 }
 
 /// Stored chunks are normally at most 256 KiB (4 MiB for the documented video
-/// profile). A 64 MiB ceiling leaves ample compatibility headroom while
-/// bounding local-object reads and legacy encrypted-chunk allocations.
-pub(crate) const MAX_CHUNK_DATA_SIZE: u64 = 64 * 1024 * 1024;
+/// profile). Legacy v1 loose-object reads keep the 64 MiB ceiling from
+/// `dits_core::envelope` (ADR 0019); new writes enforce `MAX_CHUNK_PAYLOAD`.
+pub(crate) const MAX_CHUNK_DATA_SIZE: u64 = MAX_LEGACY_CHUNK_PAYLOAD;
 pub(crate) const MAX_STORED_CHUNK_SIZE: u64 = MAX_CHUNK_DATA_SIZE + 1024;
 
 /// Directories beside `objects/` that hold frozen chunks as they are.
@@ -90,19 +91,39 @@ pub enum ObjectType {
 }
 
 impl ObjectType {
-    /// Bounds apply both on disk and to decoded network payloads.
-    pub fn byte_limit(self) -> u64 {
+    /// Canonical Level 0 `DITSOBJ1` kind for this store object type (ADR 0019).
+    pub const fn to_object_kind(self) -> ObjectKind {
         match self {
-            Self::Chunk => MAX_CHUNK_DATA_SIZE,
-            Self::Blob => super::mp4_layout::MAX_STRUCTURE_BYTES,
-            Self::Commit => 16 << 20,
-            Self::Manifest => 256 << 20,
+            Self::Chunk => ObjectKind::Chunk,
+            Self::Manifest => ObjectKind::Manifest,
+            Self::Commit => ObjectKind::Commit,
+            Self::Blob => ObjectKind::Blob,
         }
+    }
+
+    /// Maximum size accepted for newly written objects (ADR 0019).
+    pub fn write_limit(self) -> u64 {
+        self.to_object_kind().max_payload_bytes()
+    }
+
+    /// Bounds apply when reading on-disk legacy v1 objects and decoded
+    /// network payloads (ADR 0019: `byte_limit() >= write_limit()`).
+    pub fn byte_limit(self) -> u64 {
+        self.to_object_kind().legacy_read_limit()
     }
 
     pub(crate) fn check_size(self, len: usize) -> Result<(), ObjectError> {
         let size = len as u64;
         let max = self.byte_limit();
+        if size > max {
+            return Err(ObjectError::ObjectTooLarge { kind: self.dir_name(), size, max });
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_write_size(self, len: usize) -> Result<(), ObjectError> {
+        let size = len as u64;
+        let max = self.write_limit();
         if size > max {
             return Err(ObjectError::ObjectTooLarge { kind: self.dir_name(), size, max });
         }
@@ -277,11 +298,13 @@ fn validate_manifest_paths(manifest: &Manifest) -> Result<(), ObjectError> {
 /// Object store for the local `.dits` directory.
 pub struct ObjectStore {
     /// Root path of the objects directory.
-    root:       PathBuf,
+    root:         PathBuf,
     /// Encryption configuration (if enabled).
-    encryption: Option<EncryptionConfig>,
+    encryption:   Option<EncryptionConfig>,
     /// Whether objects were written that might not survive a power loss yet.
-    unflushed:  AtomicBool,
+    unflushed:    AtomicBool,
+    /// Latched after a flush error so callers cannot treat a retry as clean.
+    flush_failed: AtomicBool,
 }
 
 /// Encryption configuration for the object store.
@@ -295,18 +318,20 @@ impl ObjectStore {
     /// Create a new object store.
     pub fn new(dits_dir: &Path) -> Self {
         Self {
-            root:       dits_dir.join("objects"),
-            encryption: None,
-            unflushed:  AtomicBool::new(false),
+            root:         dits_dir.join("objects"),
+            encryption:   None,
+            unflushed:    AtomicBool::new(false),
+            flush_failed: AtomicBool::new(false),
         }
     }
 
     /// Create a new object store with encryption enabled.
     pub fn new_with_encryption(dits_dir: &Path, user_secret: UserSecret) -> Self {
         Self {
-            root:       dits_dir.join("objects"),
-            encryption: Some(EncryptionConfig { user_secret }),
-            unflushed:  AtomicBool::new(false),
+            root:         dits_dir.join("objects"),
+            encryption:   Some(EncryptionConfig { user_secret }),
+            unflushed:    AtomicBool::new(false),
+            flush_failed: AtomicBool::new(false),
         }
     }
 
@@ -373,9 +398,16 @@ impl ObjectStore {
 
     /// Make every object written so far survive a power loss.
     pub fn flush(&self) -> io::Result<()> {
+        if self.flush_failed.load(Ordering::Acquire) {
+            return Err(io::Error::other(
+                "previous durability flush failed; reopen or verify repository",
+            ));
+        }
         if self.unflushed.swap(false, Ordering::AcqRel) {
             if let Err(error) = flush_written_files(&self.root) {
-                self.unflushed.store(true, Ordering::Release);
+                // Latch rather than resetting `unflushed`, since retrying after
+                // a writeback error can spuriously succeed (errseq_t/fsyncgate).
+                self.flush_failed.store(true, Ordering::Release);
                 return Err(error);
             }
         }
@@ -424,11 +456,11 @@ impl ObjectStore {
     /// existed. If encryption is enabled, the chunk data is encrypted before
     /// storage.
     pub fn store_chunk(&self, chunk: &Chunk) -> Result<bool, ObjectError> {
-        if chunk.data.len() as u64 > MAX_CHUNK_DATA_SIZE {
+        if chunk.data.len() as u64 > MAX_CHUNK_PAYLOAD {
             return Err(ObjectError::ObjectTooLarge {
                 kind: "chunk",
                 size: chunk.data.len() as u64,
-                max:  MAX_CHUNK_DATA_SIZE,
+                max:  MAX_CHUNK_PAYLOAD,
             });
         }
         let actual = Hasher::hash(&chunk.data);
@@ -685,7 +717,7 @@ impl ObjectStore {
         }
         let path = self.object_path(ObjectType::Commit, &commit.hash);
         let json = commit.to_json();
-        ObjectType::Commit.check_size(json.len())?;
+        ObjectType::Commit.check_write_size(json.len())?;
         self.write_immediate(&path, json.as_bytes())?;
         Ok(())
     }
@@ -1230,5 +1262,35 @@ mod tests {
                 .unwrap(),
             chunk.data
         );
+    }
+
+    #[test]
+    fn object_limits_match_envelope_kinds_and_preserve_legacy_reads() {
+        for kind in [ObjectType::Chunk, ObjectType::Blob, ObjectType::Manifest, ObjectType::Commit]
+        {
+            assert_eq!(kind.write_limit(), kind.to_object_kind().max_payload_bytes());
+            assert!(kind.byte_limit() >= kind.write_limit());
+        }
+        assert_eq!(ObjectType::Chunk.write_limit(), 16 * 1024 * 1024);
+        assert_eq!(ObjectType::Chunk.byte_limit(), 64 * 1024 * 1024);
+        assert_eq!(ObjectType::Commit.write_limit(), 4 * 1024 * 1024);
+        assert_eq!(ObjectType::Commit.byte_limit(), 16 * 1024 * 1024);
+        assert!(ObjectType::Chunk.check_write_size(16 * 1024 * 1024).is_ok());
+        assert!(ObjectType::Chunk
+            .check_write_size(16 * 1024 * 1024 + 1)
+            .is_err());
+        assert!(ObjectType::Commit.check_write_size(4 * 1024 * 1024).is_ok());
+        assert!(ObjectType::Commit
+            .check_write_size(4 * 1024 * 1024 + 1)
+            .is_err());
+    }
+
+    #[test]
+    fn latched_flush_failure_blocks_subsequent_flushes() {
+        let temp = tempdir().unwrap();
+        let store = ObjectStore::new(temp.path());
+        store.flush_failed.store(true, Ordering::Release);
+        assert!(store.flush().is_err());
+        assert!(store.flush().is_err());
     }
 }

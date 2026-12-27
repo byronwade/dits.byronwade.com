@@ -9,6 +9,7 @@
 name = "dits-core"
 version = "0.1.5"
 edition = "2021"
+rust-version.workspace = true
 license = "Apache-2.0 OR MIT"
 repository = "https://github.com/byronwade/dits"
 homepage = "https://dits.byronwade.com"
@@ -18,7 +19,7 @@ keywords = ["fastcdc", "blake3", "chunking", "content-addressed", "deduplication
 categories = ["algorithms", "data-structures", "filesystem"]
 
 [dependencies]
-fastcdc = "3.1"
+fastcdc = "=3.2.1"
 blake3 = "1.8.5"
 serde = { version = "1.0", features = ["derive"] }
 hex = "0.4"

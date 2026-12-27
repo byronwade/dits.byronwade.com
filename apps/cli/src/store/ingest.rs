@@ -630,7 +630,7 @@ impl Repository {
 
         // Fast path: the file provably has not changed since it was recorded.
         if let Some(previous) = previous {
-            if cache.lookup(path, &before) == Some(previous.content_hash)
+            if cache.lookup_path(path, full_path, &before) == Some(previous.content_hash)
                 && self.check_structure(&previous.to_manifest_entry()).is_ok()
             {
                 let entry = IndexEntry { mode: raw_mode, ..previous.clone() };
@@ -659,7 +659,7 @@ impl Repository {
         };
         let after = fs::metadata(full_path)?;
         ensure_unchanged(path, &before, &after, stored.size)?;
-        cache.remember(path, &after, stored.content_hash);
+        cache.remember_path(path, full_path, &after, stored.content_hash);
 
         let entry = IndexEntry {
             path:           path.to_string(),

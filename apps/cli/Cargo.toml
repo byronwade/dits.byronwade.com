@@ -2,6 +2,7 @@
 name = "dits"
 version = "0.1.5"
 edition = "2021"
+rust-version.workspace = true
 description = "Open, local-first version control for large media and asset pipelines"
 license = "Apache-2.0 OR MIT"
 repository = "https://github.com/byronwade/dits"
@@ -28,8 +29,7 @@ clap_complete = "4.5"
 # (same code compiles to wasm for the web Playground). `parallel` keeps rayon
 # for the native CLI's parallel hashing paths.
 dits-core = { path = "../../packages/dits-core", features = ["parallel"] }
-fastcdc = "3.1"
-blake3 = "1.5"
+blake3 = "1.8.5"
 
 # Serialization
 serde = { version = "1.0", features = ["derive"] }

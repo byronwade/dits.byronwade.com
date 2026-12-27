@@ -62,18 +62,23 @@ fn entry_to_attr(entry: &VfsEntry) -> FileAttr {
 }
 
 const PAGE: u64 = 1 << 20;
+const DEFAULT_MAP_CACHE_ENTRIES: usize = 128;
 
 /// All media, including MP4, text and recipes, use the canonical content
-/// map. Keep one resolved map and a bounded FIFO of verified logical pages.
+/// map. Keep a bounded, pinned LRU of resolved maps and a true-LRU cache of
+/// verified logical pages so interleaved multi-track reads do not thrash.
 /// Nothing in this cache is persisted or supplied by an untrusted disk cache.
 pub struct DitsFS {
-    tree:       VfsTree,
-    repository: Arc<Repository>,
-    files:      HashMap<u64, ManifestEntry>,
-    current:    Option<(u64, ContentMap)>,
-    pages:      HashMap<(u64, u64), Vec<u8>>,
-    order:      VecDeque<(u64, u64)>,
-    capacity:   u64,
+    tree:         VfsTree,
+    repository:   Arc<Repository>,
+    files:        HashMap<u64, ManifestEntry>,
+    maps:         HashMap<u64, ContentMap>,
+    map_order:    VecDeque<u64>,
+    map_capacity: usize,
+    open_pins:    HashMap<u64, usize>,
+    pages:        HashMap<(u64, u64), Vec<u8>>,
+    order:        VecDeque<(u64, u64)>,
+    capacity:     u64,
 }
 
 impl DitsFS {
@@ -112,26 +117,65 @@ impl DitsFS {
             tree,
             repository,
             files,
-            current: None,
+            maps: HashMap::new(),
+            map_order: VecDeque::new(),
+            map_capacity: DEFAULT_MAP_CACHE_ENTRIES,
+            open_pins: HashMap::new(),
             pages: HashMap::new(),
             order: VecDeque::new(),
             capacity: cache.l1_max_bytes / PAGE,
         })
     }
 
-    fn read_file(&mut self, ino: u64, mut offset: u64, size: u32) -> Option<Vec<u8>> {
+    fn touch_lru<K: Eq>(order: &mut VecDeque<K>, key: K) {
+        if let Some(pos) = order.iter().position(|existing| existing == &key) {
+            order.remove(pos);
+        }
+        order.push_back(key);
+    }
+
+    fn evict_unpinned_maps(&mut self, max_entries: usize) {
+        while self.maps.len() > max_entries {
+            let Some(pos) = self
+                .map_order
+                .iter()
+                .position(|ino| self.open_pins.get(ino).copied().unwrap_or(0) == 0)
+            else {
+                // Every cached map is currently pinned by an open handle.
+                break;
+            };
+            if let Some(evicted) = self.map_order.remove(pos) {
+                self.maps.remove(&evicted);
+            }
+        }
+    }
+
+    fn get_or_load_map(&mut self, ino: u64) -> Option<&ContentMap> {
+        if self.maps.contains_key(&ino) {
+            Self::touch_lru(&mut self.map_order, ino);
+            return self.maps.get(&ino);
+        }
         let entry = self.files.get(&ino)?;
-        let length = entry.size.saturating_sub(offset).min(u64::from(size));
+        let map = self.repository.content_map(entry).ok()?;
+        let target = self.map_capacity.saturating_sub(1);
+        self.evict_unpinned_maps(target);
+        self.maps.insert(ino, map);
+        self.map_order.push_back(ino);
+        self.maps.get(&ino)
+    }
+
+    fn read_file(&mut self, ino: u64, mut offset: u64, size: u32) -> Option<Vec<u8>> {
+        let file_size = self.files.get(&ino)?.size;
+        let length = file_size.saturating_sub(offset).min(u64::from(size));
         if length > 32 << 20 {
             return None;
         }
         if length == 0 {
             return Some(Vec::new());
         }
-        if self.current.as_ref().is_none_or(|(last, _)| *last != ino) {
-            self.current = Some((ino, self.repository.content_map(entry).ok()?));
-        }
-        let map = &self.current.as_ref()?.1;
+        // Populate or touch the multi-inode ContentMap LRU before borrowing.
+        let _ = self.get_or_load_map(ino)?;
+        let map = self.maps.get(&ino)?;
         let mut result = vec![0; length as usize];
         let objects = self.repository.objects();
         if self.capacity == 0 {
@@ -143,7 +187,7 @@ impl DitsFS {
             let start = offset / PAGE * PAGE;
             let key = (ino, start);
             if !self.pages.contains_key(&key) {
-                let n = (entry.size - start).min(PAGE) as usize;
+                let n = (file_size - start).min(PAGE) as usize;
                 let mut page = vec![0; n];
                 if map.read_at(objects, start, &mut page).ok()? != n {
                     return None;
@@ -154,6 +198,8 @@ impl DitsFS {
                 }
                 self.pages.insert(key, page);
                 self.order.push_back(key);
+            } else {
+                Self::touch_lru(&mut self.order, key);
             }
             let page = self.pages.get(&key)?;
             let first = (offset - start) as usize;
@@ -259,13 +305,34 @@ impl Filesystem for DitsFS {
                     return;
                 }
                 // An immutable commit is safe for kernel caching and mmap.
-                reply.opened(0, 0);
+                *self.open_pins.entry(ino).or_insert(0) += 1;
+                reply.opened(0, fuser::consts::FOPEN_KEEP_CACHE);
             } else {
                 reply.error(EISDIR);
             }
         } else {
             reply.error(ENOENT);
         }
+    }
+
+    fn release(
+        &mut self,
+        _req: &Request<'_>,
+        ino: u64,
+        _fh: u64,
+        _flags: i32,
+        _lock_owner: Option<u64>,
+        _flush: bool,
+        reply: fuser::ReplyEmpty,
+    ) {
+        if let Some(count) = self.open_pins.get_mut(&ino) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                self.open_pins.remove(&ino);
+            }
+        }
+        self.evict_unpinned_maps(self.map_capacity);
+        reply.ok();
     }
 
     /// Open a directory (no-op for read-only fs).
@@ -484,6 +551,58 @@ mod tests {
             assert!(fs.pages.len() <= fs.capacity as usize);
             assert_eq!(fs.read_file(take, u64::MAX, 1).unwrap(), b"");
         }
+    }
+
+    #[test]
+    fn multi_inode_content_maps_do_not_thrash_on_interleaved_reads() {
+        let (mut manifest, store, _temp) = create_test_manifest();
+        let chunk3 = Chunk::new(vec![2u8; 600]);
+        store.objects().store_chunk(&chunk3).unwrap();
+        manifest.add(ManifestEntry::new(
+            "third.bin".to_string(),
+            600,
+            Hash::ZERO,
+            vec![ChunkRef::new(chunk3.hash, 0, 600)],
+        ));
+        let mut fs = DitsFS::new(&manifest, Arc::new(store), CacheConfig::default()).unwrap();
+        let a = fs.tree.lookup(Path::new("test.txt")).unwrap().inode;
+        let b = fs.tree.lookup(Path::new("dir/nested.txt")).unwrap().inode;
+        let c = fs.tree.lookup(Path::new("third.bin")).unwrap().inode;
+
+        assert_eq!(fs.read_file(a, 0, 4).unwrap(), vec![0u8; 4]);
+        assert_eq!(fs.read_file(b, 0, 4).unwrap(), vec![0u8; 4]);
+        assert_eq!(fs.read_file(c, 0, 4).unwrap(), vec![2u8; 4]);
+        assert_eq!(fs.read_file(a, 1000, 4).unwrap(), vec![1u8; 4]);
+        assert_eq!(fs.maps.len(), 3);
+        assert_eq!(fs.map_order.back().copied(), Some(a));
+    }
+
+    #[test]
+    fn page_cache_uses_true_lru_eviction() {
+        let temp = tempdir().unwrap();
+        let repo = Repository::init(temp.path()).unwrap();
+        let data: Vec<u8> = (0..(3 * PAGE as usize)).map(|i| (i % 251) as u8).collect();
+        std::fs::write(temp.path().join("big.bin"), &data).unwrap();
+        repo.add(".").unwrap();
+        let commit = repo.commit("big").unwrap();
+        let manifest = repo.manifest_of(&commit.hash).unwrap();
+        let mut fs = DitsFS::new(
+            &manifest,
+            Arc::new(repo),
+            CacheConfig { l1_max_bytes: 2 * PAGE, ..CacheConfig::default() },
+        )
+        .unwrap();
+        let ino = fs.tree.lookup(Path::new("big.bin")).unwrap().inode;
+
+        // Fill capacity with pages 0 and 1, then re-touch page 0 so page 1 is LRU.
+        assert!(fs.read_file(ino, 0, 4).is_some());
+        assert!(fs.read_file(ino, PAGE, 4).is_some());
+        assert!(fs.read_file(ino, 0, 4).is_some());
+        // Reading page 2 must evict page 1 (LRU), keeping page 0 resident.
+        assert!(fs.read_file(ino, 2 * PAGE, 4).is_some());
+        assert!(fs.pages.contains_key(&(ino, 0)));
+        assert!(!fs.pages.contains_key(&(ino, PAGE)));
+        assert!(fs.pages.contains_key(&(ino, 2 * PAGE)));
     }
 
     #[test]

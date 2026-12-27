@@ -82,3 +82,17 @@ fn test_delete() {
     keystore.delete().unwrap();
     assert!(!keystore.exists());
 }
+
+#[test]
+fn test_clear_cache_removes_legacy_file_and_is_idempotent() {
+    let dir = tempdir().unwrap();
+    let keystore = KeyStore::new(dir.path());
+    let cache_path = dir.path().join("keys.cache");
+    std::fs::write(&cache_path, r#"{"session_key":[0]}"#).unwrap();
+
+    keystore.clear_cache().unwrap();
+    assert!(!cache_path.exists());
+
+    // Calling clear_cache again when absent must succeed cleanly.
+    keystore.clear_cache().unwrap();
+}

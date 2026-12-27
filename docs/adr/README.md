@@ -38,3 +38,4 @@ Current records:
 - [`0016-utc-timestamp-compatibility.md`](0016-utc-timestamp-compatibility.md)
 - [`0017-repository-format-v1-and-conformance.md`](0017-repository-format-v1-and-conformance.md)
 - [`0018-experimental-packfile-v1-and-batch-durability.md`](0018-experimental-packfile-v1-and-batch-durability.md)
+- [`0019-unified-object-payload-limits.md`](0019-unified-object-payload-limits.md)

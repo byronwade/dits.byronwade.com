@@ -69,6 +69,12 @@
       "expected_error": "payload_too_large"
     },
     {
+      "id": "oversized-commit-declared",
+      "hex": "444954534f424a31040000000000000000400001",
+      "expect_valid": false,
+      "expected_error": "payload_too_large"
+    },
+    {
       "id": "truncated-payload",
       "hex": "444954534f424a3101000000000000000000000d646974732d6368756e6b2d76",
       "expect_valid": false,

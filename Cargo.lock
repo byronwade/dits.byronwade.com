@@ -805,7 +805,6 @@ dependencies = [
  "dashmap",
  "dirs",
  "dits-core",
- "fastcdc",
  "flate2",
  "fuser",
  "futures-util",

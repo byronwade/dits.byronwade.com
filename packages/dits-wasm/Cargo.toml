@@ -17,7 +17,7 @@ license = "Apache-2.0 OR MIT"
 description = "WebAssembly bindings for the dits-core chunking + hashing engine."
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 dits-core = { path = "../dits-core" }
