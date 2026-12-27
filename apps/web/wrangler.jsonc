@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "dits-byronwade-com-origin",
+  "name": "dits-byronwade-com", "workers_dev": false,
   "account_id": "7394204a70731bdea88aef080b02ad21",
   "compatibility_date": "2026-12-26",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
