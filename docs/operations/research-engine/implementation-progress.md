@@ -518,3 +518,45 @@ readback of the excluded rehearsal. Keep the three conditioning discrepancies,
 calibration lineage, CPU resolution, schedule fit, physical recovery and
 offline evidence open for independent disposition. No provider calls,
 registered dataset, launch, policy change or signed decision.
+
+### Sealed handoff receipt for DITS-INV-0004-R01-HANDOFF-01
+
+**Custodian only · private · unissued · 2026-12-27 UTC.** The
+[assessment](handoff-0004-r01/README.md) is frozen at
+`27d31c4a880b15f1c2dcd6a2a005783e4352d024`. Verify the raw bytes of
+`research/artifacts/excluded-0004/operations-r01-ab15d96c/contents.json`
+under the `24d9113e` candidate checkout. Its separate immutable ID is
+`sha256:8265e132d947a2c47cb10e2c96970250b7338945afa85a6b840f1cfa86c5d225`
+on 4,721 bytes. The receipt binds all nine files by SHA-256, size, access
+and origin. Match the receipt before opening the distribution instructions.
+
+| Relative path | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `A/A-first-reading.zip` | 108,566 | `d103ed638679ea2e09c129c1b101d91b15e3e1e5973304b5ac13f7a5e3365670` |
+| `B/B-first-reading.zip` | 563,638 | `f30993cc9781f936612eb6d4fb27f1872c0e9f720a86327d6d9be6436efcd414` |
+| `after-both/challenge.zip` | 577,618 | `3091bbc9d7e6115dba1630a1c72ed5aab9cf536815e83a3ebe9b28c7b5fff77b` |
+| `after-both/operational-addendum.zip` | 85,954 | `d63bdece429eb8f5bf600a46292a1ffe43a7c7aeb9bd7b5d8a4c3cf78c1ae44e` |
+| `raw-receipt.json` | 21,256 | `5c8ae792813393931d9d21b77d591920ed5b9e030a42bca6e78ac2369ea7ef63` |
+
+Each first reader gets only the corresponding ZIP and cover letter
+through a distinct controlled channel. Do not share this directory.
+Withhold both second-stage archives until both independent initial
+submissions and signatures have been verified and preserved. The original
+three ZIPs are byte-identical to the earlier handoff. No assignments,
+submissions, distribution or execution were performed.
+
+Python and a separate .NET readback verified all 261 payloads across the
+four ZIPs (26, 98, 105 and 32). The first cover scan matched the substring
+`hold` inside `thresholds`. A whole-word test plus the exact single expected
+word passed on the unchanged letters. The 54 private files referenced by
+`raw-receipt.json` matched. Neither delivery nor raw trees showed reparse
+points or allow entries for Everyone, Authenticated Users or local Users.
+This screen does not demonstrate physical independence or host isolation.
+
+The original 27-file review packet, excluded archive and nine-file
+historical receipt matched. The five historical ledgers passed read-only
+SQLite quick checks with 14 jobs and all 134 checkpoints. The historical
+publisher capture and paper bytes matched the index. The Markdown checker
+passed for 244 files. The eight new documents had 101 local links,
+including 67 section or source-line targets. No result in this handoff
+supersedes an existing scientific finding or constitutes human review.
