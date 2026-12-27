@@ -2,6 +2,10 @@
 
 **Maturity:** Experimental
 
+**Update on 2026-12-27 UTC.** The [candidate report](../docs/testing/desktop-0.1.0.md)
+adds the Windows graphical test, signed ZIPs, Linux stdio checks and
+remaining limits. The following is the earlier review record.
+
 **Disposition on 2026-12-26.** Keep version 0.1.0 pending an explicit
 distribution decision. The owner confirmed the account prerequisites.
 No submission or publication occurred. OpenAI has not reviewed this candidate

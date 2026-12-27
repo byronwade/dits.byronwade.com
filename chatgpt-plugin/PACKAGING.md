@@ -8,6 +8,25 @@ operator skill. Start with the [Windows setup](README.md) and the
 and repository contents outside the distribution. Use the local executor in
 a supported desktop thread.
 
+## Verify the signed 0.1.0 candidate
+
+Verify the [public fingerprint and report](../docs/testing/desktop-0.1.0.md)
+through a trusted channel. From a trusted checkout run
+`node scripts/verify_desktop_release.mjs` with the seven candidate files in
+`dist/desktop-0.1.0/` or supply their folder as its argument. Keep the two
+ZIPs, public key, checksum list and three detached signatures together.
+Verify before extracting either ZIP. Stop on any mismatch. The signatures
+cover the original archives and list. Do not insert a signature, native CLI
+or verification file into a plugin archive.
+
+After rebuilding from source, run
+`node scripts/verify_desktop_release.mjs --rebuilt` against `dist/`.
+This compares both rebuilt ZIPs with the original
+[public signature record](../docs/testing/desktop-0.1.0-proof.json).
+It does not issue signatures or approve a new package. For a repeat test
+of the delivery set, point `DITS_TEST_ZIP` and `DITS_TEST_MCP_ZIP` at the
+two signed archives before running the SDK tests.
+
 ## Rebuild from a clean checkout
 
 Use PowerShell, a supported Node installation, Python 3.12 and the Rust MSVC
@@ -177,12 +196,35 @@ In that test profile, the host commands exercised by the test are
 `codex plugin marketplace add <absolute-marketplace-directory>` followed by
 `codex plugin add dits@dits-local`. Restart the local client session.
 Confirm that the skill and stdio tools appear in a local thread. Verify
-selection, status, a short history and a file comparison. Never provide
-automatic answers to prompts in an interactive client. If confirmed
-writes are needed, opt in separately, decline one test request, then
-authorize exactly one new reference in the disposable root. Verify its
-target and confirm the active branch did not change. Without a host form
-the adapter must refuse the write.
+selection, status, a short history and a file comparison. In the tested
+Windows GUI the equivalent installation was **Plugins → Add → Add a
+marketplace**, the local marketplace folder, then **Dits → Connect**.
+Confirm the installed version and open **Try now**. Use a private fixture
+containing no sensitive data. A desktop conversation can send prompts
+and tool results to the host provider even when the CLI runs locally.
+
+For an approved disposable write test, opt in separately at enrollment.
+Record the original permission mode. Choose **Ask for approval** before
+requesting one branch and one tag. Full access skipped the interactive
+forms in this host build and the server rejected both actions. Never
+automate a human response. Check the full hash, granted label, kind,
+name and no-checkout effect before responding within 90 seconds.
+Accept one requested action with **Yes**. Refuse the other with **No**.
+In the tested GUI both submitted forms showed **Accepted**, including the
+one containing No. Verify both lists, target and checkout independently.
+On an error inspect the actual references before any new authorization.
+
+Revoke the disposable grant and end the fixture sessions. Use **Dits →
+Settings → Remove**. If the client cannot disconnect, close the affected
+local sessions and release their installation handles first. Never stop
+all Node processes or force-delete the plugin cache. Confirm the Connect
+button returns, the test file and cached installation disappear, and the
+test processes exit. For a marketplace created solely by this guide use
+`codex plugin marketplace remove dits-local` in the same profile. Never
+remove an existing shared marketplace. Restore the original permission
+mode with the operator present. Verify the original plugin, marketplace
+and server settings. Preserve unrelated settings and report unexplained
+drift. Use a disposable signed-in profile for repeat certification.
 
 The [test record and remaining checks](VALIDATION.md) distinguish native
 host verification from a live conversation. The package has no publication

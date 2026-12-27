@@ -2,6 +2,10 @@
 
 **Maturity:** Experimental
 
+**Follow-up on 2026-12-27 UTC.** See the [0.1.0 candidate report](desktop-0.1.0.md)
+for the signed packages, graphical walkthrough, platform coverage and
+current deployment gates. Retain the evidence below for its original revisions.
+
 **Decision record for 2026-12-26.** The integration is ready for a
 release decision. Keep external distribution and production on hold.
 The Chrono maintenance issue is resolved. The signed-in Windows test

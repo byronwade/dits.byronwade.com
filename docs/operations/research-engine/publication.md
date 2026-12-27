@@ -222,6 +222,14 @@ revision, catalog SHA-256, disclosure scope and destination. Use the existing
 Cloudflare project and a scoped deployment environment. Never put credentials
 in source, screenshots, CLI arguments, website files or reports.
 
+The publication job pins `apps/web/wrangler.jsonc` for the OpenNext build,
+local dry run and dispatch. It rejects a generated deployment redirect in
+the website checkout. The reviewed origin is `dits-byronwade-com-origin`.
+Keep the public gateway `dits-byronwade-com` and its private configuration
+intact. No direct worker or preview URLs are authorized. Follow the
+[origin, rollback and health checks](../production-release-checklist.md#prepare-production-without-sending)
+before obtaining a signature. The 0.1.0 desktop key cannot authorize this job.
+
 ```powershell
 python -B -m research.publication challenge promote latest
 # After verification the independent release operator signs that file.

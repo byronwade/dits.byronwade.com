@@ -40,8 +40,9 @@ moves, consolidations, verification results and remaining limitations.
 | Check a claim | [Byte-insertion method](../research/experiments/byte-insertion.md), [saved evidence](../research/evidence/README.md) and [separate review](../research/evidence/independent-review.md). |
 | Verify or operate V1 | [Operations](operations/research-engine/README.md), [budget policy](operations/research-engine/budget-policy.md) and [limitations](operations/research-engine/known-limitations.md). |
 | Determine release readiness | [Readiness report](operations/research-engine/readiness.md), [V1 acceptance criteria and results](testing/research-engine-v1.md) and [progress](operations/research-engine/implementation-progress.md). |
+| Check the first future investigation | [DITS-INV-0004 execution gates](operations/research-engine/investigation-0004-checklist.md) and [registered draft](../research/experiments/adaptive-chunking/README.md). |
 | Propose a product improvement | [Scientific review and engineering handoff](development/contributing.md#research-to-product). |
-| Decide whether to release the integration | [Release readiness](testing/release-readiness.md) and [production checklist](operations/production-release-checklist.md). |
+| Decide whether to release the integration | [Desktop 0.1.0 candidate](testing/desktop-0.1.0.md), [earlier release review](testing/release-readiness.md) and [production checklist](operations/production-release-checklist.md). |
 | Prepare approved research for the site | [Publication console](operations/research-engine/publication.md), [integration checks](testing/desktop-publication.md) and [decision](adr/0015-local-tools-and-publication.md). |
 | Install and check optional desktop tools | [MCP](../integrations/dits-mcp/README.md), [desktop package](../chatgpt-plugin/PACKAGING.md) and [pre-submission results](../chatgpt-plugin/VALIDATION.md). |
 

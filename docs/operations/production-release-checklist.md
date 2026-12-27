@@ -14,7 +14,8 @@ authorize a tag, a submission, an upload, a rollback or a research run.
   Obtain a separate decision for each of the website, CLI distribution
   and desktop plugin. Keep the [scientific engine acceptance record](../testing/research-engine-v1.md)
   separate. Keep investigation execution and paid inference disabled.
-- [ ] Review [the latest results](../testing/release-readiness.md). Stop on
+- [ ] Review the [0.1.0 candidate record](../testing/desktop-0.1.0.md) and
+  [prior security checks](../testing/release-readiness.md). Stop on
   a failed gate, unexplained difference, unknown deployment state or
   missing recovery permission. Do not reuse signatures after any change.
 - [ ] Use a clean, trusted, full-history checkout of the approved commit.
@@ -41,6 +42,12 @@ Investigate unknown or invalid signatures before proceeding.
 - [ ] Follow the [package guide](../../chatgpt-plugin/PACKAGING.md) on a
   clean Windows installation. Verify both ZIP hashes, member counts,
   license notices, desktop-only flag, stdio command and version 0.1.0.
+  For the signed candidate, check the public key fingerprint out of band
+  and run `node scripts/verify_desktop_release.mjs` from a trusted checkout.
+  Check both ZIPs, the signed checksum list and all three detached signatures.
+  For an independent clean rebuild use `node scripts/verify_desktop_release.mjs --rebuilt`.
+  The candidate key has no authority over scientific decisions, hosting
+  or general distribution. Verify the applicable publisher identity separately.
   Compare two clean builds. Pin a separate installed native executable by
   digest. Verify `--no-refresh` is advertised in both `status --help`
   and `diff --help`. Exercise both operations with an unchanged cold
@@ -125,13 +132,14 @@ export CROSS_BUILD_ENV_PASSTHROUGH=SOURCE_DATE_EPOCH
   No current workflow step signs the Windows executable. Verify applicable
   publisher certificates, signatures and release provenance independently.
   Check build reproducibility on unsigned bytes, then recompute checksums for
-  final signed distributions. Never sign with a test key.
+  final signed distributions. Never use a candidate key for production.
 
 ## Verify the research surface locally
 
 - [ ] Use the [publication console](research-engine/publication.md) with
   one protected local register, full source history, system OpenSSH,
-  Python 3.12 and the repository's Node lockfile. Run the following checks
+  Python 3.12 and the repository's Node lockfile. Use Node 22.19 or newer
+  for the locked Cloudflare tooling. Run the following checks
   without provider keys, deploy tokens or local dotenv files. Use `bootstrap`
   only for the authorized initial edition in an empty disposable register.
   Restore the matching private register for later editions.
@@ -146,7 +154,7 @@ python -B -E -m research.publication verify-source
 python -B -I scripts/test_research_site.py --channel msedge
 Push-Location apps/web
 try {
-    node ../../node_modules/@opennextjs/cloudflare/dist/cli/index.js build
+    node ../../node_modules/@opennextjs/cloudflare/dist/cli/index.js build --config wrangler.jsonc
     if ($LASTEXITCODE) { throw 'OpenNext build failed' }
 } finally { Pop-Location }
 node scripts/test_research_worker.mjs msedge
@@ -172,14 +180,29 @@ node scripts/test_research_worker.mjs msedge
 ## Prepare production without sending
 
 - [ ] Verify the existing Cloudflare account and access out of band.
-  Check [Wrangler configuration](../../apps/web/wrangler.jsonc), Worker
-  `dits`, `ASSETS`, `WORKER_SELF_REFERENCE` and domain
-  `https://dits.byronwade.com`. Confirm that no automatic deployment,
+  Check the [pinned config](../../apps/web/wrangler.jsonc) against live
+  settings. The site targets `dits-byronwade-com-origin`. Public traffic
+  for `https://dits.byronwade.com` goes through `dits-byronwade-com`.
+  Verify the gateway's production service binding to the intended origin.
+  Leave gateway code, credentials, routes and custom domains untouched.
+  Stop if the account, origin or service mapping differs.
+- [ ] Require `ASSETS`, `IMAGES` and the origin's own `WORKER_SELF_REFERENCE`.
+  Verify smart placement, compatibility date and flags, observability,
+  existing tags and no new secrets. Both `workers_dev` and `preview_urls`
+  must stay false. Verify the origin has no direct route or custom domain.
+  Use the [Wrangler settings reference](https://developers.cloudflare.com/workers/wrangler/configuration/).
+  Check for generated `.wrangler/deploy/config.json` overrides, ignored files
+  or alternate config. Stop on drift. Sign off on any provider-managed
+  settings before dispatch.
+- [ ] Confirm that no automatic deployment, external build binding,
   alternate upload route or unrelated credentials can bypass review.
   Use a dedicated scoped account and runner. Disable automatic uploads.
+  Confirm recovery rights independently. Developer login alone cannot
+  authorize a release. Protect the branch and the deployment environment
+  before review or merge.
 - [ ] In the Cloudflare dashboard, record the existing active deployment,
-  all version IDs and traffic percentages. Save the last suitable
-  rollback **version ID**, previous commit, approved catalog digest and
+  all version IDs and traffic percentages for both Workers. Save the last suitable
+  **origin version ID** for rollback, previous commit, approved catalog digest and
   static asset checks. Obtain explicit rollback authority. Check for
   removed bindings, incompatible data and any withdrawn content. Stop
   if no safe prior version exists. Confirm it is retained and among
@@ -221,7 +244,13 @@ it. Do not use this section for local acceptance. Use the same private
    once. A nonzero exit requires inspection. Verify `status`, `history`,
    target URL, Worker version, timestamp, stable and versioned report
    digests, manifest bytes and withdrawal behavior. Confirm externally
-   that the intended version serves the intended domain.
+   that the intended origin version serves the domain through the gateway.
+   Check `/`, `/docs`, `/robots.txt`, `/sitemap.xml`, `/research`,
+   `/research/findings`, `/research/experiments`, `/research/timeline`
+   and `/research/roadmap`. Verify the approved catalog and each edition
+   at the public domain. Confirm the proposed question has no downloadable
+   manifest. Recheck both public origin access toggles and the unchanged
+   gateway deployment and service binding. Stop on stale data or exposure.
 4. Archive the receipt with the release SHA and source checksums. Clear
    deployment credentials from the runner. Publish no other product by
    implication.
@@ -238,9 +267,11 @@ it. Do not use this section for local acceptance. Use the same private
    evidence that nothing was sent and explicit authority to retry.
 3. For a confirmed bad deployment, recheck the selected prior version
    against current withdrawal and privacy requirements. With incident
-   approval, use **Workers & Pages → dits → Deployments** and roll back
+   approval, use **Workers & Pages → dits-byronwade-com-origin → Deployments** and roll back
    to that verified version. Alternatively, from `apps/web` use the
-   installed Wrangler command `node ../../node_modules/wrangler/bin/wrangler.js rollback $safeVersionId`.
+   installed Wrangler command `node ../../node_modules/wrangler/bin/wrangler.js rollback $safeVersionId --config wrangler.jsonc --name dits-byronwade-com-origin`.
+   Verify the origin name and **version ID** at the confirmation prompt.
+   Never substitute a deployment ID, front-door version or automatic approval.
    A rollback is a new deployment that sends all traffic to that version.
    It does not undo external data changes. If it would restore withdrawn
    material, contain access and prepare a signed correction instead.

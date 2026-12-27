@@ -396,3 +396,26 @@ operator and production guides describe the remaining graphical walkthrough,
 signing, release authorization and rollback checks. The documentation and
 test changes leave the candidate ZIPs and release permissions unchanged.
 No plugin submission, production deployment, merge or research run occurred.
+
+## Desktop 0.1.0 candidate and deployment preparation, 2026-12-27 UTC
+
+Starting from `2d5fa5c0`, `c839983b` added the desktop signature verifier,
+public proof and separate MCP ZIP installation test. It aligned the existing
+Worker build and dry run with the private origin and updated the locked
+Wrangler tools. At `039e9d64` the publisher pinned the config and rejected
+generated redirects. The package sources, algorithms, evidence and
+disclosure decisions did not change.
+
+The [candidate report](../../testing/desktop-0.1.0.md) records the detached
+signatures, clean rebuild, Windows and Linux SDK results, graphical
+operator decisions and restoration limits. The [production checklist](../production-release-checklist.md),
+[publication guide](publication.md) and [plugin instructions](../../../chatgpt-plugin/PACKAGING.md)
+cover installation, review, recovery and the remaining release decisions.
+Production, submission, CLI distribution and merging remain on hold.
+
+The publication suite passed 20 tests. Recovery in memory preserved all nine
+tables and four preview receipts. The archive audit matched all 134
+checkpoints. The negative suffix finding and draft question remain in the
+same authorized catalog. The [first execution checklist](investigation-0004-checklist.md)
+records the missing scientific disposition and runner. No new study,
+credit use, key enrollment for publication or scheduler activation occurred.
