@@ -438,3 +438,19 @@ independent reader and arithmetic, authority checks, excluded software
 walkthrough and dashboard tests. The six registered documents are unchanged.
 An engineering test, even with successful verification, grants no permission
 to generate registered data, execute a phase, publish a finding or spend credits.
+
+## 2026-12-27 · Independent review preparation for 0004
+
+The [review packet](review-0004-r01/README.md) on the isolated documentation
+branch binds the two assignments, source references, review forms, objections,
+capacity assessment and unsigned authorization checklist to candidate
+`24d9113e6a1c5fa54c3564714ce822dafddf474d`. It preserves the original
+review snapshot and the frozen candidate checkout. The [evidence register](review-0004-r01/evidence.md)
+records the historical, descriptor and read-only receipt checks. Implementation,
+protocol, financial controls and public reports are unchanged.
+
+Independent human decisions remain outstanding. The development host lacks
+offline clearance and independently restored storage. Clock resolution,
+calibration overlap, audit coverage and the full pass schedule require review.
+No scientific run, source acquisition, service call from the engine,
+signature, enrollment or deployment occurred.

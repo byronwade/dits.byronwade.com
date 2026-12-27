@@ -1,0 +1,101 @@
+{
+  "form": "Independent human opinion only",
+  "package_id": "DITS-INV-0004-R01-REVIEW-PREP-01",
+  "parent": "DITS-INV-0004-R01-DRAFT-01",
+  "round_id": "DITS-INV-0004-R01",
+  "assignment": "B",
+  "scope": "software implementation",
+  "dossier_name_field": "implementation_reviewer",
+  "candidate": "24d9113e6a1c5fa54c3564714ce822dafddf474d",
+  "registration": "9eef2d70628dfb9e20697a27f6422641ff2ac70a",
+  "pins_sha256": "12ef6b8dd8630d5f8f850ed2241c5ffc3a6bbb9a05074b7185c65805ccfa5ce2",
+  "source_packet_sha256": null,
+  "challenge_packet_sha256": null,
+  "record_id": null,
+  "predecessor_signed_record_sha256": null,
+  "stage": null,
+  "recorded_utc": null,
+  "reviewer": {
+    "name_or_registered_alias": null,
+    "affiliation": null,
+    "credentials_or_assessed_expertise": null,
+    "public_signer_fingerprint": null,
+    "independence_statement": null,
+    "conflicts_and_mitigation": null,
+    "first_access_utc": null,
+    "prior_knowledge_and_contacts": null,
+    "unavailable_material": null,
+    "exposure_to_software_or_outputs": null,
+    "ai_assistance_disclosure": null,
+    "can_decline_freely": null,
+    "confirmed_reviewed_material_unchanged": null
+  },
+  "review": {
+    "predecessors": {
+      "assessment": null,
+      "falsifier_or_failure": null,
+      "source_locators": [],
+      "limitations": null,
+      "required_actions": []
+    },
+    "prior_art": {
+      "assessment": null,
+      "falsifier_or_failure": null,
+      "source_locators": [],
+      "limitations": null,
+      "required_actions": []
+    },
+    "arms": {
+      "assessment": null,
+      "falsifier_or_failure": null,
+      "source_locators": [],
+      "limitations": null,
+      "required_actions": []
+    },
+    "lineage": {
+      "assessment": null,
+      "falsifier_or_failure": null,
+      "source_locators": [],
+      "limitations": null,
+      "required_actions": []
+    },
+    "analysis": {
+      "assessment": null,
+      "falsifier_or_failure": null,
+      "source_locators": [],
+      "limitations": null,
+      "required_actions": []
+    },
+    "resources": {
+      "assessment": null,
+      "falsifier_or_failure": null,
+      "source_locators": [],
+      "limitations": null,
+      "required_actions": []
+    },
+    "preservation": {
+      "assessment": null,
+      "falsifier_or_failure": null,
+      "source_locators": [],
+      "limitations": null,
+      "required_actions": []
+    },
+    "assignment": {
+      "assessment": null,
+      "falsifier_or_failure": null,
+      "source_locators": [],
+      "limitations": null,
+      "required_actions": []
+    }
+  },
+  "responses": [],
+  "new_objections": [],
+  "dissent": null,
+  "verdict": null,
+  "reason": null,
+  "outstanding_conditions": [],
+  "reviewed_attachments": [],
+  "execution_authorized": false,
+  "spending_authorized": false,
+  "publication_authorized": false
+}
