@@ -31,6 +31,7 @@ pub struct AccessRecord {
     /// Whether this chunk is referenced by a proxy (never freeze proxies).
     pub is_proxy:      bool,
     /// Whether this chunk is part of a manifest (keep hot for browsing).
+    #[serde(default)]
     pub is_manifest:   bool,
 }
 
@@ -135,14 +136,6 @@ impl AccessTracker {
     pub fn mark_as_proxy(&mut self, hash: &Hash) {
         if let Some(record) = self.records.get_mut(hash) {
             record.is_proxy = true;
-            self.dirty = true;
-        }
-    }
-
-    /// Mark a chunk as a manifest chunk (keep hot).
-    pub fn mark_as_manifest(&mut self, hash: &Hash) {
-        if let Some(record) = self.records.get_mut(hash) {
-            record.is_manifest = true;
             self.dirty = true;
         }
     }

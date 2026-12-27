@@ -727,11 +727,26 @@ fn parse_aep_binary(data: &[u8], project_dir: &Path) -> Result<Vec<MediaReferenc
 
 /// Create a MediaReference from a path string.
 ///
-/// Never calls `.exists()` on UNC/network paths or paths outside
-/// `project_dir`, preventing Windows SMB/NTLM outbound auth and off-repo
-/// existence oracles during parsing.
+/// Return true if `raw` is a `file://` URL whose percent-decoding yields
+/// invalid UTF-8 bytes.
+pub(crate) fn has_invalid_file_url_utf8(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    (trimmed.starts_with("file://") || trimmed.starts_with("FILE://"))
+        && decode_file_url_checked(trimmed).is_err()
+}
+
+/// Never calls `.exists()` on UNC/network paths, invalid-UTF-8 `file://` URLs,
+/// or paths outside `project_dir`, preventing Windows SMB/NTLM outbound auth
+/// and off-repo or mangled-path existence checks during parsing.
 fn create_media_reference(path_str: &str, project_dir: &Path) -> MediaReference {
     let network = is_unc_or_network_path(path_str);
+    let invalid_utf8 = has_invalid_file_url_utf8(path_str);
+    if invalid_utf8 {
+        tracing::warn!(
+            "NLE reference has invalid UTF-8 percent-encoding in file URL: {}",
+            path_str
+        );
+    }
     let decoded = if path_str.starts_with("file://") {
         decode_file_url(path_str)
     } else {
@@ -743,7 +758,7 @@ fn create_media_reference(path_str: &str, project_dir: &Path) -> MediaReference 
         || Path::new(&decoded).is_absolute()
         || decoded.starts_with('/')
         || (decoded.len() > 2 && &decoded[1..2] == ":");
-    let exists = if network || !normalized.starts_with(&norm_dir) {
+    let exists = if network || invalid_utf8 || !normalized.starts_with(&norm_dir) {
         false
     } else {
         normalized.exists()
@@ -780,12 +795,14 @@ fn normalize_path(path_str: &str, project_dir: &Path) -> PathBuf {
     }
 }
 
-/// Decode a file:// URL to a UTF-8 path, preserving multi-byte UTF-8 sequences
-/// and invalid `%` escapes instead of casting raw bytes as Latin-1 chars.
-fn decode_file_url(url: &str) -> String {
+/// Decode a file:// URL to UTF-8 bytes. Returns `Err(lossy)` when decoded
+/// percent-escapes form invalid UTF-8 instead of silently succeeding.
+fn decode_file_url_checked(url: &str) -> Result<String, String> {
     let path = url
         .strip_prefix("file://localhost")
         .or_else(|| url.strip_prefix("file://"))
+        .or_else(|| url.strip_prefix("FILE://localhost"))
+        .or_else(|| url.strip_prefix("FILE://"))
         .unwrap_or(url);
 
     let mut bytes = Vec::with_capacity(path.len());
@@ -812,7 +829,13 @@ fn decode_file_url(url: &str) -> String {
             bytes.extend_from_slice(c.encode_utf8(&mut enc).as_bytes());
         }
     }
-    String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
+    String::from_utf8(bytes).map_err(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
+}
+
+/// Decode a file:// URL to a UTF-8 path, preserving multi-byte UTF-8 sequences
+/// and invalid `%` escapes instead of casting raw bytes as Latin-1 chars.
+fn decode_file_url(url: &str) -> String {
+    decode_file_url_checked(url).unwrap_or_else(|lossy| lossy)
 }
 
 /// Check if a string looks like a file path.
@@ -937,6 +960,24 @@ mod tests {
             decode_file_url("file:///Users/test/caf%C3%A9%20100%ZZ.mp4"),
             "/Users/test/café 100%ZZ.mp4"
         );
+    }
+
+    #[test]
+    fn test_file_url_invalid_utf8_fails_closed_without_stat() {
+        let dir = tempfile::tempdir().unwrap();
+        let mangled = dir.path().join("clip\u{FFFD}.mov");
+        std::fs::write(&mangled, b"decoy").unwrap();
+        let path_part = dir.path().to_string_lossy().replace('\\', "/");
+        let url = if path_part.starts_with('/') {
+            format!("file://{path_part}/clip%FF.mov")
+        } else {
+            format!("file:///{path_part}/clip%FF.mov")
+        };
+
+        assert!(decode_file_url_checked(&url).is_err());
+        assert!(has_invalid_file_url_utf8(&url));
+        let reference = create_media_reference(&url, dir.path());
+        assert!(!reference.exists);
     }
 
     #[test]

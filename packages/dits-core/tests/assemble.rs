@@ -113,3 +113,163 @@ fn two_thousand_seeded_cuts_reuse_source_ranges_exactly() {
         assert!(replay == target, "iteration {i}");
     }
 }
+
+fn replay_assembly(base: &[u8], pieces: &[Piece]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for piece in pieces {
+        match piece {
+            Piece::Copy { at, length } => {
+                out.extend_from_slice(&base[*at as usize..][..*length as usize]);
+            }
+            Piece::Literal(literal) => out.extend_from_slice(literal),
+            Piece::Fill { value, length } => out.resize(out.len() + *length as usize, *value),
+            Piece::ProRes(_) | Piece::Column(_) | Piece::Prefix(_) | Piece::Reverse(_) => {
+                panic!("unexpected structured piece")
+            }
+        }
+    }
+    out
+}
+
+fn replay_edit(base: &[u8], patches: &[dits_core::recipe::Patch]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut cursor = 0usize;
+    for patch in patches {
+        let at = patch.at as usize;
+        out.extend_from_slice(&base[cursor..at]);
+        out.extend_from_slice(&patch.data);
+        cursor = at + patch.remove as usize;
+    }
+    out.extend_from_slice(&base[cursor..]);
+    out
+}
+
+#[test]
+fn dense_scatter_same_size_vs_length_changing_baselines() {
+    use dits_core::recipe::{Edit, Patch};
+
+    let mut rng = 0x51A9_2D13u32;
+    let mut next_byte = || {
+        rng ^= rng << 13;
+        rng ^= rng >> 17;
+        rng ^= rng << 5;
+        (rng & 0xFF) as u8
+    };
+    let base: Vec<u8> = (0..4096).map(|_| next_byte()).collect();
+
+    // Case A: same-size S3b-style dense scatter (146 x 4 B edits, 24 B gaps).
+    let mut same_target = base.clone();
+    let mut patches = Vec::new();
+    let mut pos = 0usize;
+    while pos + 4 <= base.len() {
+        let replacement: Vec<u8> = (0..4).map(|_| next_byte() ^ 0xA5).collect();
+        same_target[pos..pos + 4].copy_from_slice(&replacement);
+        patches.push(Patch {
+            at: pos as u64,
+            remove: 4,
+            data: replacement,
+        });
+        pos += 28;
+    }
+    assert_eq!(patches.len(), 147);
+    let mut edit = Edit::source(Hash::ZERO, "m".into(), base.len() as u64);
+    edit.patches = patches;
+    let k2_bytes = Recipe::Edit(edit.clone()).encode().unwrap();
+    let Recipe::Edit(decoded_k2) = Recipe::decode(&k2_bytes).unwrap() else {
+        panic!("expected edit");
+    };
+    assert_eq!(replay_edit(&base, &decoded_k2.patches), same_target);
+
+    if let Some(greedy_pieces) = infer(&base, &same_target) {
+        let k3_greedy = Recipe::Assembly(Assembly {
+            manifest: Hash::ZERO,
+            path: "m".into(),
+            source_size: base.len() as u64,
+            pieces: greedy_pieces,
+        });
+        let k3_bytes = k3_greedy.encode().unwrap();
+        let Recipe::Assembly(decoded_k3) = Recipe::decode(&k3_bytes).unwrap() else {
+            panic!("expected assembly");
+        };
+        assert_eq!(replay_assembly(&base, &decoded_k3.pieces), same_target);
+        assert!(
+            k2_bytes.len() < k3_bytes.len(),
+            "same-size K2 ({}) should beat greedy K3 ({})",
+            k2_bytes.len(),
+            k3_bytes.len()
+        );
+    }
+
+    // Case B: length-changing dense scatter (146 x 5 B replacing 4 B slots,
+    // 24 B gaps). Aligned same-size K2 cannot apply; optimal K3 stays < 50%.
+    let mut shifted_target = Vec::new();
+    let mut optimal_pieces = Vec::new();
+    let mut src = 0usize;
+    let mut edits = 0usize;
+    while src + 4 <= base.len() && edits < 146 {
+        let replacement: Vec<u8> = (0..5).map(|_| next_byte() ^ 0x5A).collect();
+        shifted_target.extend_from_slice(&replacement);
+        optimal_pieces.push(Piece::Literal(replacement));
+        src += 4;
+        let gap = 24.min(base.len() - src);
+        if gap > 0 {
+            shifted_target.extend_from_slice(&base[src..src + gap]);
+            optimal_pieces.push(Piece::Copy {
+                at: src as u64,
+                length: gap as u64,
+            });
+            src += gap;
+        }
+        edits += 1;
+    }
+    if src < base.len() {
+        let tail = base.len() - src;
+        shifted_target.extend_from_slice(&base[src..]);
+        if let Some(Piece::Copy { at, length }) = optimal_pieces.last_mut() {
+            if *at + *length == src as u64 {
+                *length += tail as u64;
+            } else {
+                optimal_pieces.push(Piece::Copy {
+                    at: src as u64,
+                    length: tail as u64,
+                });
+            }
+        }
+    }
+    assert_eq!(shifted_target.len(), base.len() + 146);
+    assert_ne!(shifted_target.len(), base.len());
+
+    let opt_k3 = Recipe::Assembly(Assembly {
+        manifest: Hash::ZERO,
+        path: "m".into(),
+        source_size: base.len() as u64,
+        pieces: optimal_pieces,
+    });
+    let opt_bytes = opt_k3.encode().unwrap();
+    let Recipe::Assembly(decoded_opt) = Recipe::decode(&opt_bytes).unwrap() else {
+        panic!("expected assembly");
+    };
+    assert_eq!(replay_assembly(&base, &decoded_opt.pieces), shifted_target);
+    assert!(
+        opt_bytes.len() < shifted_target.len() / 2,
+        "optimal K3 ({}) should stay under 50% of shifted target ({})",
+        opt_bytes.len(),
+        shifted_target.len()
+    );
+    if let Some(greedy_pieces) = infer(&base, &shifted_target) {
+        let greedy_bytes = Recipe::Assembly(Assembly {
+            manifest: Hash::ZERO,
+            path: "m".into(),
+            source_size: base.len() as u64,
+            pieces: greedy_pieces,
+        })
+        .encode()
+        .unwrap();
+        assert!(
+            opt_bytes.len() < greedy_bytes.len(),
+            "optimal K3 ({}) should beat greedy K3 ({})",
+            opt_bytes.len(),
+            greedy_bytes.len()
+        );
+    }
+}

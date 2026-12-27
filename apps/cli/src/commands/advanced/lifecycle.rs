@@ -154,11 +154,25 @@ pub fn freeze(
             style(target.name()).cyan()
         );
 
-        // Get chunks for files
-        let hashes = get_file_chunks(&repo, files)?;
+        // Get unshared chunks for files (skip chunks still used elsewhere)
+        let all_hashes = get_head_file_chunks(&repo, files)?;
+        let shared = repo.chunks_shared_outside_head_paths(files)?;
+        let all_count = all_hashes.len();
+        let hashes: Vec<_> = all_hashes
+            .into_iter()
+            .filter(|h| !shared.contains(h))
+            .collect();
+        let skipped_shared = all_count - hashes.len();
+        if skipped_shared > 0 {
+            println!(
+                "  {} Skipped {} shared chunk(s) referenced by other files or refs",
+                style("→").blue(),
+                skipped_shared
+            );
+        }
 
         if hashes.is_empty() {
-            println!("{}", style("No chunks found for specified files.").yellow());
+            println!("{}", style("No unshared chunks to freeze for specified files.").yellow());
             return Ok(());
         }
 
@@ -219,7 +233,7 @@ pub fn thaw(files: &[String], all: bool) -> Result<()> {
         // Thaw specific files
         println!("{} Thawing {} file(s)...", style("→").blue(), files.len());
 
-        let hashes = get_file_chunks(&repo, files)?;
+        let hashes = repo.file_chunks_for_paths(files)?;
 
         if hashes.is_empty() {
             println!("{}", style("No chunks found for specified files.").yellow());
@@ -382,7 +396,7 @@ fn print_stats(stats: &AccessStats) {
     }
 }
 
-fn get_file_chunks(repo: &Repository, files: &[String]) -> Result<Vec<dits::core::Hash>> {
+fn get_head_file_chunks(repo: &Repository, files: &[String]) -> Result<Vec<dits::core::Hash>> {
     let mut seen = std::collections::HashSet::new();
     let mut hashes = Vec::new();
 
@@ -393,7 +407,8 @@ fn get_file_chunks(repo: &Repository, files: &[String]) -> Result<Vec<dits::core
 
     for file in files {
         let normalized = file.replace('\\', "/");
-        if let Some(entry) = manifest.entries.get(&normalized) {
+        let normalized = normalized.trim_start_matches("./");
+        if let Some(entry) = manifest.entries.get(normalized) {
             for hash in repo.entry_chunk_hashes(entry)? {
                 if seen.insert(hash) {
                     hashes.push(hash);

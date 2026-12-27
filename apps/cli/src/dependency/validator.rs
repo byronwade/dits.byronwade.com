@@ -13,7 +13,8 @@ use thiserror::Error;
 use super::{
     graph::{DependencyGraph, DependencyNode, EdgeType},
     parser::{
-        is_unc_or_network_path, lexically_normalize, parse_project, ParsedProject, ProjectType,
+        has_invalid_file_url_utf8, is_unc_or_network_path, lexically_normalize, parse_project,
+        ParsedProject, ProjectType,
     },
 };
 
@@ -128,7 +129,10 @@ impl DependencyValidator {
 
         let check_contained = |orig: &str, normalized: &Path| -> (PathBuf, bool, bool) {
             let norm_ref = lexically_normalize(normalized);
-            if is_unc_or_network_path(orig) || !norm_ref.starts_with(&norm_root) {
+            if is_unc_or_network_path(orig)
+                || has_invalid_file_url_utf8(orig)
+                || !norm_ref.starts_with(&norm_root)
+            {
                 return (norm_ref, false, false);
             }
             let exists = if let Ok(meta) = std::fs::symlink_metadata(&norm_ref) {
@@ -352,6 +356,37 @@ mod tests {
         let res = validator.validate_parsed_project(&parsed).unwrap();
         assert!(!res.is_valid);
         assert_eq!(res.external.len(), 3);
+        assert!(res.missing.is_empty());
+    }
+
+    #[test]
+    fn test_invalid_utf8_file_url_is_marked_external() {
+        use super::super::parser::{MediaReference, MediaType};
+
+        let dir = tempfile::tempdir().unwrap();
+        let validator = DependencyValidator::new(dir.path());
+        let path_part = dir.path().to_string_lossy().replace('\\', "/");
+        let bad_url = if path_part.starts_with('/') {
+            format!("file://{path_part}/clip%FF.mov")
+        } else {
+            format!("file:///{path_part}/clip%FF.mov")
+        };
+        let parsed = ParsedProject {
+            project_path:    dir.path().join("cut.fcpxml"),
+            project_type:    ProjectType::FinalCutPro,
+            references:      vec![MediaReference {
+                original_path:   bad_url.clone(),
+                normalized_path: dir.path().join("clip\u{FFFD}.mov"),
+                is_absolute:     true,
+                exists:          false,
+                media_type:      MediaType::Video,
+            }],
+            nested_projects: Vec::new(),
+        };
+
+        let res = validator.validate_parsed_project(&parsed).unwrap();
+        assert!(!res.is_valid);
+        assert_eq!(res.external, vec![bad_url]);
         assert!(res.missing.is_empty());
     }
 }

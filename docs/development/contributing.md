@@ -108,6 +108,21 @@ Follow the [change order](../../AGENTS.md#change-order) for product claims.
 For research or shared-core changes also run the [offline verification](../../research/README.md#verify-offline).
 Do not start a listener, approve a budget or contact a provider for CI.
 
+## Dependency license policy
+
+Dits is licensed under `Apache-2.0 OR MIT` (`Cargo.toml`). Keep dependency
+licenses aligned with that boundary and verify changes with
+`cargo deny check licenses` against [`deny.toml`](../../deny.toml):
+
+- `packages/dits-core` must stay pure permissive (`Apache-2.0 OR MIT`, `MIT`,
+  `CC0-1.0`, `BSD-2-Clause`, or `Unicode-3.0`), offline, and free of copyleft,
+  native C FFI, OpenSSL, or Python dependencies.
+- In `apps/cli`, single-license (`Apache-2.0`-only) and compound `AND`
+  (`MIT AND BSD-3-Clause`, `BSD-3-Clause`, etc.) crates require review against
+  `deny.toml` so attribution notices remain accurate.
+- `GPL-*`, `AGPL-*`, and `LGPL-*`-only crates are forbidden in product binaries
+  and may only live in separate out-of-tree conformance harnesses.
+
 ## Before opening a pull request
 
 Run the proportionate subset while developing and the complete relevant suite
