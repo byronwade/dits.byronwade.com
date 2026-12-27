@@ -52,7 +52,7 @@ async function run(cwd, file, args) {
 
 let worker;
 try {
-  await run(web, process.execPath, [cli, "deploy", "--dry-run", "--outdir", tmp]);
+  await run(web, process.execPath, [cli, "deploy", "--config", "wrangler.jsonc", "--dry-run", "--outdir", tmp]);
   worker = new Miniflare(convertV4MiniflareOptions({
     host: "127.0.0.1", port: 0, cf: false, verbose: false,
     name: config.name, modules: true, scriptPath: resolve(tmp, "worker.js"), modulesRoot: tmp,

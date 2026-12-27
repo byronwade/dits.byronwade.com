@@ -495,13 +495,39 @@ class Publication(unittest.TestCase):
             if name != "deploy":
                 self.assertNotRegex(command, r"\b(?:deploy|upload)\b")
 
+    def test_worker_commands_pin_the_reviewed_config(self):
+        # Never start a real child process or use provider credentials here.
+        site = delivery.Website()
+        web = self.root / "checkout/apps/web"
+        (web / ".next").mkdir(parents=True)
+        (web / ".next/BUILD_ID").write_text("fake-build")
+        fake = {"CLOUDFLARE_ACCOUNT_ID": "fixture", "CLOUDFLARE_API_TOKEN": "fixture"}
+        with patch.object(delivery, "WEB", web), patch.object(delivery, "preflight"), \
+                patch.dict(delivery.os.environ, fake, clear=True), \
+                patch.object(delivery.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = f"Current Version ID: {UUID}".encode()
+            self.assertEqual(site.build("production"), "fake-build")
+            self.assertEqual(site.deploy(), UUID)
+            build, local, dispatch = run.call_args_list
+            for call, action in ((build, "build"), (dispatch, "deploy")):
+                self.assertEqual(call.kwargs["cwd"], web)
+                self.assertEqual(call.args[0], [site.node, site.cloud, action, "--config", "wrangler.jsonc"])
+            self.assertEqual(local.args[0][1], ROOT / "scripts/test_research_worker.mjs")
+            for key in fake:
+                self.assertNotIn(key, build.kwargs["env"])
+                self.assertNotIn(key, local.kwargs["env"])
+                self.assertEqual(dispatch.kwargs["env"][key], "fixture")
+
     def test_private_and_redirected_website_inputs_block_before_build(self):
         with self.assertRaises(Invalid):
             store.connect(ROOT / "apps/web/public")
         site = self.root / "checkout/apps/web"
         (site / "src/lib/research").mkdir(parents=True)
         (site / "public").mkdir()
-        for path in [".env.local", "public/secret.sqlite-wal", "public/credentials.json",
+        (site / ".wrangler/deploy").mkdir(parents=True)
+        for path in [".env.local", ".wrangler/deploy/config.json",
+                     "public/secret.sqlite-wal", "public/credentials.json",
                      "src/lib/research/operator.token"]:
             item = site / path
             item.write_text("private")

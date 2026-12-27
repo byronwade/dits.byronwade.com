@@ -20,6 +20,9 @@ from .records import ROOT, Invalid, digest, encode, git, parse, require, sha, ut
 WEB = ROOT / "apps/web"
 CATALOG = WEB / "src/lib/research/catalog.json"
 PRODUCTION = "https://dits.byronwade.com"
+# Use the same reviewed origin for OpenNext and the local acceptance check.
+# Wrangler discovery can otherwise follow a generated deployment redirect.
+WORKER_CONFIG = ("--config", "wrangler.jsonc")
 MAX_TRIES = 3
 VERSION = r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}"
 
@@ -151,6 +154,8 @@ def preflight(web=WEB):
                      ".dev.vars.production"):
             require(not (root / name).exists() and not (root / name).is_symlink(),
                     "build in a clean checkout without local environment files")
+    redirect = web / ".wrangler/deploy/config.json"
+    require(not redirect.exists() and not redirect.is_symlink(), "unexpected Worker configuration redirect")
     for parts in ("public", "src/lib/research"):
         folder = web / parts
         require(folder.resolve() == folder.absolute() and folder.is_dir(), "unsafe website input")
@@ -179,7 +184,8 @@ class Website:
         self.node = node
 
     def build(self, target):
-        command = [self.cloud, "build"] if target == "production" else [self.next_bin, "build", "--webpack"]
+        command = ([self.cloud, "build", *WORKER_CONFIG] if target == "production"
+                   else [self.next_bin, "build", "--webpack"])
         preflight()
         run = subprocess.run([self.node, *command], cwd=WEB, env=environment(preview=target == "preview"),
                              timeout=1200, capture_output=True)
@@ -244,7 +250,7 @@ class Website:
         # The website's npm entry point goes through this signed queue. Only
         # this OpenNext child receives deployment credentials.
         self.check_dispatch()
-        result = subprocess.run([self.node, self.cloud, "deploy"], cwd=WEB, timeout=600,
+        result = subprocess.run([self.node, self.cloud, "deploy", *WORKER_CONFIG], cwd=WEB, timeout=600,
                                 env=environment(True), capture_output=True)
         match = re.search(r"Current Version ID:\s*(" + VERSION + ")", result.stdout.decode("utf-8", "replace"))
         require(result.returncode == 0 and match, "deployment outcome unknown")
