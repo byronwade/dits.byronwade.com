@@ -152,7 +152,21 @@ def stress(archive):
             "max_mean_s_symmetric": float(min(per, Q(86400-non_timing, LAUNCHES), Q(86400, LAUNCHES))),
             "reduction_fraction": float(1 - Q(residual, costs["timing"] + costs["replication"])),
         }
+    reserves = {}
+    early = ["inventory", "controls", "development", "prediction-lock"]
+    setup = sum(z["scaled_seconds"]["setup_and_exit_ns"] for z in schedules.values())
+    for label, retry in (("none", 0), ("one_largest", max(costs[x] for x in early)),
+                         ("four_early", sum(costs[x] for x in early))):
+        # A sensitivity scenario, not permission to repeat. Rounding up
+        # each phase accounts for whole-second charges.
+        primary = 86400 - non_timing - retry
+        both = 129600 - non_timing - retry - 4*3600
+        savings = max(0, costs["timing"] + costs["replication"] - both)
+        reserves[label] = dict(active_retry_s=retry, primary_remaining_s=primary,
+                               both_remaining_s=both, mean_s_if_symmetric=both/(2*LAUNCHES),
+                               reduction_s=savings, fraction_of_current_setup_only=savings/setup)
     return dict(scope="COUNTERFACTUAL, NOT AN AUTHORIZATION OR FORECAST", schedule=counts,
+                with_four_hours_outside_work=reserves,
                 evidence=schedules, phases=scaled, ceil_elapsed_s=total, ceil_charges_s=costs,
                 primary_charge_s=sum(costs.values()) - costs["replication"],
                 replication_charge_s=costs["replication"], critical_path_s=sum(total.values()),

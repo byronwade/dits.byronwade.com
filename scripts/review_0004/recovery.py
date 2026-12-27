@@ -183,13 +183,41 @@ class Evidence:
                     physical_independence_verified=False, scientific_verification=False, execution=False)
 
 
-def inputs():
+def deny_fallback(backup, snapshot):
+    """Detect unintended Python-level reads during this one CLI rehearsal.
+
+    This tripwire is not OS isolation. It has no effect outside this process.
+    """
+    import encodings.cp437  # noqa: F401 - No lazy codec import while reading a ZIP.
+    import sys
+    import urllib.parse  # noqa: F401 - No lazy module import when forming the immutable URI.
+
+    permitted = {backup / f for f in PINS} | {snapshot / "assisted.sqlite"}
+    target = (snapshot / "assisted.sqlite").as_uri() + "?mode=ro&immutable=1"
+
+    def observe(event, args):
+        if event == "open":
+            require(isinstance(args[0], str) and Path(args[0]) in permitted and
+                    args[1] in ("r", "rb"), "unexpected file access")
+        elif event == "sqlite3.connect":
+            require(args[0] == target, "unexpected database")
+        elif event in ("os.listdir", "os.scandir"):
+            require(Path(args[0]) == snapshot, "unexpected enumeration")
+        elif event in ("subprocess.Popen", "os.system", "socket.connect", "socket.getaddrinfo"):
+            raise ValueError("no subprocess or network fallback")
+
+    sys.addaudithook(observe)
+
+
+def inputs(*, tripwire=False):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backup", type=Path, required=True, help="Absolute path to the four pinned files")
     parser.add_argument("--snapshot", type=Path, required=True, help="Separate offline restore of the closed ledger")
     args = parser.parse_args()
+    if tripwire:
+        deny_fallback(args.backup, args.snapshot)
     return Evidence(args.backup).read(args.snapshot)
 
 
 if __name__ == "__main__":
-    print(json.dumps(inputs().report(), sort_keys=True))
+    print(json.dumps(inputs(tripwire=True).report(), sort_keys=True))

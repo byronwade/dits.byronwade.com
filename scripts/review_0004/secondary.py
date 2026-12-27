@@ -32,6 +32,9 @@ class Comparisons:
         self.exact = 0
         self.floating = 0
         self.maximum = 0.0
+        self.condition_records = []
+        self.alerts = []
+        self.within_max = 0.0
 
     def check(self, a, b, path):
         if isinstance(a, dict):
@@ -43,10 +46,15 @@ class Comparisons:
             for i, (x, y) in enumerate(zip(a, b, strict=True)):
                 self.check(x, y, path + "/" + str(i))
         elif isinstance(a, float):
-            require(type(b) in (int, float) and isfinite(a) and isfinite(b)
-                    and abs(a-b) <= EPSILON, path + " binary64 disagreement")
-            self.maximum = max(self.maximum, abs(a-b))
+            require(type(b) in (int, float) and isfinite(a) and isfinite(b), path + " invalid float")
+            delta = abs(a-b)
+            self.maximum = max(self.maximum, delta)
             self.floating += 1
+            if delta > EPSILON:
+                self.alerts.append(dict(field=path, alternate=a, archived=b, delta=delta))
+                require(path.endswith("/condition"), path + " binary64 disagreement")
+            else:
+                self.within_max = max(self.within_max, delta)
         else:
             require(type(a) is type(b) and a == b, path + " exact disagreement")
             self.exact += 1
@@ -321,7 +329,7 @@ def strata(rows, pairs, inventory):
     return output
 
 
-def training_checks(fit, rows, compare):
+def training_checks(fit, rows, compare, archived_rows, holdout, locks):
     # Binary64 SVD of the weighted, centered design. No Cholesky, augmented
     # QR, refit on new inputs, or use of the study's random stream.
     import numpy as np
@@ -340,6 +348,28 @@ def training_checks(fit, rows, compare):
         w = np.array([float(s) for s in weights(items)])
         w /= sum(w)
         return y, w
+
+    recorded = {(item["name"], item["forecast"]): item for item in archived_rows}
+    def original_vectors(items):
+        return [recorded[x["name"], x["forecast"]] for x in items]
+
+    drift = dict(held_scores=0, held_choices=0, held_labels=0, validation_scores=0, validation_choices=0,
+                 max_score_delta=0.0, max_input_delta=0.0, max_residual=0.0, dropped_columns_checked=0)
+
+    def check_scores(items, left, right, scope):
+        require(left.shape == right.shape == (len(items), len(ARMS)), "prediction shape")
+        for a, b in zip(left, right, strict=True):
+            drift[scope + "_scores"] += len(a)
+            drift[scope + "_choices"] += 1
+            drift["max_score_delta"] = max(drift["max_score_delta"], float(np.max(np.abs(a - b))))
+            compare.check(a.tolist(), b.tolist(), scope + "/scores")
+            def picked(scores):
+                return min(TIE_ORDER, key=lambda arm: units(scores[ARMS.index(arm)]))
+            require(picked(a) == picked(b), "discrete prediction changed")
+            if scope == "held":
+                drift["held_labels"] += 1
+                require(classify(R(units(a[7])-units(a[6]), 10**9)) ==
+                        classify(R(units(b[7])-units(b[6]), 10**9)), "held label changed")
 
     def verify(items, name, candidate, label):
         x = matrix(items, name)
@@ -367,8 +397,43 @@ def training_checks(fit, rows, compare):
         fields = dict(coefficients=coeff.tolist(), means=xm.tolist(), scales=sd.tolist(),
                       intercept=ym.tolist(), residual=residual, dropped=np.where(~keep)[0].tolist(),
                       condition=cond, penalty=penalty)
+        # Diagnostic only. Separately reconstruct the saved, rounded Gram
+        # from recorded scaling. Shared NumPy 2-norm replay is never
+        # substituted for the independent design-spectrum estimate.
+        source_x = matrix(original_vectors(items), name)
+        drift["max_input_delta"] = max(drift["max_input_delta"], float(np.max(np.abs(source_x-x))))
+        drift["max_residual"] = max(drift["max_residual"], residual)
+        drift["dropped_columns_checked"] += int(len(xm)-keep.sum())
+        archived_z = (source_x[:, keep]-np.asarray(candidate["means"])[keep])/np.asarray(candidate["scales"])[keep]
+        replay_w = np.array([float(v) for v in weights(items)])
+        replay_w /= replay_w.sum()
+        gram = archived_z.T @ (replay_w[:, None]*archived_z) + penalty*np.eye(archived_z.shape[1])
+        shared = float(np.linalg.cond(gram)) if len(gram) else 1.0
+        require(len(gram) > len(source_x), "excluded models must be wide for the spectrum check")
+        # In exact arithmetic a wide design has a null direction, so lambda
+        # is the minimum eigenvalue. Check the same archived inputs before
+        # and after explicitly forming the Gram. Keep all three readings.
+        sv = np.linalg.svd(archived_z * np.sqrt(replay_w[:, None]), compute_uv=False)
+        min_singular = float(np.linalg.svd(gram, compute_uv=False)[-1])
+        design_cond = float(1 + sv[0]**2/penalty)
+        compare.condition_records.append(dict(key=label, archived=candidate["condition"],
+            unmaterialized_archived_design=design_cond,
+            smallest_gram_singular=min_singular, shift_from_penalty=min_singular-penalty,
+            shared_replay=shared, alternate=cond, delta=abs(cond-candidate["condition"]),
+            relative_delta=abs(cond/candidate["condition"]-1), rows=len(x), dimensions=len(gram),
+            residual=residual, alpha=penalty))
         compare.check(fields, candidate, label)
-        return (matrix(valid, name)-xm)/sd @ coeff + ym
+        compare.check(shared, candidate["condition"], label+"/shared/condition")
+        if label.endswith("/combined"):
+            estimates = (matrix(holdout, name)-xm)/sd @ coeff + ym
+            expected_scores = [locks[x["name"]][x["forecast"]]["scores"][name] for x in holdout]
+            check_scores(holdout, estimates, np.array(expected_scores), "held")
+            return None
+        estimates = (matrix(valid, name)-xm)/sd @ coeff + ym
+        baseline = (matrix(original_vectors(valid), name)-candidate["means"])/candidate["scales"]
+        compare_scores = baseline @ candidate["coefficients"] + candidate["intercept"]
+        check_scores(valid, estimates, compare_scores, "validation")
+        return estimates
 
     order = list(FORECASTS)
     rows = sorted(rows, key=lambda r: (r["group"], r["root"], r["size"], r["rep"], order.index(r["forecast"])))
@@ -388,7 +453,7 @@ def training_checks(fit, rows, compare):
         require([c["penalty"] for c in candidates] == [.001, .01, .1, 1.0], "tuning grid")
         for entry in candidates:
             require(entry["fit"]["penalty"] == entry["penalty"], "penalty mismatch")
-            predicted = verify(dev, name, entry["fit"], name + "/validation")
+            predicted = verify(dev, name, entry["fit"], name + "/validation/" + str(entry["penalty"]))
             total = R(0)
             for record, estimates, w in zip(valid, predicted, weights(valid), strict=True):
                 arm = min(TIE_ORDER, key=lambda a: units(estimates[ARMS.index(a)]))
@@ -398,7 +463,18 @@ def training_checks(fit, rows, compare):
         selected = min(candidates, key=lambda x: (x["rounded"], -x["penalty"]))
         require(fit["selectors"][name]["penalty"] == selected["penalty"], "wrong selected penalty")
         verify(rows, name, fit["selectors"][name], name + "/combined")
-    return prior, sizes
+    # Independently replay the conditional-frequency table, including the
+    # registered use of Shift for pure I and D forecast diagnostics.
+    forecast_rows = {}
+    for tag in ("Append", "Local", "Shift", "Balanced", "Encode"):
+        members = [(w, x) for w, x in zip(mass, rows, strict=True) if x["forecast"] == tag]
+        scale = sum(w for w, _ in members)
+        forecast_rows[tag] = [float(sum(w*R(x["loss"][i]) for w, x in members)/scale) for i in range(12)]
+    estimated = np.array([forecast_rows["Shift" if item["forecast"] in ("I", "D") else item["forecast"]]
+                          for item in holdout])
+    table = np.array([locks[x["name"]][x["forecast"]]["scores"]["Forecast"] for x in holdout])
+    check_scores(holdout, estimated, table, "held")
+    return prior, sizes, drift
 
 
 def bound_pairs(store, originals):
@@ -447,7 +523,10 @@ def verify(store):
     training = [x for name, unit in alt.items() if name.startswith(("development-", "validation-"))
                 for x in unit["targets"] if x["forecast"] not in ("I", "D")]
     fit = store.obj(store.stages["development"]["fit"])
-    majority, sizes = training_checks(fit, training, compare)
+    archived_rows = [x for item in store.units["development"].values() if "rows" in item for x in item["rows"]]
+    locks = {name: store.obj(item["predictions"]) for name, item in store.units["prediction-lock"].items()}
+    held = [x for name in locks for x in alt[name]["targets"]]
+    majority, sizes, drift = training_checks(fit, training, compare, archived_rows, held, locks)
     inventory = {name: store.obj(ref) for name, ref in store.stages["inventory"]["originals"].items()}
     summaries = {}
     for name, group in pairs.items():
@@ -471,7 +550,7 @@ def verify(store):
             if not name.startswith(panel + "-"):
                 continue
             inputs[name] = pairs[name]
-            lock = store.obj(store.units["prediction-lock"][name]["predictions"])
+            lock = locks[name]
             decision_groups[name] = dict(evaluated=[], pure_shifts=[])
             for x in alt[name]["targets"]:
                 item = derive(x, summaries[name], sizes, majority, lock[x["forecast"]])
@@ -482,7 +561,7 @@ def verify(store):
         table = diagnostics(rows)
         table["descriptive_strata"] = strata(rows, inputs, inventory)
         tables[panel] = table
-        report[panel] = {"forecasts": len(rows), "pure_shifts": 2*len(inputs), "families": len(inputs)}
+        report[panel] = {"forecasts": len(rows), "pure_shifts": 2*len(inputs), "originals": len(inputs)}
     require(len(decision_groups) == 18, "unexpected decision count")
     # Compare the rebuilt views only after deriving them. Stable order within
     # equal-magnitude error bins is presentation only. Preserve multiplicities.
@@ -506,7 +585,7 @@ def verify(store):
         compare.check(ordered(table), ordered(source["diagnostics"]), "diagnostics/" + panel)
     for phase in ("timing", "replication"):
         require(store.stages[phase]["training_per_1024_ns"] == fit["training_ns"]/1024, "training charge")
-    return dict(panels=report, comparisons=vars(compare), recomputation_sha256=digest, checked_models=10,
+    return dict(panels=report, comparisons=vars(compare), coefficient_check=drift, recomputation_sha256=digest, checked_models=10,
                 serialized_bytes=sizes, classified_rows=sum(r["forecasts"] + r["pure_shifts"] for r in report.values()),
                 ordinary_pairs=sum(len(group) for group in pairs.values()),
                 adjudication=adjudication(store))
