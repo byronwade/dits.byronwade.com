@@ -172,7 +172,14 @@ def exercise(host: Path, cli: Path, home: Path, *, interactive=None):
 
         caps = invoke("capabilities")
         expected = 14 if writable else 12
-        require(caps["telemetryOptOut"] and len(caps["operations"]) == expected, "unexpected capabilities")
+        require(caps["telemetryOptOut"], "The test CLI must support --no-telemetry.")
+        operations = caps["operations"]
+        require({"dits_status", "dits_file_diff"}.issubset(operations),
+                "Status or file comparison unavailable. Check the installed CLI's SHA-256. "
+                "Both status --help and diff --help must advertise --no-refresh. "
+                "Older 0.1.5 builds lack this flag.")
+        require(len(operations) == len(set(operations)) == expected,
+                f"Expected {expected} distinct operations. Check the CLI and repository grants.")
         before = inventory()
         require(invoke("repositories")["repositories"] == [{"id": k, "available": True}
                                                            for k in ("desktop", "audio")], "bad grants")
