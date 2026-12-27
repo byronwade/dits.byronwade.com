@@ -1,6 +1,7 @@
 """One explicit DITS job at a time. The V1 checkpoint is the recovery boundary."""
 from __future__ import annotations
 
+from contextlib import nullcontext
 import time
 import uuid
 
@@ -23,7 +24,7 @@ def reserve(db, row, plan, role, text, timestamp):
     rate = plan["rate"]
     budget = plan["budget"]
     maximum = rate["reserved_nano"]
-    day = timestamp - timestamp % 86400
+    day = timestamp - 86400
     study = plan["study"]
     # A trailing 31-day cap is at least as conservative as a calendar or
     # billing month of up to 31 days. Changing a provider cannot reset it.
@@ -37,7 +38,8 @@ def reserve(db, row, plan, role, text, timestamp):
     if db.execute("SELECT 1 FROM meter WHERE status='disputed'").fetchone():
         return "disputed settlement"
     if db.execute("""SELECT 1 FROM meter m JOIN jobs j ON j.id=m.job
-          WHERE m.actual IS NULL AND m.status IS NULL AND j.state!='running'""").fetchone():
+          WHERE m.actual IS NULL AND m.status IS NULL AND (j.state!='running' OR j.expires<=?)""",
+                  (timestamp,)).fetchone():
         return "unresolved reservation"
     if db.execute("SELECT count(*) FROM holds WHERE job=?", (row["id"],)).fetchone()[0] >= budget["requests"]:
         return "request count"
@@ -79,8 +81,10 @@ def claim(db, job_id, plan, report):
         prior = {item["role"]: item["evidence"] for item in original}
         text = ""
         citations = []
-        billed = stage in roles.TASKS or stage == "connectivity"
-        if row["attempt"] >= 2:
+        billed = plan["mode"] != "adaptive" and (stage in roles.TASKS or stage == "connectivity")
+        # A lost offline supervisor still has to archive its interrupted
+        # attempt. Only actual sealed attempts count against its signed cap.
+        if plan["mode"] != "adaptive" and row["attempt"] >= 2:
             return suspend(db, row, "attempts exhausted", terminal=True)
         if billed:
             text, citations = roles.prompt(stage, report, prior)
@@ -137,8 +141,13 @@ def compute(plan, report, ticket):
         if plan["mode"] == "replicate":
             import science
             metrics = [prior[f"pair-{i}"]["metrics"] for i in range(9)]
-            r.require(science.analyze(metrics) == result["finding"]
-                      and [m["delta"] for m in metrics] == result["deltas"], "replication mismatch")
+            analyzed = science.analyze(metrics)
+            explanation = {key: analyzed.pop(key) for key in ("review", "next")}
+            r.require(analyzed == result["finding"] and
+                      all(m == dict(cdc_bytes=ref["cdc"], fixed_bytes=ref["fixed"],
+                                    edited_bytes=ref["length"], delta=ref["delta"])
+                          for m, ref in zip(metrics, report["panel"], strict=True)), "replication mismatch")
+            result["engine_notes"] = explanation
         return result
     r.require(stage == "crosscheck", "invalid computation stage")
     out = roles.independent(report, prior["calculate"])
@@ -151,13 +160,20 @@ def compute(plan, report, ticket):
 
 def finish(db, ticket, evidence, error, bill):
     job, step = ticket["id"], ticket["step"]
-    with ledger.atomic(db):
+    # Offline outcomes and queue checkpoints commit as one transaction.
+    with nullcontext() if db.in_transaction else ledger.atomic(db):
         row = c.job(db, job)
         if bill:
             db.execute("INSERT INTO receipts VALUES(?,?,?,?,?,?,?,?,?,?)",
                        (job, step, c.now(), bill.input_tokens, bill.cached_tokens, bill.output_tokens,
                         bill.nano, bill.request_sha256, r.encode(evidence), r.sha(bill.text.encode())))
-        if not current(db, ticket):
+        # Stop and pause forbid further dispatch. A valid receipt arriving
+        # while parked is still the only lawful checkpoint for this step.
+        parked = (row["state"] in ("paused", "stopped") and row["step"] == step and bill and not error
+                  and c.allowed(db, row["fingerprint"]) and ledger.policy(db)["enabled"]
+                  and not db.execute("SELECT 1 FROM meter WHERE job=? AND step=? AND status='disputed'",
+                                     (job, step)).fetchone())
+        if not parked and not current(db, ticket):
             ledger.event(db, job, "discarded stale result", {"step": step, "evidence": evidence,
                          "charged": bill is not None, "failure": error})
             if row["token"] == ticket["token"]:
@@ -172,7 +188,7 @@ def finish(db, ticket, evidence, error, bill):
         db.execute("INSERT INTO checkpoints VALUES(?,?,?)", (job, step, r.encode(item)))
         db.execute("INSERT INTO integrity VALUES(?,?,?)", (job, step, r.digest([parent, step, item])))
         plan = r.parse(row["plan"])
-        state = "complete" if step+1 == len(plan["flow"]) else "queued"
+        state = "complete" if step+1 == len(plan["flow"]) else row["state"] if parked else "queued"
         db.execute("""UPDATE jobs SET step=step+1,state=?,token=NULL,expires=NULL,attempt=0
                       WHERE id=?""", (state, job))
         ledger.event(db, job, "verified", {"step": step, "role": ticket["role"], "outcome": state})
@@ -191,6 +207,7 @@ def once(db, job_id, *, live=False):
     r.require(live, "explicit provider execution permission required")
     if c.now() < plan["expires"]:
         c.validate_active(db, row["fingerprint"])
+        c.signed_authority(db, row["fingerprint"])
         r.require(providers.identity(plan["rate"]["provider"]) == plan["identity"], "credential drift")
     report = None
     if plan["mode"] != "smoke":
@@ -229,6 +246,7 @@ def report(db, job_id):
 
 
 def status(db):
+    from . import bridge
     plans = []
     for row in db.execute("SELECT id,created FROM proposals ORDER BY created DESC"):
         subject = row["id"]
@@ -241,6 +259,10 @@ def status(db):
     jobs = [dict(x) for x in db.execute("""SELECT id, fingerprint AS subject,state,step,expires,attempt,
               json_extract(plan,'$.study') AS study,json_array_length(plan,'$.flow') AS total,
               json_extract(plan,'$.flow['||step||']') AS role FROM jobs ORDER BY id DESC""")]
+    for entry in jobs:
+        entry["units"] = db.execute("SELECT count(*) FROM units WHERE job=?", (entry["id"],)).fetchone()[0]
     return {"investigations": roles.registered(), "jobs": jobs, "plans": plans,
+            "enrolled": bool(db.execute("SELECT 1 FROM trust").fetchone()),
             "usage": usage(db), "epoch": c.epoch(db), "roles": roles.TASKS,
-            "referrals": [dict(x) for x in db.execute("SELECT * FROM referrals")]}
+            "referrals": [dict(x) for x in db.execute("SELECT * FROM referrals")],
+            "pending_referrals": bridge.pending(db)}

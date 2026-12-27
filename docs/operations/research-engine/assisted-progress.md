@@ -46,3 +46,24 @@ engineering checklist cannot sign for a reviewer.
 * The research-only serial probe compiled in release mode. Its format test
   and targeted Clippy passed. The adaptive runner and review dossier remain
   under construction. These checks grant no authority to run a phase.
+
+## Offline implementation checkpoint
+
+The initial integration is `3b4da863`. The locked analysis dependencies and
+Rust reader are in `63b15e0c`. The [engineering response](investigation-0004-review.md)
+covers all eight review headings without signing the registration. The
+`research/assisted/lab` child has one lease, one CPU and one offline
+phase per invocation. It seals the original plan and two copies of the
+objects. Outcome and queue checkpoint now share a transaction. A synthetic
+fault between those writes rolled back both database changes. An offline
+Git bundle of the checkout was restored into an empty bare repository and
+passed strict object verification.
+
+The software tests use invented tables, explicit errors and saved evidence.
+The separate solvers and decision logic agreed on the invented table. No
+registered generation, holdout, timing, bootstrap or new trial was run.
+A signed provider review now stages a private publication submission with
+idempotent retry. A signed spending mismatch or inconsistent late receipt
+blocks more requests. A fresh checkout can inspect all four registrations in
+read-only mode with no operator state. Full checks and browser verification
+will be recorded below after retesting.

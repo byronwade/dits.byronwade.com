@@ -20,8 +20,6 @@ class TestBrowser(unittest.TestCase):
         f.setUp()
         self.addCleanup(f.doCleanups)
         s = f.proposal()
-        for action in ("review", "budget", "execute"):
-            f.decide(s, action)
         password = secrets.token_urlsafe(30)
         console = server.Console(f.state, password, True, True)
         service = server.LocalHTTP(0, console)
@@ -51,6 +49,19 @@ class TestBrowser(unittest.TestCase):
             page.get_by_text("rejected", exact=True).first.wait_for()
             page.get_by_text("Approvals", exact=True).click()
             page.get_by_text("Signed decisions", exact=True).wait_for()
+            for action in ("review", "budget", "execute"):
+                page.get_by_role("button", name=action, exact=True).click()
+                page.get_by_role("button", name="Prepare "+action+" decision").click()
+                with page.expect_download() as downloaded:
+                    page.get_by_role("button", name="Download exact bytes").click()
+                challenge = downloaded.value.path().read_bytes()
+                downloaded.value.delete()
+                self.assertEqual(challenge, c.challenge(f.db, s, action))
+                signature = f.signature(c.SIGNERS[action], challenge)
+                page.get_by_label("Detached SSH signature").fill(signature.decode("ascii"))
+                page.get_by_role("button", name="Verify and record "+action).click()
+                page.get_by_text(action+" · epoch 0", exact=True).wait_for()
+                self.assertFalse(f.calls)
             page.get_by_role("button", name="start", exact=True).click()
             page.get_by_text("Execution & evidence", exact=True).click()
             page.get_by_text("complete", exact=True).wait_for()
@@ -69,6 +80,8 @@ class TestBrowser(unittest.TestCase):
             self.assertEqual(page.evaluate("localStorage.length+sessionStorage.length"), 0)
             self.assertFalse(ctx.cookies())
             self.assertFalse(errors, errors)
+            page.close()
+            ctx.close()
             browser.close()
 
 

@@ -69,6 +69,7 @@ def identity(provider):
 
 
 def transport(host, endpoint, headers, request):
+    require(not os.environ.get("SSLKEYLOGFILE"), "disable TLS key logging before provider access")
     connection = http.client.HTTPSConnection(host, timeout=22, context=ssl.create_default_context())
     try:
         connection.request("POST", "/v1/" + endpoint, encode(request).encode(),

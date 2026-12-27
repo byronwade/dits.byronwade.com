@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import secrets
+import sqlite3
 import time
 from pathlib import Path
 
@@ -39,15 +40,29 @@ CREATE TABLE IF NOT EXISTS referrals(
  job INTEGER PRIMARY KEY, at INTEGER, source TEXT, study TEXT, version INTEGER, digest TEXT);
 CREATE TABLE IF NOT EXISTS integrity(
  job INTEGER, step INTEGER, chain TEXT, PRIMARY KEY(job,step));
+CREATE TABLE IF NOT EXISTS attempts(
+ id TEXT PRIMARY KEY, job INTEGER, phase TEXT, sequence INTEGER, at INTEGER, manifest TEXT,
+ UNIQUE(job,sequence));
+CREATE TABLE IF NOT EXISTS units(
+ job INTEGER, name TEXT, attempt TEXT, at INTEGER, record TEXT, PRIMARY KEY(job,name));
+CREATE TABLE IF NOT EXISTS outcomes(
+ attempt TEXT PRIMARY KEY, job INTEGER, at INTEGER, phase TEXT, status TEXT,
+ manifest TEXT, resources TEXT, retry INTEGER);
+CREATE UNIQUE INDEX IF NOT EXISTS completed_phase ON outcomes(phase) WHERE status='complete';
+CREATE TABLE IF NOT EXISTS phase_results(
+ attempt TEXT PRIMARY KEY, summary TEXT, measured TEXT);
 CREATE TRIGGER IF NOT EXISTS assisted_pin BEFORE UPDATE OF fingerprint,plan ON jobs
  BEGIN SELECT RAISE(ABORT,'pinned plan'); END;
 CREATE TRIGGER IF NOT EXISTS assisted_retain BEFORE DELETE ON jobs
  BEGIN SELECT RAISE(ABORT,'permanent job'); END;
 CREATE VIEW IF NOT EXISTS meter AS
  SELECT h.job,h.step,h.at,h.provider,h.study,h.role,h.model,h.maximum,
-        c.input,c.cached,c.output,c.actual,s.amount,s.status,c.request,
-        CASE WHEN s.status='cleared' THEN s.amount
-             WHEN s.status='disputed' THEN MAX(s.amount,h.maximum)
+        c.input,c.cached,c.output,c.actual,s.amount,
+        CASE WHEN s.amount<>c.actual OR s.amount>h.maximum THEN 'disputed'
+             ELSE s.status END AS status,c.request,
+        CASE WHEN s.status='disputed' OR s.amount<>c.actual OR s.amount>h.maximum
+                  THEN MAX(s.amount,h.maximum)
+             WHEN s.status='cleared' THEN s.amount
              ELSE COALESCE(c.actual,h.maximum) END AS committed
  FROM holds h LEFT JOIN receipts c USING(job,step) LEFT JOIN settlements s USING(job,step);
 """
@@ -57,12 +72,19 @@ def now():
     return int(time.time())
 
 
-def connect(state: Path = STATE, *, create=False):
+def connect(state: Path = STATE, *, create=False, inspect_only=False):
     state = state.absolute()
     r.require(state.resolve() == state and (not state.is_relative_to(ROOT) or
               state.is_relative_to(HERE / ".state") or state.is_relative_to(ROOT / "target")),
               "protected operator directory required")
     path = state / "assisted.sqlite"
+    r.require(not (create and inspect_only), "choose read-only or initialization")
+    if inspect_only and not path.exists() and not path.is_symlink():
+        # Archive inspection needs no authority, account, disk writes or enrollment.
+        db = ledger.connect(":memory:")
+        db.executescript(SCHEMA)
+        db.execute("PRAGMA query_only=ON")
+        return db
     if create:
         state.mkdir(exist_ok=True, parents=True, mode=0o700)
     r.require((create or path.is_file()) and state.is_dir(), "initialize operator custody first")
@@ -72,11 +94,16 @@ def connect(state: Path = STATE, *, create=False):
                   (file.is_file() and file.stat().st_nlink == 1)), "unsafe state path")
     if os.name != "nt":
         r.require(not state.stat().st_mode & 0o077, "operator directory must be private")
+    if inspect_only:
+        db = sqlite3.connect(path.as_uri()+"?mode=ro", uri=True, isolation_level=None, timeout=10)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA query_only=ON")
+        return db
     db = ledger.connect(path)
     if create:
         db.executescript(SCHEMA)
         for name in ("trust", "proposals", "decisions", "holds", "dispatch", "receipts",
-                     "settlements", "referrals", "integrity"):
+                     "settlements", "referrals", "integrity", "attempts", "units", "outcomes", "phase_results"):
             events.protect(db, name)
     return db
 
@@ -144,6 +171,8 @@ def plan(db, mode, round_id, run, model, pin, budget, expires, reason):
               "unsupported provider plan")
     r.require(re.fullmatch("[A-Za-z0-9_-]{4,70}", run) and
               re.fullmatch("[a-zA-Z0-9 _.,()-]{12,200}", reason), "invalid run or reason")
+    r.require(not re.search(r"sk-[a-z0-9_-]{10,}|bearer\s|api[_ -]?key", run+" "+reason, re.I),
+              "sensitive plan label")
     r.require(type(expires) is int and now()+60 < expires <= now()+86400, "invalid UTC deadline")
     r.clean_hash(pin)
     rate = providers.price(model, 64 if mode == "smoke" else providers.LIMIT)
@@ -191,6 +220,28 @@ def allowed(db, subject):
         decision(db, subject, key) for key in ("review", "budget", "execute"))
 
 
+def signed_authority(db, subject):
+    """Re-verify all detached authorizations before accepting a launch or recovery."""
+    plan = get(db, subject)
+    nonce, keys = trust(db)
+    current = epoch(db)
+    records = []
+    for op in ("review", "budget", "execute"):
+        row = decision(db, subject, op, current)
+        r.require(row is not None and plan["ledger"] == nonce, "missing trusted authorization")
+        message = r.parse(row["message"])
+        name = SIGNERS[op]
+        r.require(message["plan"] == plan and message["subject"] == subject and message["epoch"] == current
+                  and message["purpose"] == NAMESPACE and message["role"] == name and message["action"] == op,
+                  "approval scope mismatch")
+        signer = authority.verify_signature(name, keys[name], NAMESPACE, row["message"], row["signature"])
+        r.require(signer == row["actor"], "signer changed")
+        records.append(dict(role=name, public=keys[name], at=row["at"], message=row["message"].decode(),
+                            signature=row["signature"].decode()))
+    r.require(current == epoch(db) and allowed(db, subject), "authority revoked")
+    return records
+
+
 def chain(db, row):
     value = row["fingerprint"]
     count = 0
@@ -230,6 +281,8 @@ def challenge(db, subject, action, detail=None):
         r.clean_hash(detail["proof"])
         meter = db.execute("SELECT * FROM meter WHERE job=? AND step=?", (row["id"], detail["step"])).fetchone()
         r.require(meter and meter["status"] is None and row["state"] != "running", "no open settlement")
+        r.require(meter["actual"] is not None or now()-meter["at"] > worker.LEASE,
+                  "wait for a late provider receipt before resolving an unknown charge")
         extra.update(settlement=detail, charge=dict(meter))
     else:
         r.require(row and row["state"] == "complete" and plan["mode"] != "smoke"
@@ -252,7 +305,7 @@ def sign(db, subject, action, signature, detail=None):
         if action == "settle":
             charge = data["charge"]
             kind = "matched" if charge["actual"] == detail["amount"] else "disputed"
-            if charge["actual"] is None:
+            if charge["actual"] is None and detail["amount"] <= charge["maximum"]:
                 kind = "cleared"
             db.execute("INSERT INTO settlements VALUES(?,?,?,?,?,?)",
                        (charge["job"], charge["step"], now(), detail["amount"], detail["proof"], kind))
@@ -262,7 +315,11 @@ def sign(db, subject, action, signature, detail=None):
         if action == "execute":
             db.execute("INSERT OR REPLACE INTO policy VALUES(1,?)", (r.encode({"enabled": True}),))
         ledger.event(db, None, "signed " + record, {"subject": subject, "actor": actor})
-    return {"action": record, "subject": subject, "actor": actor}
+    result = {"action": record, "subject": subject, "actor": actor}
+    if action == "verify" and data["plan"]["mode"] in ("audit", "replicate"):
+        from . import bridge
+        result["disclosure"] = bridge.handoff(db, data["job"])
+    return result
 
 
 def controls(db, job_id, action):
@@ -281,7 +338,10 @@ def controls(db, job_id, action):
 def validate_active(db, subject):
     plan = get(db, subject)
     r.require(allowed(db, subject) and plan["expires"] > now(), "missing or expired signed approval")
-    if plan["mode"] != "adaptive":
+    if plan["mode"] == "adaptive":
+        from .adaptive import require_disposition
+        require_disposition(plan)
+    else:
         r.require(plan["instructions"] == r.digest(roles.TASKS), "role instructions changed")
         rate = plan["rate"]
         r.require(rate == providers.price(rate["model"], rate["max_output"]), "provider pricing drift")
@@ -291,6 +351,7 @@ def validate_active(db, subject):
 
 def start(db, subject):
     plan = validate_active(db, subject)
+    signed_authority(db, subject)
     clean(plan["code"])
     if plan["mode"] == "adaptive":
         from .adaptive import ready
@@ -303,6 +364,9 @@ def start(db, subject):
             r.require(not db.execute("""SELECT 1 FROM jobs WHERE json_extract(plan,'$.mode')='smoke'
                        AND json_extract(plan,'$.rate.provider')=?""", (plan["rate"]["provider"],)).fetchone(),
                       "one-time check already launched")
+        if plan["mode"] == "adaptive":
+            r.require(not db.execute("SELECT 1 FROM jobs WHERE json_extract(plan,'$.phase')=?",
+                      (plan["phase"],)).fetchone(), "resume only the original registered phase")
         # Only V1's pause/resume switch uses this flag in this private ledger.
         db.execute("INSERT OR REPLACE INTO policy VALUES(1,?)", (r.encode({"enabled": True}),))
         cursor = db.execute("""INSERT INTO jobs(fingerprint,plan,priority,due,state,created)

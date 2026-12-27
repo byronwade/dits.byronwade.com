@@ -54,7 +54,9 @@ class TestServer(unittest.TestCase):
         self.login()
         self.assertEqual(len(self.post()["investigations"]), 4)
         self.assertFalse(self.post()["operate"])
+        self.assertTrue(self.post()["enrolled"])
         self.assertIn("review.md", self.post("study", round=roles.ADAPTIVE)["protocol"])
+
         self.post("study", code=409, round="../.state")
         self.post("emergency", code=409)
         self.post("logout")
@@ -99,6 +101,17 @@ class TestServer(unittest.TestCase):
             self.assertFalse(self.post()["plans"][0]["ready"])
             self.assertEqual(len(self.post("inspect", subject=s)["approvals"]), 3)
         self.assertEqual(f.calls, [])
+
+    def test_read_only_archive_needs_no_signers_or_state(self):
+        self.console.state = self.fixture.root / "no-ledger"
+        self.login()
+        snapshot = self.post()
+        self.assertEqual(len(snapshot["investigations"]), 4)
+        self.assertFalse(snapshot["enrolled"] or snapshot["operate"] or snapshot["jobs"])
+        self.assertEqual(self.post("study", round=roles.ARCHIVE[2])["archive"]["result"]["verdict"], "rejected")
+        self.assertFalse(self.console.state.exists())
+        with closing(c.connect(self.console.state, inspect_only=True)) as db:
+            self.assertEqual(db.execute("PRAGMA query_only").fetchone()[0], 1)
 
     def test_login_limit(self):
         for _ in range(6):

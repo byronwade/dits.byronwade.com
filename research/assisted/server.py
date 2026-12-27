@@ -6,7 +6,6 @@ from getpass import getpass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import hashlib
 import hmac
-from pathlib import Path
 import secrets
 import sys
 import threading
@@ -242,7 +241,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, {"token": token}) if token else self.reply(401, {})
             if not console.authorized(self.headers.get("Authorization", "")):
                 return self.reply(401, {})
-            with closing(c.connect(console.state)) as db:
+            with closing(c.connect(console.state, inspect_only=not console.operate)) as db:
                 result = console.command(db, packet)
             self.reply(200, result)
         except r.Invalid as exc:
@@ -252,8 +251,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(port, operate, live):
-    with closing(c.connect()) as db:
-        c.trust(db)
+    if operate:
+        with closing(c.connect(inspect_only=True)) as db:
+            c.trust(db)
     r.require(sys.stdin.isatty(), "start the local operator from a private terminal")
     console = Console(c.STATE, getpass("New temporary console passphrase (24–128 ASCII characters): "),
                       operate, live)

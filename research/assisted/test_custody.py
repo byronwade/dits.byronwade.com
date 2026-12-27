@@ -1,0 +1,151 @@
+"""Custody, recovery and authorization tests. Never execute a registered phase."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from publication import records as r
+from . import adaptive as ad, control as c, roles, runtime
+from .lab import archive as a, corpus, inventory, registration as reg, reviewer, timing
+
+
+class TestCustody(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.revision = c.code()
+        cls.pins, cls.catalog = reg.static(cls.revision)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        vault, backup = root/"data", root/"mirror"
+        vault.mkdir(0o700)
+        backup.mkdir(0o700)
+        self.v = a.Vault(vault, backup, 64*1024**2)
+        self.db = c.connect(root/"unit", create=True)
+        self.addCleanup(self.db.close)
+
+    def test_artifacts_and_delta(self):
+        v = self.v
+        f = corpus.Family("test-fixture", "unit", "stub", 6, "raw")
+        x, y = b"opaque", b"opaque!"
+        with self.assertRaises(r.Invalid):
+            a.Vault(v.root, v.root, 4096)
+        sealed = v.put(x, "Fixture literal")
+        item = inventory.encode_edit(v, f, x, sealed, corpus.Edit("A", 1, len(x)), y)
+        self.assertEqual(inventory.recover(v, x, item), y)
+        with self.assertRaises(r.Invalid):
+            inventory.recover(v, y, item)
+        with self.assertRaises(r.Invalid):
+            v.read(dict(sealed, locator="../external"))
+        (v.backup/sealed["locator"]).write_bytes(b"damage")
+        with self.assertRaises(r.Invalid):
+            v.read(sealed)
+        with self.assertRaises(r.Invalid):
+            v.put(x, "Fixture literal")
+        self.assertEqual((v.root/sealed["locator"]).read_bytes(), x)
+        v.cap = 1
+        self.assertRaises(r.Invalid, v.seal, {"value": "more"}, "Disallowed")
+
+    def test_screen_catches_prior_masking_and_near_duplicates(self):
+        s = inventory.Screen()
+        x = b"".join(bytes([n])*1024 for n in range(24))
+        s.add("first", "file-0", "prior", x)
+        s.add("second", "file-1", "development", x)
+        s.add("third", "file-2", "test", x)
+        self.assertEqual(len(s.collisions), 1)
+        s.add("fourth", "file-3", "test", x[:-1]+b"!")
+        self.assertTrue(any("near-duplicate" in v for v in s.flags.values()))
+
+    def test_immutable_phase_and_failed_manifests(self):
+        v = self.v
+        ref = v.seal({"test": True}, "Placeholder evidence in a schema test only")
+        host = v.seal(dict(os="mock", cpu="cpu", memory=1024, clock={}, features="fixture"), "Host")
+        inputs = {k: ref for k in ("custody", "paper", "publisher", "catalog", "signature", "release",
+                                  "lineage_review", "history", "source_bundle")}
+        inputs.update(hardware=host, tools=[ref])
+        consent = dict(names={"operator": "fixture"}, core=0, source_retrieved_utc=r.utc(), engineering_response=ref)
+        body = dict(pins=self.pins, inputs=inputs, phase="inventory", parents={}, code=self.revision,
+                    run="schema-check", consent=consent, round=roles.ADAPTIVE, study="DITS-INV-0004",
+                    budget=reg.limits("inventory"))
+        plan = ad.manifest(body, [], v, 1, None)
+        self.assertEqual(plan["result"], None)
+        self.assertRaises(r.Invalid, a.validate, dict(plan, bounds=dict(plan["bounds"], api_requests=1)))
+        self.assertRaises(r.Invalid, a.validate, dict(plan, bounds=dict(plan["bounds"], workers=2)))
+        ref = v.seal(plan, "Fixture only")
+        row = {"phase": "inventory", "id": plan["attempt_id"], "manifest": r.encode(ref), "at": c.now()}
+        out = ad.outcome(self.db, 1, row, v, "interrupted", ad.usage_record(2.5, 10, 700), "mock I/O", True)
+        self.assertEqual(v.load(out)["result"]["plan"], ref)
+        self.assertEqual(len(v.load(out)["result"]["incidents"]), 1)
+        self.assertEqual(ad.remaining(self.db, "inventory", plan["bounds"])["core_seconds"], 86397)
+        second = ad.manifest(body, [], v, 2, out)
+        self.assertNotEqual(plan["attempt_id"], second["attempt_id"])
+        self.assertIn(v.load(out)["manifest_id"], second["predecessors"])
+        self.assertRaises(sqlite3.IntegrityError, self.db.execute, "DELETE FROM outcomes")
+        f = corpus.Family("fixture", "toy", "demo", 23, "raw")
+        case = a.case(plan, "fixture-a", f, "C4", ref, ref, ref, ref, ref, ref, ref)
+        self.assertEqual(list(v.cases(v.catalog([case]))), [case])
+        self.assertRaises(r.Invalid, v.catalog, [case, case])
+        self.assertRaises(r.Invalid, v.catalog, [dict(case, arm="C2")])
+
+        # A crash just before the queue checkpoint must roll back the outcome
+        # row too. Retrying this database transaction never invokes a phase.
+        ticket = dict(id=2, step=0, token="mock", role="inventory", billed=False, started=0)
+        self.db.execute("INSERT INTO jobs(id,fingerprint,plan,state,token) VALUES(2,'demo',?,'running','mock')",
+                        (r.encode({"flow": ["inventory"]}),))
+        terminal = dict(row, id=second["attempt_id"], manifest=r.encode(v.seal(second, "Fixture plan")))
+        with patch.object(runtime, "current", return_value=True):
+            with patch.object(runtime, "finish", side_effect=RuntimeError):
+                self.assertRaises(RuntimeError, ad.outcome, self.db, 2, terminal, v, "complete",
+                                  ad.usage_record(1, 8, 4096), "fixture", False, ref, ticket=ticket)
+            self.assertFalse(self.db.execute("SELECT 1 FROM outcomes WHERE job=2").fetchone())
+            self.assertEqual(c.job(self.db, 2)["step"], 0)
+            sealed = ad.outcome(self.db, 2, terminal, v, "complete", ad.usage_record(1, 8, 4096),
+                                "fixture", False, ref, ticket=ticket)
+            self.assertEqual(c.job(self.db, 2)["state"], "complete")
+            self.assertEqual(runtime.report(self.db, 2)["checkpoints"][0]["evidence"]["manifest"], sealed)
+
+    def test_incomplete_source_bundle_rejected(self):
+        bundle = self.v.root/"test.bundle"
+        bundle.write_bytes(b"not a Git repository")
+        self.assertRaises(r.Invalid, reg.check_bundle, bundle, self.revision)
+
+    def test_holdouts_and_pending_disposition_blocked(self):
+        self.assertRaises(r.Invalid, ad.prior, self.db, "test")
+        self.assertRaises(r.Invalid, ad.run_phase, self.db, "bad")
+        with patch.object(c, "clean"):
+            self.assertRaises(r.Invalid, ad.prepare, self.db, Path("../other.json"))
+        incomplete = reg.template(self.revision, "inventory", r.digest({}))
+        with patch.object(reg, "template", return_value=incomplete):
+            self.assertRaises(r.Invalid, reg.check_consent, incomplete, self.revision, "inventory",
+                              r.digest({}), {})
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "private", "ANTHROPIC_API_KEY": "private"}):
+            self.assertFalse(any("API_KEY" in k for k in ad.child_env()))
+        self.assertRaises(r.Invalid, ad.require_disposition,
+                          dict(round="unknown", mode="adaptive", study="DITS-INV-0004"))
+
+    def test_no_billing_for_same_named_phase(self):
+        import ledger
+        plan = {"mode": "adaptive", "flow": ["verification"], "expires": c.now()+90}
+        self.db.execute("INSERT INTO jobs(fingerprint,plan,state) VALUES('fixture',?,'queued')",
+                        (r.encode(plan),))
+        with patch.object(c, "allowed", return_value=True), patch.object(ledger, "policy",
+                return_value={"enabled": True}), patch.object(runtime, "reserve", side_effect=AssertionError):
+            result = runtime.claim(self.db, 1, plan, None)
+        self.assertFalse(result["billed"])
+        self.assertEqual(runtime.usage(self.db)["committed"], 0)
+
+    def test_schedule_weight_and_clocks(self):
+        def fake(cpu):
+            return dict(cpu=cpu, wall=10, selector_cpu=1, peak=10, bytes=25, resolved=True)
+        rows = [dict(group="test", root=key, size=6, rep="toy", forecast="A", op="A",
+                     policies={"Full": fake(11), "C64": fake(10)}) for key in ("r", "s")]
+        self.assertTrue(all(timing.gates(rows)["gates"].values()))
+        rows[0]["policies"]["Full"]["resolved"] = False
+        self.assertFalse(timing.gates(rows)["resolved"])
+        self.assertEqual(reviewer.label(0), "tie")

@@ -7,7 +7,7 @@ export type Plan = {
 };
 export type Job = {
   id: number; subject: string; state: string; role: string | null; step: number;
-  total: number; attempt: number; expires: number | null;
+  total: number; attempt: number; expires: number | null; units: number;
 };
 type Charge = {
   job: number; step: number; provider: string; role: string; model: string;
@@ -17,7 +17,9 @@ type Charge = {
 export type Summary = {
   investigations: Registration[]; jobs: Job[]; plans: Plan[]; roles: Record<string, string>;
   usage: { entries: Charge[]; committed: number; billed: number; unmatched: number };
-  operate: boolean; live: boolean; active: number[]; epoch: number; now: number;
+  enrolled: boolean; operate: boolean; live: boolean; active: number[]; epoch: number; now: number;
+  referrals: { job: number; study: string; version: number }[];
+  pending_referrals: { job: number; verified: number }[];
 };
 export type Details = {
   plan: { flow: string[]; code: string; reason: string; evidence?: Packet };

@@ -1,9 +1,36 @@
 """Durable, idempotent handoff to the existing approval and publication queue."""
 from __future__ import annotations
 
+from contextlib import closing
+from pathlib import Path
+
 import ledger
 from publication import authority, events, store, records as r
 from . import control as c, roles
+
+
+def pending(db):
+    # The source of the outbox is the committed verification signature,
+    # so a crash before or after staging cannot lose or duplicate a referral.
+    rows = db.execute("""SELECT j.id AS job,d.at AS verified FROM jobs j
+        JOIN decisions d ON j.fingerprint=d.subject AND d.action='verify'
+        LEFT JOIN referrals t ON t.job=j.id WHERE t.job IS NULL AND j.state='complete'
+        AND json_extract(j.plan,'$.mode') IN ('audit','replicate') ORDER BY d.id""")
+    return [dict(x) for x in rows]
+
+
+def handoff(db, job):
+    folder = Path(db.execute("PRAGMA database_list").fetchone()[2]).parent.parent / "publication"
+    try:
+        r.require(folder.resolve() == folder and (folder / "publication.sqlite").is_file(),
+                  "existing private publication register required")
+        with closing(store.connect(folder)) as register:
+            return {"state": "pending publication review", **refer(db, register, job)}
+    except Exception as exc:
+        reason = str(exc) if isinstance(exc, r.Invalid) else type(exc).__name__
+        with ledger.atomic(db):
+            ledger.event(db, job, "private referral pending", {"cause": reason})
+        return {"state": "pending handoff", "cause": reason}
 
 
 def refer(db, register, job_id):

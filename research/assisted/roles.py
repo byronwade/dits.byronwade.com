@@ -44,7 +44,10 @@ def source(round_id, code):
 
 def evidence(report):
     # Never send raw traces, Git history, paths, notes or runtime records.
-    return {"method": {"citation": SCOPE, "url": r.CITATION, "paper": r.PAPER},
+    return {"method": {"citation": SCOPE, "url": r.CITATION, "paper": r.PAPER,
+                       "scope": "FastCDC changes the rolling-hash cut test, skips positions before "
+                                "the minimum and normalizes sizes. This paper studies chunking speed "
+                                "and deduplication. It does not guarantee reuse under any one edit."},
             "protocol": {k: report[k] for k in ("question", "hypothesis", "alternative", "equation",
                                                  "limits", "condition", "fixedBytes")},
             "experiment": {"manifest": report["manifestSha256"], "pairs": len(report["panel"])}}

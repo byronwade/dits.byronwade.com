@@ -157,7 +157,8 @@ function Operator() {
       <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div><h1 className="text-3xl font-semibold tracking-tight">Research ledger</h1>
           <p className="mt-2 font-mono text-xs text-muted-foreground">
-            {status.live ? "Provider dispatch permitted for signed plans" : "Provider dispatch disabled"} · Epoch {status.epoch}
+            {status.live ? "Provider dispatch permitted for signed plans" : "Provider dispatch disabled"}
+            {status.enrolled ? " · Epoch " + status.epoch : " · Archive only · Signing authorities not enrolled"}
           </p></div>
         {status.operate && <Button variant="outline" className="text-destructive" onClick={() => apply("emergency")}><CircleStop /> Emergency stop</Button>}
       </div>
@@ -195,6 +196,12 @@ function Operator() {
             <p className="font-mono text-xs">{plan.decisions.join(" · ") || "No active approvals"}</p>
             {job && <>
               <p>Job {job.id} · {job.step} of {job.total} checkpoints {job.role && "· " + label(job.role)}</p>
+              {plan.mode === "adaptive" && <p>{job.units} sealed experimental units</p>}
+              {status.referrals.some(x => x.job === job.id) && <p>Transferred to private publication review. Disclosure requires a separate decision.</p>}
+              {status.pending_referrals.some(x => x.job === job.id) && <p role="alert">
+                Publication handoff pending. After restoring the private register, run
+                <code> python -B -E -m research.assisted refer {job.id}</code>.
+              </p>}
               <div aria-label="Checkpoint progress" className="flex gap-1">
                 {Array.from({ length: job.total }, (_, i) => <span key={i}
                   className={cn("h-2 flex-1 rounded", i < job.step ? "bg-brand" : "bg-muted")} />)}

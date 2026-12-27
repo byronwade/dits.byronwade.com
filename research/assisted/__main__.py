@@ -7,8 +7,8 @@ import os
 import sys
 from pathlib import Path
 
-from publication import records as r, store
-from . import HERE, bridge, control as c, providers, roles, runtime
+from publication import records as r
+from . import bridge, control as c, providers, roles, runtime
 
 
 def parser():
@@ -16,8 +16,12 @@ def parser():
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("init").add_argument("keys", type=Path)
     sub.add_parser("scope").add_argument("provider", choices=list(providers.ADAPTERS))
+    sub.add_parser("check-plan").add_argument("provider", choices=list(providers.ADAPTERS),
+        help="Prepare a one-generation proposal only. No network or approval.")
     sub.add_parser("plan").add_argument("configuration", type=Path)
     sub.add_parser("phase").add_argument("package", type=Path)
+    sub.add_parser("dossier").add_argument("phase")
+    sub.add_parser("run-phase").add_argument("run")
     for name in ("status", "usage", "emergency", "investigations", "preflight"):
         sub.add_parser(name)
     for name in ("inspect", "start"):
@@ -73,9 +77,28 @@ def execute(db, args):
         r.require(set(cfg) == {"mode", "round_id", "run", "model", "pin", "budget", "expires", "reason"},
                   "unknown plan fields")
         return {"subject": c.plan(db, **cfg)}
+    if cmd == "check-plan":
+        provider = args.provider
+        model, cap = ((providers.OPENAI, 10_000_000) if provider == "openai"
+                      else (providers.CLAUDE, 210_000_000))
+        budget = dict(cycle=160*providers.USD, day=providers.USD, investigation=cap,
+                      request=cap, role=providers.USD, requests=1)
+        # Both checks share a connectivity study. An allowance for one
+        # provider cannot be reused to approve a different provider.
+        subject = c.plan(db, "smoke", "CONNECTIVITY", "check-"+provider+"-"+str(c.now()),
+                         model, providers.identity(provider), budget, c.now()+3600,
+                         "One READY response and receipt check only")
+        return dict(subject=subject, approved=False, network=False, prompt="Reply READY",
+                    cap_nano=cap, model=model)
     if cmd == "phase":
         from .adaptive import prepare
         return {"subject": prepare(db, args.package)}
+    if cmd == "dossier":
+        from .adaptive import dossier
+        return dossier(db, args.phase)
+    if cmd == "run-phase":
+        from .adaptive import run_phase
+        return run_phase(db, args.run)
     if cmd == "inspect":
         return c.get(db, args.subject)
     if cmd in ("challenge", "sign"):
@@ -103,13 +126,8 @@ def execute(db, args):
     if cmd == "export":
         return export(db, args.job, args.file)
     if cmd == "refer":
-        folder = HERE / ".state/publication"
-        r.require((folder / "publication.sqlite").is_file(), "existing publication register required")
-        register = store.connect(folder)
-        try:
-            return bridge.refer(db, register, args.job)
-        finally:
-            register.close()
+        r.require(args.job in [x["job"] for x in bridge.pending(db)], "no pending handoff")
+        return bridge.handoff(db, args.job)
     raise r.Invalid("unsupported command")
 
 
@@ -129,13 +147,14 @@ def main():
         serve(args.port, args.operate, args.live)
         return 0
     else:
-        db = c.connect(create=args.command == "init")
+        db = c.connect(create=args.command == "init",
+                       inspect_only=args.command in ("status", "usage", "inspect", "report", "export", "dossier"))
         try:
             result = execute(db, args)
         finally:
             db.close()
     print(json.dumps(result, ensure_ascii=True, indent=2, allow_nan=False))
-    if args.command == "work" and result["state"] not in ("complete", "queued"):
+    if args.command in ("work", "run-phase") and result["state"] not in ("complete", "queued"):
         return 1
     return 0
 

@@ -1,7 +1,6 @@
 """Isolated DITS integration tests. Real temporary signatures, no live credentials."""
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 import sqlite3
@@ -131,7 +130,10 @@ class TestRuntime(unittest.TestCase):
         pub.execute("INSERT INTO authority VALUES(1,?)",
                     (r.encode({k: self.keys[k] for k in ("scientist", "publisher", "release")}),))
         self.assertRaises(r.Invalid, bridge.refer, self.db, pub, job)
-        self.decide(s, "verify")
+        decision = self.decide(s, "verify")
+        self.assertEqual(decision["disclosure"]["state"], "pending publication review")
+        self.assertEqual(bridge.pending(self.db), [])
+        self.assertEqual(pub.execute("SELECT count(*) FROM assisted_reviews").fetchone()[0], 1)
         entry = bridge.refer(self.db, pub, job)
         self.assertEqual(entry, bridge.refer(self.db, pub, job))
         self.assertFalse(store.pending(pub))
@@ -154,6 +156,47 @@ class TestRuntime(unittest.TestCase):
         self.assertEqual(pub.execute("SELECT count(*) FROM receipts WHERE target='preview'").fetchone()[0], 1)
         self.assertNotIn(os.environ["OPENAI_API_KEY"], "\n".join(self.db.iterdump()))
 
+    def test_cli_connectivity_is_proposal_only_then_one_bounded_generation(self):
+        from . import __main__ as cli
+        def call(*args):
+            return cli.execute(self.db, cli.parser().parse_args(list(args)))
+        proposal = call("check-plan", "openai")
+        subject = proposal["subject"]
+        self.assertFalse(proposal["approved"] or proposal["network"] or self.calls)
+        self.assertEqual(proposal["cap_nano"], 10_000_000)
+        info = call("inspect", subject)
+        self.assertEqual(info["rate"]["reserved_nano"], 6_432_000)
+        self.assertEqual(info["budget"]["requests"], 1)
+        self.assertEqual(info["flow"], ["connectivity"])
+        self.assertRaises(r.Invalid, call, "start", subject)
+        for action in ("review", "budget", "execute"):
+            self.decide(subject, action)
+        job = str(call("start", subject)["job"])
+        self.assertFalse(self.calls)
+        self.assertRaises(r.Invalid, call, "work", job)
+        for _ in range(2):
+            self.assertEqual(call("work", job, "--live")["state"], "complete")
+        self.assertEqual([endpoint for _, endpoint in self.calls], ["responses/input_tokens", "responses"])
+        self.assertEqual(call("usage")["committed"], 196_500)
+        self.assertEqual(call("usage")["billed"], 0)
+        self.assertRaises(r.Invalid, self.decide, subject, "verify")
+        other = call("check-plan", "anthropic")
+        rate = call("inspect", other["subject"])["rate"]
+        self.assertEqual(rate["reserved_nano"], 200_320_000)
+        self.assertEqual(other["cap_nano"], 210_000_000)
+        self.assertEqual(len(self.calls), 2)
+
+    def test_count_scope_mismatch_blocks_generation(self):
+        _, job = self.launch(mode="smoke")
+        def wrong(*args):
+            headers, usage = self.fixture(*args)
+            return dict(headers, **{"openai-project": "proj_unexpected"}), usage
+        with patch.object(p, "transport", wrong):
+            self.assertEqual(rt.run(self.db, job, live=True)["state"], "suspended")
+        self.assertEqual(self.calls, [("api.openai.com", "responses/input_tokens")])
+        self.assertEqual(rt.usage(self.db)["committed"], 6_432_000)
+        self.assertNotIn("proj_unexpected", r.encode(rt.report(self.db, job)))
+
     def test_claude_and_pinned_scope(self):
         _, job = self.launch(mode="smoke", model=p.CLAUDE)
         with patch.dict(os.environ, {"ANTHROPIC_WORKSPACE_ID": "wrkspc_different"}):
@@ -163,6 +206,87 @@ class TestRuntime(unittest.TestCase):
         self.assertEqual(rt.usage(self.db)["committed"], 80*1000+20*100+30*5000)
         self.assertEqual(len(self.calls), 1)
         self.assertRaises(r.Invalid, self.launch, mode="smoke", model=p.CLAUDE, run="fixture-02")
+
+    def test_claude_roles_replay_saved_trace_and_reject_corruption(self):
+        import science
+        envelope = r.parse((c.HERE/"evidence/insertion-3.json").read_bytes())
+        self.assertEqual(r.digest(envelope["manifest"]), self.archived["manifestSha256"])
+        saved = envelope["manifest"]["checkpoints"][1:10]
+        with patch.object(science, "environment", return_value={"trace": "sealed fixture"}), \
+                patch.object(science, "measure", side_effect=lambda index, loc: saved[index]["raw"]):
+            s, job = self.launch(mode="replicate", model=p.CLAUDE)
+            self.assertEqual(rt.run(self.db, job, live=True)["state"], "complete")
+        report = rt.report(self.db, job)
+        self.assertEqual(len(report["checkpoints"]), 18)
+        self.assertEqual(len(self.calls), 7)
+        self.assertEqual({x for x, _ in self.calls}, {"api.anthropic.com"})
+        self.assertEqual(rt.usage(self.db)["committed"], 7*(80*1000+20*100+30*5000))
+        record = {item["role"]: item["evidence"] for item in report["checkpoints"]}
+        self.assertEqual(record["crosscheck"]["trace_audit"]["arithmetic"], "verified")
+        self.assertEqual(record["calculate"]["finding"]["verdict"], "rejected")
+        record["pair-0"]["metrics"]["cdc_bytes"] += 1
+        self.assertRaises(r.Invalid, rt.compute, c.get(self.db, s), self.archived,
+                          {"prior": record, "role": "calculate"})
+        self.assertEqual(self.decide(s, "verify")["disclosure"]["state"], "pending handoff")
+        self.assertEqual(bridge.pending(self.db)[0]["job"], job)
+
+    def test_pause_after_dispatch_retains_receipt_once(self):
+        _, job = self.launch(model=p.CLAUDE)
+        def respond(*args):
+            c.controls(self.db, job, "pause")
+            return self.fixture(*args)
+        with patch.object(p, "transport", respond):
+            rt.run(self.db, job, live=True)
+        self.assertEqual(c.job(self.db, job)["state"], "paused")
+        self.assertEqual(c.job(self.db, job)["step"], 1)
+        c.controls(self.db, job, "resume")
+        self.assertEqual(rt.run(self.db, job, live=True)["state"], "complete")
+        self.assertEqual(len(self.calls), 7)
+
+    def test_signed_billing_mismatch_suspends_next_call(self):
+        s, job = self.launch()
+        rt.run(self.db, job, live=True, single=True)
+        self.decide(s, "settle", {"step": 0, "amount": 12345, "proof": "0"*64})
+        self.assertEqual(rt.run(self.db, job, live=True)["state"], "suspended")
+        self.assertEqual(rt.usage(self.db)["entries"][0]["status"], "disputed")
+        self.assertEqual(len(self.calls), 2)
+
+    def test_late_receipt_cannot_undercount_or_restart(self):
+        s, job = self.launch()
+        plan = c.get(self.db, s)
+        ticket = rt.claim(self.db, job, plan, self.archived)
+        rt.gate(self.db, ticket, "dispatch")
+        c.controls(self.db, job, "stop")
+        with patch.object(c, "now", return_value=c.now()+130):
+            self.decide(s, "settle", {"step": 0, "amount": 0, "proof": "1"*64})
+        receipt = p.receipt(plan["rate"], "late", 40, 0, 1, "late-receipt")
+        rt.finish(self.db, ticket, {"verified": False}, None, receipt)
+        usage = rt.usage(self.db)
+        self.assertEqual(usage["entries"][0]["status"], "disputed")
+        self.assertEqual(usage["committed"], plan["rate"]["reserved_nano"])
+        self.assertEqual(c.job(self.db, job)["step"], 0)
+        self.assertFalse(self.calls)
+
+    def test_stop_preserves_inflight_receipt_without_redispatch(self):
+        _, job = self.launch(model=p.CLAUDE)
+        def respond(*args):
+            c.controls(self.db, job, "stop")
+            return self.fixture(*args)
+        with patch.object(p, "transport", respond):
+            self.assertEqual(rt.run(self.db, job, live=True)["state"], "stopped")
+        self.assertEqual(c.job(self.db, job)["step"], 1)
+        self.assertEqual(len(self.calls), 1)
+        c.controls(self.db, job, "resume")
+        self.assertEqual(rt.run(self.db, job, live=True)["state"], "complete")
+        self.assertEqual(len(self.calls), 7)
+
+    def test_daily_and_request_caps(self):
+        ceiling = p.price(p.OPENAI)["reserved_nano"]
+        for name, limit in (("requests", 1), ("day", ceiling+196500), ("cycle", ceiling+393000)):
+            _, job = self.launch(run="fixture-"+name, **{name: limit})
+            self.assertEqual(rt.run(self.db, job, live=True)["state"], "suspended")
+            self.assertEqual(c.job(self.db, job)["step"], 1)
+        self.assertEqual(len(self.calls), 6)
 
     def test_order_identity_expiry(self):
         s = self.proposal()
