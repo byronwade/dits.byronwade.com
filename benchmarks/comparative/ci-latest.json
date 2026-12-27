@@ -1,8 +1,8 @@
 {
   "meta": {
     "profile": "ci",
-    "generated_at": "2026-12-27T17:53:46.734Z",
-    "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+    "generated_at": "2026-12-27T18:17:45.406Z",
+    "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
     "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
     "assumptions_url": "/benchmarks#methodology",
     "tool_versions": {
@@ -26,9 +26,9 @@
         "label": "Re-export a finished clip"
       },
       "metrics": {
-        "stored_bytes": 35979326,
-        "wire_bytes": 35979326,
-        "wall_ms": 2344.5893,
+        "stored_bytes": 35979324,
+        "wire_bytes": 35979324,
+        "wall_ms": 3610.4834,
         "peak_rss_bytes": null,
         "restore_ms": null,
         "dedup_pct": 0
@@ -39,8 +39,8 @@
         "upload_seconds_at_line": 5.5
       },
       "tool_version": "git-lfs",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": true
     },
@@ -68,8 +68,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "restic",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": false
     },
@@ -97,8 +97,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "borg",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": false
     },
@@ -126,8 +126,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "xdelta3",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": false
     },
@@ -142,19 +142,19 @@
         "label": "Re-export a finished clip"
       },
       "metrics": {
-        "stored_bytes": 36260760,
+        "stored_bytes": 36260756,
         "store_sizes": {
           "before": {
-            "repository_bytes": 36492388,
-            "index_bytes": 266791
+            "repository_bytes": 36492380,
+            "index_bytes": 266789
           },
           "after": {
-            "repository_bytes": 72753148,
+            "repository_bytes": 72753136,
             "index_bytes": 273061
           }
         },
-        "wire_bytes": 36260760,
-        "wall_ms": 4630.2037,
+        "wire_bytes": 36260756,
+        "wall_ms": 7504.5882,
         "peak_rss_bytes": null,
         "restore_ms": null,
         "dedup_pct": 0
@@ -165,8 +165,8 @@
         "upload_seconds_at_line": 5.5
       },
       "tool_version": "dits-generic",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": true
     },
@@ -194,8 +194,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "restic",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": false
     },
@@ -223,8 +223,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "borg",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": false
     },
@@ -252,8 +252,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "xdelta3",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": false
     },
@@ -268,19 +268,19 @@
         "label": "Rename / metadata fix"
       },
       "metrics": {
-        "stored_bytes": 4605,
+        "stored_bytes": 4596,
         "store_sizes": {
           "before": {
-            "repository_bytes": 14558261,
-            "index_bytes": 111800
+            "repository_bytes": 14558272,
+            "index_bytes": 111802
           },
           "after": {
-            "repository_bytes": 14452683,
-            "index_bytes": 1617
+            "repository_bytes": 14452678,
+            "index_bytes": 1612
           }
         },
-        "wire_bytes": 4605,
-        "wall_ms": 589.5241,
+        "wire_bytes": 4596,
+        "wall_ms": 1471.0288,
         "peak_rss_bytes": null,
         "restore_ms": null,
         "dedup_pct": 100
@@ -291,8 +291,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "dits-generic",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": true
     },
@@ -309,7 +309,7 @@
       "metrics": {
         "stored_bytes": null,
         "wire_bytes": null,
-        "wall_ms": 1145.0673,
+        "wall_ms": 1450.6027,
         "peak_rss_bytes": null,
         "restore_ms": null,
         "dedup_pct": 98.3
@@ -320,8 +320,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "dits-facr",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": true
     },
@@ -336,10 +336,10 @@
         "label": "FACR demo clip"
       },
       "metrics": {
-        "stored_bytes": 815718,
-        "wire_bytes": 815718,
+        "stored_bytes": 815104,
+        "wire_bytes": 815104,
         "dedup_pct": 77.7,
-        "wall_ms": 58141.512,
+        "wall_ms": 81074.5225,
         "peak_rss_bytes": null,
         "restore_ms": null
       },
@@ -349,8 +349,8 @@
         "upload_seconds_at_line": 0.1
       },
       "tool_version": "dits-facr",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": true
     },
@@ -367,7 +367,7 @@
       "metrics": {
         "stored_bytes": 0,
         "wire_bytes": 0,
-        "wall_ms": 43.3094,
+        "wall_ms": 116.7906,
         "peak_rss_bytes": null,
         "restore_ms": null,
         "dedup_pct": 100
@@ -378,8 +378,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "dits-facr",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": true
     },
@@ -396,7 +396,7 @@
       "metrics": {
         "stored_bytes": 0,
         "wire_bytes": 0,
-        "wall_ms": 52.8827,
+        "wall_ms": 131.3941,
         "peak_rss_bytes": null,
         "restore_ms": null,
         "dedup_pct": 100
@@ -407,8 +407,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "dits-facr",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": true
     },
@@ -436,8 +436,8 @@
         "upload_seconds_at_line": 0
       },
       "tool_version": "restic",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": false
     },
@@ -455,16 +455,16 @@
         "stored_bytes": 15229867,
         "store_sizes": {
           "before": {
-            "repository_bytes": 14558268,
-            "index_bytes": 111801
+            "repository_bytes": 14558276,
+            "index_bytes": 111803
           },
           "after": {
-            "repository_bytes": 29788135,
-            "index_bytes": 116196
+            "repository_bytes": 29788143,
+            "index_bytes": 116195
           }
         },
         "wire_bytes": 15229867,
-        "wall_ms": 2395.2291,
+        "wall_ms": 8161.0833,
         "peak_rss_bytes": null,
         "restore_ms": null,
         "dedup_pct": 0
@@ -475,8 +475,8 @@
         "upload_seconds_at_line": 2.3
       },
       "tool_version": "dits-generic",
-      "run_timestamp": "2026-12-27T17:53:46.734Z",
-      "git_sha": "53d84d64adafdef0f72bdf432b568eaf1e8062e2",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
       "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
       "available": true
     }
