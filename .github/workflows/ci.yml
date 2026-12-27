@@ -218,10 +218,8 @@ jobs:
           key: ${{ matrix.target }}
 
       - name: Build CLI
+        if: matrix.os != 'windows-latest'
         working-directory: apps/cli
-        env:
-          # Test the same MSVC runtime and linker flags used by release.yml.
-          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static -C link-arg=/Brepro' || '' }}
         run: cargo build --locked --release --target ${{ matrix.target }}
 
       # Use this job's exact native release binary. No desktop login or API keys.
@@ -233,6 +231,9 @@ jobs:
         if: matrix.os == 'windows-latest'
         with:
           python-version-file: research/.python-version
+      - name: Build and verify the Windows CLI
+        if: matrix.os == 'windows-latest'
+        run: python -I -B scripts/build_windows_release.py ${{ matrix.target }}
       - name: Validate the desktop package and real stdio operations on Windows
         if: matrix.os == 'windows-latest'
         shell: pwsh

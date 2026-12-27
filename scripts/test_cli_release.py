@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import zipfile
 
+from build_windows_release import check_paths
 from package_cli_release import package
 
 
@@ -44,6 +45,15 @@ class ReleaseTests(unittest.TestCase):
                             package(root, platform)
                         self.assertEqual(path.read_bytes(), results[-1])
                     self.assertEqual(*results)
+
+    def test_private_build_paths_block_distribution(self):
+        roots = [r"C:\Users\test operator", r"D:\work\dits"]
+        check_paths(b"no local path in this file", roots)
+        for raw in (roots[0], roots[0].replace("\\", "/"), roots[1].upper(),
+                    roots[1].replace("\\", "\\\\")):
+            for encoding in ("utf-8", "utf-16le"):
+                with self.assertRaisesRegex(ValueError, "build path"):
+                    check_paths(b"binary" + raw.encode(encoding) + b"more", roots)
 
     def test_refuse_unrecognized_target_and_empty_input(self):
         with tempfile.TemporaryDirectory() as temp:

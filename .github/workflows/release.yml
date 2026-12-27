@@ -107,22 +107,31 @@ jobs:
         if: contains(matrix.target, 'musl') && !matrix.cross
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
+      # Vendored OpenSSL embeds the wall clock unless given a source time.
+      - name: Use the commit time for native dependencies
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          epoch="$(git show -s --format=%ct HEAD)"
+          [[ "$epoch" =~ ^[0-9]+$ ]]
+          printf 'SOURCE_DATE_EPOCH=%s\n' "$epoch" >> "$GITHUB_ENV"
+
       - name: Build (cross)
         if: matrix.cross
         working-directory: apps/cli
+        env:
+          CROSS_BUILD_ENV_PASSTHROUGH: SOURCE_DATE_EPOCH
         run: cross build --locked --release --target ${{ matrix.target }}
 
       - name: Build (native)
-        if: "!matrix.cross"
+        if: "!matrix.cross && runner.os != 'Windows'"
         working-directory: apps/cli
-        env:
-          # Statically link the MSVC runtime on Windows so the published binary
-          # runs on a clean machine without the VC++ Redistributable (otherwise
-          # it depends on vcruntime140.dll and fails to start where that isn't
-          # installed). No-op on macOS/Linux.
-          # Keep the MSVC linker timestamp deterministic for identical build inputs.
-          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static -C link-arg=/Brepro' || '' }}
         run: cargo build --locked --release --target ${{ matrix.target }}
+
+      - name: Build and verify the Windows CLI
+        if: runner.os == 'Windows'
+        run: python -I -B scripts/build_windows_release.py ${{ matrix.target }}
 
       - name: Smoke test (run the freshly built binary)
         if: matrix.smoke
