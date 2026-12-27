@@ -511,7 +511,8 @@ fn format_v1_vectors_and_repo_fail_closed_gate() {
         .unwrap();
     assert!(Repository::open(tmp.path()).is_ok());
 
-    // Unsupported version and unknown required feature MUST fail closed on open.
+    // Unsupported version and unknown required feature MUST fail closed on
+    // open.
     fs::write(&config_path, "[format]\nversion = 2\n").unwrap();
     assert!(Repository::open(tmp.path()).is_err());
 

@@ -302,7 +302,8 @@ impl Repository {
         // Initialize ignore matcher
         let ignore = IgnoreMatcher::new(&work_dir);
 
-        // Record the Format v1 marker explicitly for new repositories (ADR 0017).
+        // Record the Format v1 marker explicitly for new repositories (ADR
+        // 0017).
         replace_file(&dits_dir, &dits_dir.join("config.toml"), b"[format]\nversion = 1\n")?;
 
         // Load config (or default)
