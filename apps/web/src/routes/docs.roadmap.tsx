@@ -143,8 +143,8 @@ function RoadmapPage() {
       <h2>Technology frontier evaluations (Design)</h2>
 
       <p>
-        A 2026 primary-source and cross-model adversarial architecture review
-        audited candidate designs across Milestones 1–4 alongside explicitly
+        Two 2026 primary-source and cross-model adversarial architecture reviews
+        audited candidate designs across Milestones 1–6 alongside explicitly
         deferred and rejected options. These evaluations are{" "}
         <strong>design references, not shipped capabilities</strong>: every
         persistent-format proposal still requires an accepted ADR, canonical
@@ -157,8 +157,8 @@ function RoadmapPage() {
           <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/recursive-technology-frontier-2026.md">
             Recursive technology frontier synthesis (2026)
           </a>{" "}
-          — verified local defects, adversarial gate findings, and the master
-          Adopt / Prototype / Defer / Reject matrix.
+          — verified local defects, adversarial gate findings, and the Part I
+          &amp; Part II Adopt / Prototype / Defer / Reject matrices.
         </li>
         <li>
           <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/01-chunking-merkle-and-pack-indexes.md">
@@ -188,6 +188,35 @@ function RoadmapPage() {
           </a>{" "}
           — multi-inode VFS caching, OS mount security trade-offs, 64-bit WASM
           offsets, and bounded-memory Worker streaming.
+        </li>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/05-delta-grammars-and-history-compaction.md">
+            Frontier 05: Delta grammars, residual entropy, and history compaction
+          </a>{" "}
+          — encoder-only Kind 3 DP bounds, single-pass indexed verification,
+          and <code>History</code>-aware DAG compaction.
+        </li>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/06-base-retrieval-and-decoded-identity.md">
+            Frontier 06: Base retrieval, decoded identity, and prepared media
+          </a>{" "}
+          — keyed Odess + CDF candidate retrieval, codec determinism boundaries,
+          and per-GOP prepared HEVC display banks.
+        </li>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/07-erasure-coding-and-fault-tolerant-cas.md">
+            Frontier 07: Erasure coding and fault-tolerant CAS
+          </a>{" "}
+          — correlated base-failure Pareto modeling, authenticated{" "}
+          <code>DITSEC1</code> stripes, streaming pack recovery, and archive
+          container capping.
+        </li>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/08-creative-pipeline-dcc-and-git-lfs-migration.md">
+            Frontier 08: DCC pipelines, Git LFS migration, and <code>gitoxide</code>
+          </a>{" "}
+          — NLE parser and lock hardening, exact <code>Hybrid</code> containers,
+          reversible LFS mapping, and Python-free OpenAssetIO integration.
         </li>
       </ul>
 

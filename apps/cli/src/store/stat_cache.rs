@@ -136,7 +136,8 @@ mod win_meta {
         } != 0;
 
         let mut id = FileIdInfo::default();
-        // SAFETY: `handle` is open for the call and `id` matches Win32 FILE_ID_INFO.
+        // SAFETY: `handle` is open for the call and `id` matches Win32
+        // FILE_ID_INFO.
         let id_ok = unsafe {
             GetFileInformationByHandleEx(
                 handle,

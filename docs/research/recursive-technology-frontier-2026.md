@@ -122,6 +122,53 @@ across the domain monographs:
 - [Frontier 02: Receiver frontier, set reconciliation, and remote CAS protocols](frontier/02-sync-reconciliation-and-remote-cas.md)
 - [Frontier 03: Media containers, OpenUSD/EXR structure, C2PA provenance, and encrypted CAS](frontier/03-media-containers-usd-and-provenance.md)
 - [Frontier 04: Cross-platform byte-range VFS and browser WebAssembly streaming](frontier/04-cross-platform-vfs-and-wasm-edge.md)
+- [Frontier 05: Delta grammars, residual entropy, base-DAG compaction, and incremental verification](frontier/05-delta-grammars-and-history-compaction.md)
+- [Frontier 06: Base retrieval, canonical decoded identity, and prepared-media break-even](frontier/06-base-retrieval-and-decoded-identity.md)
+- [Frontier 07: Erasure coding, correlated base failure, and fault-tolerant CAS](frontier/07-erasure-coding-and-fault-tolerant-cas.md)
+- [Frontier 08: Creative pipeline DCC integration, Git LFS migration, and `gitoxide` evaluation](frontier/08-creative-pipeline-dcc-and-git-lfs-migration.md)
+
+## Part II (at `36953a3a`, Frontiers 05–08)
+
+A second three-wave, read-only evaluation covered the remaining unexplored questions in
+[ranked investigation roadmap](investigation-roadmap.md) (Ranks 2, 3, 4, 6, 7, 8, 9, and 10)
+and [ROADMAP.md](../../ROADMAP.md) Milestones 2–6, after [ADR 0019](../adr/0019-unified-object-payload-limits.md)
+and workspace `rust-version = "1.89"` landed.
+
+### Newly verified local defects and security gaps (Part II)
+
+| Priority | Area | Finding at `36953a3a` | Exact source |
+| --- | --- | --- | --- |
+| **P0 (Security / DoS)** | Unbounded NLE reads & Windows UNC/SMB oracle | `PremiereParser`, `ResolveParser`, `FcpParser`, and `AfterEffectsParser` read unbounded gzip/ZIP/XML/AEP payloads into RAM; `create_media_reference` calls `normalized.exists()` *before* repo-root containment checks (outbound SMB/NTLM auth & existence oracle); `decode_file_url` corrupts UTF-8 `%XX`; `starts_with` misses unnormalized `..`. | `apps/cli/src/dependency/parser.rs:211,351,361,466,577-580,647,680-701`, `apps/cli/src/dependency/validator.rs:124` |
+| **P0 (Data Safety)** | Lifecycle freeze/thaw & silent corruption wipes | `compress_chunk`/`decompress_chunk` use non-atomic `File::create`, zero `fsync`, zero BLAKE3 checks, and unbounded `read_to_end`; `freeze()` rejects `warm -> cold/archive`; `gc.rs` ignores frozen tiers; `get_file_chunks()` misses `RecipeV1` deps; `thaw --all` skips `Warm`; `tracker.rs:93` and `locks.rs:97` silently wipe corrupt JSON; `locks.rs:108,209` truncate in place and skip saving on last expiry. | `apps/cli/src/lifecycle/manager.rs:125-156,183-214,425-429,515-544`, `apps/cli/src/commands/repo/gc.rs:24-31`, `apps/cli/src/store/objects.rs:354-356,606-611,869-878`, `apps/cli/src/commands/advanced/lifecycle.rs:198-200,382-399`, `apps/cli/src/lifecycle/tracker.rs:93,133,343`, `apps/cli/src/store/locks.rs:97,108,200-212` |
+| **P1 (OOM / Scale)** | Whole-file pack & `.idx` reads | `rebuild_pack_index_file` and `recover_truncated_pack_file` load full `.pack` files via `fs::read`; `PackReader::open` reads `.idx` without a pre-read stat cap. | `apps/cli/src/store/pack.rs:265,365,382,391` |
+| **P1 (Identity)** | FACR `Jxl` tag collision & `ADR 0002` drift | Lossy `Jxl` (`-distance 1`) and lossless `JxlLossless` (`-distance 0`) both serialize `"jxl"` (lossy conflated with lossless); `ADR 0002` says `Maturity: Current` while `Status: Proposed`; `ingest_video` drops master bytes & timing; `PhotoEdit` runs float `ffmpeg -vf`. | `apps/cli/src/facr/video.rs:132-153,219-251`, `apps/cli/src/commands/facr.rs:57`, `apps/cli/src/facr/photo.rs:24-39,134-190`, `docs/adr/0002-exact-cas-semantic-media-graph.md:3-7` |
+| **P1 (Verify / Delta)** | `3 L(U)` reads, `Strided` leak, `64 KiB` LUT alloc | `Check::Indexed` runs `evaluate()` three times (`3 L(U)`); unaligned `Strided` (`bits > 8`) leaks across `4 MiB` leaves; `residual.rs:262` allocates `64 KiB` per decoded block; `delta.rs:55,108` vs `recipe.rs:112,200,978` depth asymmetry; ADR 0005 Kind 3 omits tags `4..=6`. | `apps/cli/src/store/recipe.rs:112,179,200,728,960-997`, `packages/dits-core/src/range_index.rs:183`, `packages/dits-core/src/residual.rs:262` |
+| **P2 (Build / Classify)** | Unused `vendored-openssl` & text classifier gaps | Non-Windows `apps/cli/Cargo.toml:128` compiles unused `vendored-openssl` (`git2` is local-only, `default = []`); `[profile.release]` (`:115`) is ignored; `ingest.rs:723-735` skips unknown extensions, allows `<= 32 MiB` minified lines in `GitText`, splits UTF-8 scalars at `8191`, and `storage_strategy.rs:294` mislabels `.drp` as SQLite. | `apps/cli/Cargo.toml:42,115,128`, `apps/cli/src/store/ingest.rs:723-735`, `apps/cli/src/core/storage_strategy.rs:294,371` |
+
+### Wave-3 Part-II adversarial corrections and downgrades
+
+- **Two regression-inducing Wave-2 `residual.rs` fixes caught:** `select()` (`packages/dits-core/src/residual.rs:130-141`) scans `3 × 8 KiB = 24 KiB` (**75% used**, not ignored) out of `32 KiB`, so shrinking to `8 KiB` would scan `[0..8K]` three identical times; `apps/cli/src/store/residual.rs:245` already adds residual chunk bytes to `result.new_bytes`, so returning `cost` instead of `directory` would double-count payload bytes.
+- **Five analytical/format corrections:** `OdessCdfSketch` `W_1` error bound is **`15.9412`** (not `15.47`); `quantize/shared.rs:143` hard-caps prepared HEVC at **`524,288` frames (`6.07 h` @ 24 fps)**, not `2.76M`; `DITSEC1` header sums to **`102 + 32n` B (`294 B` for `n=6`)**, not `260 B`; `DTSB3DL` `256 MiB` roll-up triggers on the **4th** disjoint `u=4,096` edit (`range_index.rs:196`); phase-0 `S3b` hits **`37` greedy anchors (`3,481 B`, `91.9%/86.0%` closure)** via `gcd(28, 16) = 4` (exact LEB128 DP: `S3=235 B`, `S3b=1,515 B`, `S3c=1,754 B`).
+- **Live `cargo info` MSRV & license traps:** `lepton_jpeg 0.5.9` (`1.99.1`), `oxidelta 0.1.4` (`1.90`), `fse-rs 0.1.0` (`AGPL-3.0-or-later`, `1.100`), and latest `gix 0.91.0` / `gix-odb 0.88.0` / `gix-merge 0.24.0` / `gix-diff 0.71.0` / `gix-object 0.67.0` / `gix-attributes 0.38.0` (all **`1.95`**) exceed workspace `MSRV 1.89`. `libde265 0.2.0` wraps native **`LGPL-3.0-or-later`** C++ `libde265` (external test harness only).
+- **Verdict downgrades:** Rank 6 Odess+CDF (`Adopt -> Prototype`), `StorageStrategy::Hybrid` XML side-index (`Adopt -> Prototype`, needs ADR), `gix-merge` cutover (`Prototype -> Defer`, `1.95` cliff + `Apache-2.0`-only `imara-diff`), and unified `Blob` ODB retirement (`Prototype -> Defer`, spans M1/M2/M4).
+
+### Part-II master decision matrix (Frontiers 05–08)
+
+| Candidate | Verdict | Frontier | Rationale / Gate |
+| --- | --- | --- | --- |
+| `residual.rs` LUT reuse + `24 KiB` pre-screen (keep `directory` return) | **Adopt** *(revised)* | [05](frontier/05-delta-grammars-and-history-compaction.md) | Zero wire change; avoids Wave-2 `select()` and double-count regressions |
+| `Check::Indexed` `Proof::open_and_eval` + reject unaligned `bits > 8` `Strided` | **Adopt** | [05](frontier/05-delta-grammars-and-history-compaction.md) | Cuts `3 L(U) -> 2 L(U)` payload reads and closes cross-leaf leak |
+| Split `facr/video.rs` `"jxl"` -> `"jxl-d1"` / `"jxl-lossless"` + `ADR 0002` header | **Adopt** | [06](frontier/06-base-retrieval-and-decoded-identity.md) | Fixes lossy/lossless identity collision and status drift |
+| `lifecycle`, `gc`, `objects`, `tracker` safety fixes + streaming `pack.rs` + `.idx` cap | **Adopt** | [07](frontier/07-erasure-coding-and-fault-tolerant-cas.md) | Fixes crash-truncation, gzip-bomb OOM, silent wipes, and pack `fs::read` OOM |
+| Remove Unix `vendored-openssl`, fix `parser.rs` (incl. `.aep:580`), UNC guard (`:647`), `locks.rs:97,108,209`, `ingest.rs:723` | **Adopt** *(security)* | [08](frontier/08-creative-pipeline-dcc-and-git-lfs-migration.md) | Closes RAM DoS, SMB/NTLM leak, `..` traversal, and silent lock wipe |
+| Encoder-only Kind 3 DP, `DITSERR` v2, `verification-v2` Merkle cache, `History`-aware ILP / skip-deltas | **Prototype** | [05](frontier/05-delta-grammars-and-history-compaction.md) | Benchmark / holdout / local ADR 0008 update before promotion |
+| Keyed Odess + `len` + `16 B` CDF (`W_1 <= 15.9412`), `ClipManifest` v2, per-GOP HEVC bank | **Prototype** | [06](frontier/06-base-retrieval-and-decoded-identity.md) | Needs empirical recall corpus, ADR 0002 6-part gate, `shared.rs` mode |
+| `DITSEC1` (`102 + 32n` B) `RS(4,2)`/`RS(3,3)` + `Clay(6,4)`/`Clay(6,3)` over `16–64 MiB` stripes | **Prototype** | [07](frontier/07-erasure-coding-and-fault-tolerant-cas.md) | Requires ADR + offline `1.89` check on `reed-solomon-erasure` |
+| `StorageStrategy::Hybrid` exact `DitsChunk` + derived canonical XML side-index | **Prototype** | [08](frontier/08-creative-pipeline-dcc-and-git-lfs-migration.md) | Needs classifier/format ADR aligned with `nle-parsers.md` |
+| VCDIFF / Zstd `--patch-from`, `lepton_jpeg 0.5.8` / `jxl-oxide` (`jbrd`) sidecar | **Defer** | [05](frontier/05-delta-grammars-and-history-compaction.md) | `oxidelta` `1.90`, `lepton_jpeg 0.5.9` `1.99.1`, single-lineage only |
+| `bao-tree 0.17.0` `16 KiB` shard streaming & Archive Container Capping `C_max` | **Defer** | [07](frontier/07-erasure-coding-and-fault-tolerant-cas.md) | Pair `bao-tree` with M4 sync; wait for cold tier before `C_max` |
+| `gix-merge` cutover, unified `Blob` ODB retirement, `git-lfs-map.v1`, remote `+l`, OpenAssetIO | **Defer** | [08](frontier/08-creative-pipeline-dcc-and-git-lfs-migration.md) | `gix` `1.95` MSRV cliff; Milestones 4–6; keep Python out of product |
+| `fse-rs 0.1.0` / FSE replacing `M=2^16` rANS | **Reject** | [05](frontier/05-delta-grammars-and-history-compaction.md) | `AGPL-3.0-or-later`, `MSRV 1.100`, worse sparse-residual floor |
 
 ## Non-negotiable boundary rules
 

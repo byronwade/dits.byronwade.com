@@ -406,7 +406,8 @@ impl ObjectStore {
         if self.unflushed.swap(false, Ordering::AcqRel) {
             if let Err(error) = flush_written_files(&self.root) {
                 // Latch rather than resetting `unflushed`, since retrying after
-                // a writeback error can spuriously succeed (errseq_t/fsyncgate).
+                // a writeback error can spuriously succeed
+                // (errseq_t/fsyncgate).
                 self.flush_failed.store(true, Ordering::Release);
                 return Err(error);
             }

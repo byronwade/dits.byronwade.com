@@ -594,7 +594,8 @@ mod tests {
         .unwrap();
         let ino = fs.tree.lookup(Path::new("big.bin")).unwrap().inode;
 
-        // Fill capacity with pages 0 and 1, then re-touch page 0 so page 1 is LRU.
+        // Fill capacity with pages 0 and 1, then re-touch page 0 so page 1 is
+        // LRU.
         assert!(fs.read_file(ino, 0, 4).is_some());
         assert!(fs.read_file(ino, PAGE, 4).is_some());
         assert!(fs.read_file(ino, 0, 4).is_some());
