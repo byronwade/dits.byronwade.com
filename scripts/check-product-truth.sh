@@ -22,7 +22,7 @@ PUBLIC_PATHS=(
   packages/npm/README.md
   packages/npm/package.json
   packages/npm/lib
-  apps/web/src/app
+  apps/web/src/routes
   apps/web/src/components
   apps/web/src/lib
   .github/workflows/release.yml
@@ -187,14 +187,14 @@ require docs/user-guide/cli-reference.md 'fast-forward'
 require docs/user-guide/cli-reference.md 'trusted local or HTTP'
 require docs/user-guide/cli-reference.md 'fails closed, no data transfer'
 require docs/user-guide/cli-reference.md 'P2P command surface'
-require apps/web/src/app/docs/cli/p2p/page.tsx 'every P2P operation fails'
+require apps/web/src/routes/docs.cli.p2p.tsx 'every P2P operation fails'
 require .github/workflows/release.yml 'Verify tag matches the source version'
 require .github/workflows/release.yml 'Manual Download'
 require Dockerfile 'not a published or supported Dits image'
 require AGENTS.md 'cargo \+stable clippy --locked --all-targets --all-features'
 require docs/testing/test-plan.md 'cargo \+stable clippy --locked --all-targets --all-features'
 require docs/development/contributing.md 'cargo \+stable clippy --locked --all-targets --all-features'
-require apps/web/src/app/docs/development/page.tsx \
+require apps/web/src/routes/docs.development.tsx \
   'cargo \+stable clippy --locked --all-targets --all-features'
 require apps/cli/justfile 'cargo clippy --locked --all-targets --all-features'
 
@@ -216,20 +216,18 @@ root_node_engine="$(node -p "require('./package.json').engines.node")"
 web_node_engine="$(node -p "require('./apps/web/package.json').engines.node")"
 lock_root_node_engine="$(node -p "require('./package-lock.json').packages[''].engines.node")"
 lock_web_node_engine="$(node -p "require('./package-lock.json').packages['apps/web'].engines.node")"
-next_node_engine="$(node -p "require('./package-lock.json').packages['node_modules/next'].engines.node")"
 if [[ "$root_node_engine" != "$web_node_engine" ||
       "$root_node_engine" != "$lock_root_node_engine" ||
-      "$web_node_engine" != "$lock_web_node_engine" ||
-      "$web_node_engine" != "$next_node_engine" ]]; then
-  echo "✗ Root/web Node engine metadata disagrees with the locked Next.js requirement"
-  echo "  root=$root_node_engine web=$web_node_engine lock-root=$lock_root_node_engine lock-web=$lock_web_node_engine next=$next_node_engine"
+      "$web_node_engine" != "$lock_web_node_engine" ]]; then
+  echo "✗ Root/web Node engine metadata disagrees with the workspace lock"
+  echo "  root=$root_node_engine web=$web_node_engine lock-root=$lock_root_node_engine lock-web=$lock_web_node_engine"
   status=1
 fi
 
 for redirect_page in \
-  apps/web/src/app/ai/docs/concepts/addressing/page.tsx \
-  apps/web/src/app/ai/docs/workflows/checkpoints/page.tsx \
-  apps/web/src/app/ai/docs/why-dits/page.tsx; do
+  apps/web/src/routes/ai.docs.concepts.addressing.tsx \
+  apps/web/src/routes/ai.docs.workflows.checkpoints.tsx \
+  apps/web/src/routes/ai.docs.why-dits.tsx; do
   require "$redirect_page" 'redirect\('
 done
 
