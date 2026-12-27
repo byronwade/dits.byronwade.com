@@ -1,6 +1,7 @@
 export type Packet = Record<string, unknown>;
 export type Registration = { id: string; title: string; status: string; question: string | null };
 export type Plan = {
+  phase?: string | null;
   id: string; study: string; run: string; mode: string; expires: number; ready: boolean;
   rate: { provider: string; model: string; reserved_nano: number } | null;
   budget: Record<string, number>; decisions: string[];
@@ -15,6 +16,18 @@ type Charge = {
   amount: number | null; maximum: number; actual: number | null; committed: number; status: string | null;
 };
 export type Summary = {
+  adaptive: {
+    round: string; signers: boolean; fixture: boolean;
+    charges: Record<string, { core_seconds: number; wall_seconds: number; storage_bytes: number }>;
+    phases: {
+      phase: string; state: string; subject: string | null; cases: number; units: number;
+      attempts: {
+        id: string; at: number; status: string; retry: boolean; manifest: string | null;
+        core_seconds: number | null; wall_seconds: number | null; ram_bytes: number | null;
+        storage_bytes: number | null; cpu_ns: number | null;
+      }[];
+    }[];
+  };
   investigations: Registration[]; jobs: Job[]; plans: Plan[]; roles: Record<string, string>;
   usage: { entries: Charge[]; committed: number; billed: number; unmatched: number };
   enrolled: boolean; operate: boolean; live: boolean; active: number[]; epoch: number; now: number;
@@ -22,7 +35,7 @@ export type Summary = {
   pending_referrals: { job: number; verified: number }[];
 };
 export type Details = {
-  plan: { flow: string[]; code: string; reason: string; evidence?: Packet };
+  plan: { mode: string; flow: string[]; code: string; reason: string; evidence?: Packet };
   approvals: { at: number; actor: string; epoch: number; action: string }[];
   record?: {
     events: { at: number; kind: string; cause?: string }[];

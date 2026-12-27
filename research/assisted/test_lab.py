@@ -117,7 +117,9 @@ class TestLab(unittest.TestCase):
         pairs = []
         for name, n in (("A", 3), ("O", 9), ("I", 9), ("D", 9), ("R", 3)):
             for i in range(n):
-                stats = {arm: dict(A=425+j+i, H=264, R=17, P=161+j+i, U=1, N=2, match="1/2",
+                boundary = ({"correspondence": "unmappable"} if name == "R" else
+                            {"censored": None if name == "A" else i % 2 == 0, "lag": i+1})
+                stats = {arm: dict(A=425+j+i, H=264, R=17, P=161+j+i, U=1, N=2, match="1/2", boundary=boundary,
                                    n=len(x), m=len(x)+i) for j, arm in enumerate(lab.ARMS)}
                 pairs.append((c.Edit(name, i+1, 0), stats))
         aggregates = s.targets(pairs, True)
@@ -137,12 +139,17 @@ class TestLab(unittest.TestCase):
         report = [s.compare(row, locked, aggregates, primary) for row in rows]
         for alternate, main in zip(reviewer.results(other, check_lock), report, strict=True):
             inference.difference(alternate, {key: main[key] for key in alternate})
-        self.assertEqual(s.diagnostics(r.parse(r.encode(report)))["support"]["tie"], 1)
+        diagnostics = s.diagnostics(r.parse(r.encode(report)))
+        self.assertEqual(diagnostics["support"]["tie"], 1)
+        self.assertEqual(len(diagnostics["error_by_gap"]), len(report))
+        self.assertEqual(sum(Q(x["weight"]) for x in diagnostics["error_by_gap"]), 1)
         cases = [{"edit": vars(e), "processed": metrics} for e, metrics in pairs]
         summary = s.strata(report[:5], {family.name: dict(cases=cases, distinct_blocks=1,
                                                           incompressible=None)}, lambda value: value)
         self.assertAlmostEqual(sum(x["weight"] for x in summary["operation"].values()), 1.)
         self.assertEqual(set(summary["operation"]), set("AOIDR"))
+        self.assertEqual(summary["paired_lags"]["F4"], dict(denominator=27, censored=15, unmappable=3,
+                         uncensored_lags=sorted([2, 4, 6, 8]*3)))
         self.assertEqual(summary["class"]["invented"]["match"], .5)
         self.assertLess(summary["class"]["invented"]["byte_weighted"], 0)
         self.assertIsNone(report[0]["metadata_break_even"]["C64"])

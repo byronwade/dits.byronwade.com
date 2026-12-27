@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { command, type Challenge, type Details, type Packet, type Study, type Summary, Locked, label, utc } from "./api";
-import { Approvals, Costs, Protocol, Timeline } from "./records";
+import { Approvals, Costs, OfflinePhases, Protocol, Timeline } from "./records";
 
 const tabs = ["Protocol", "Approvals", "Execution & evidence", "Usage"];
 const never = "CONNECTIVITY";
@@ -184,6 +184,8 @@ function Operator() {
         <section className={cn(styles, "min-w-0 text-sm leading-relaxed wrap-anywhere")}>
           <span className="font-mono text-xs text-muted-foreground">{selected}</span>
           <h2 className="mb-5 mt-2 text-xl font-semibold tracking-tight md:text-2xl">{current?.title || "Provider check"}</h2>
+          {selected === status.adaptive.round && <OfflinePhases data={status.adaptive} selected={plan?.id}
+            onSelect={id => { setSubject(id); setDetail(undefined); }} />}
           {plan ? <div className="mb-4 space-y-3 border-y py-4">
             <label className="flex flex-wrap items-center gap-3">Plan
               <select className="min-w-0 max-w-full rounded-md border bg-background p-1" value={plan.id}
@@ -197,7 +199,7 @@ function Operator() {
             <p className="font-mono text-xs">{plan.decisions.join(" · ") || "No active approvals"}</p>
             {job && <>
               <p>Job {job.id} · {job.step} of {job.total} checkpoints {job.role && "· " + label(job.role)}</p>
-              {plan.mode === "adaptive" && <p>{job.units} sealed experimental units</p>}
+              {plan.mode === "adaptive" && <p>{job.units} sealed experimental units · Zero API requests</p>}
               {status.referrals.some(x => x.job === job.id) && <p>Transferred to private publication review. Disclosure requires a separate decision.</p>}
               {status.pending_referrals.some(x => x.job === job.id) && <p role="alert">
                 Publication handoff pending. After restoring the private register, run

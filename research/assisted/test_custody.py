@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from publication import records as r
 from . import adaptive as ad, control as c, roles, runtime
-from .lab import archive as a, corpus, inventory, registration as reg, reviewer, runner, timing
+from .lab import archive as a, audit, corpus, inventory, registration as reg, reviewer, runner, timing
 
 
 class TestCustody(unittest.TestCase):
@@ -36,14 +36,17 @@ class TestCustody(unittest.TestCase):
         x, y = b"opaque", b"opaque!"
         with self.assertRaises(r.Invalid):
             a.Vault(v.root, v.root, 4096)
-        sealed = v.put(x, "Fixture literal")
+        sealed = v.put(x, "Fixture literal", a.BLOB)
         item = inventory.encode_edit(v, f, x, sealed, corpus.Edit("A", 1, len(x)), y)
         self.assertEqual(inventory.recover(v, x, item), y)
+        audit.inspect_tree(v, item, set())
+        self.assertRaises(r.Invalid, audit.inspect_tree, v, dict(item["revision"], bytes=88), set())
         with self.assertRaises(r.Invalid):
             inventory.recover(v, y, item)
         with self.assertRaises(r.Invalid):
             v.read(dict(sealed, locator="../external"))
         (v.backup/sealed["locator"]).write_bytes(b"damage")
+        self.assertRaises(r.Invalid, audit.inspect_tree, v, item, set())
         with self.assertRaises(r.Invalid):
             v.read(sealed)
         with self.assertRaises(r.Invalid):
@@ -51,6 +54,16 @@ class TestCustody(unittest.TestCase):
         self.assertEqual((v.root/sealed["locator"]).read_bytes(), x)
         v.cap = 1
         self.assertRaises(r.Invalid, v.seal, {"value": "more"}, "Disallowed")
+
+    def test_pass_elapsed_includes_idle_time_and_stops_on_clock_regression(self):
+        now = c.now()
+        self.db.execute("INSERT INTO attempts VALUES('practice', 1, 'controls', 1, ?, '{}')", (now-129599,))
+        with patch.object(c, "now", return_value=now):
+            self.assertEqual(ad.remaining(self.db, "timing", reg.limits("timing"))["wall_seconds"], 1)
+            self.assertEqual(ad.remaining(self.db, "replication", reg.limits("replication"))["wall_seconds"], 129600)
+        for when in (now+1, now-130000):
+            with patch.object(c, "now", return_value=when):
+                self.assertRaises(r.Invalid, ad.remaining, self.db, "verification", reg.limits("verification"))
 
     def test_screen_catches_prior_masking_and_near_duplicates(self):
         s = inventory.Screen()
@@ -67,7 +80,7 @@ class TestCustody(unittest.TestCase):
         ref = v.seal({"test": True}, "Placeholder evidence in a schema test only")
         host = v.seal(dict(os="mock", cpu="cpu", memory=1024, clock={}, features="fixture"), "Host")
         inputs = {k: ref for k in ("custody", "paper", "publisher", "catalog", "signature", "release",
-                                  "lineage_review", "history", "source_bundle")}
+                                  "lineage_review", "history", "source_bundle", "source_inventory")}
         inputs.update(hardware=host, tools=[ref])
         consent = dict(names={"operator": "fixture"}, core=0, source_retrieved_utc=r.utc(), engineering_response=ref)
         body = dict(pins=self.pins, inputs=inputs, phase="inventory", parents={}, code=self.revision,
@@ -122,6 +135,8 @@ class TestCustody(unittest.TestCase):
         for key in ("hypotheses", "nulls"):
             self.assertEqual([line[0] for line in plan[key].splitlines()], list("PSCTGF"))
         self.assertEqual(plan["result"], None)
+        self.assertEqual(plan["commands"][1]["argv"][-2:], ["verify-attempt", plan["attempt_id"]])
+        self.assertEqual(v.load(plan["replay_instructions"])["launch"], plan["commands"][0])
         self.assertRaises(r.Invalid, a.validate, dict(plan, bounds=dict(plan["bounds"], api_requests=1)))
         self.assertRaises(r.Invalid, a.validate, dict(plan, bounds=dict(plan["bounds"], workers=2)))
         ref = v.seal(plan, "Fixture only")
@@ -156,6 +171,69 @@ class TestCustody(unittest.TestCase):
                                 "fixture", False, ref, ticket=ticket)
             self.assertEqual(c.job(self.db, 2)["state"], "complete")
             self.assertEqual(runtime.report(self.db, 2)["checkpoints"][0]["evidence"]["manifest"], sealed)
+
+    def test_abandoned_expired_attempt_closes_once_without_relaunch(self):
+        now = c.now()
+        body = self.fixture_plan()
+        body.update(mode="adaptive", expires=now-5, flow=["inventory"])
+        body["consent"].update(verdict="approve", phase="inventory", revision=self.revision, bounds=body["budget"],
+                               predecessor=r.digest({}))
+        manifest = ad.manifest(body, [], self.v, 1, None)
+        key = manifest["attempt_id"]
+        self.db.execute("INSERT INTO jobs(id,fingerprint,plan,state,expires) VALUES(1,'inert',?,'running',?)",
+                        (r.encode(body), body["expires"]))
+        self.db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,?)",
+                        (key, 1, "inventory", 1, now-120, r.encode(self.v.seal(manifest, "Inert fixture"))))
+        self.enterContext(patch.object(c, "clean"))
+        self.enterContext(patch.object(c, "get", return_value=body))
+        self.enterContext(patch.object(reg, "roots", return_value=(self.v.root, self.v.backup)))
+        # No authority simulation can execute in this case. Test just the expired-receipt state machine.
+        self.enterContext(patch.object(ad, "supervise", side_effect=AssertionError))
+        self.assertRaises(r.Invalid, ad.seal_interruption, self.db, key)
+        with patch.object(c, "now", return_value=now+91):
+            with patch.object(audit, "proof", side_effect=r.Invalid("no proof")):
+                self.assertRaises(r.Invalid, ad.seal_interruption, self.db, key)
+                self.assertFalse(self.db.execute("SELECT 1 FROM outcomes").fetchone())
+            with patch.object(audit, "proof"):
+                receipt = ad.seal_interruption(self.db, key)
+                self.assertFalse(receipt["execution"] or receipt["retry"])
+                self.assertRaises(r.Invalid, ad.seal_interruption, self.db, key)
+        self.assertEqual(c.job(self.db, 1)["state"], "failed")
+        self.assertEqual(self.db.execute("SELECT status FROM outcomes").fetchone()[0], "interrupted")
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0], 0)
+
+    def test_failed_arm_partial_output_survives_terminal_record(self):
+        from dataclasses import asdict
+        from types import SimpleNamespace
+        from .lab import stages
+        v, body = self.v, self.fixture_plan()
+        inventory_record = v.seal(dict(manifest_id="toy-inventory-A1-OUT",
+                                         result={"decisions": body["inputs"]["catalog"]}), "Inert input index")
+        body.update(phase="development", parents={"inventory": inventory_record})
+        plan = ad.manifest(body, [], v, 1, None)
+        item = dict(phase="development", id=plan["attempt_id"], manifest=r.encode(v.seal(plan, "Plan")), at=c.now())
+        phase = SimpleNamespace(vault=v, manifest=plan, parameters=v.seal({}, "Toy definitions"),
+                                db=self.db, job=8, attempt=item["id"], tick=lambda: None)
+        phase.mark = lambda *args: runner.Phase.mark(phase, *args)
+        x = b"Excluded local software fixture for fault preservation."
+        f = corpus.Family("development", "noise", "900", len(x), "raw")
+        original = v.put(x, "Toy", a.BLOB)
+        e = corpus.Edit("U", 0, 0)
+        edit = inventory.encode_edit(v, f, x, original, e, x)
+        self.assertEqual(asdict(e), edit["edit"])
+        fake = dict(blake3="2"*64, cuts=[[0, len(x), "3"*64]])
+        probe = SimpleNamespace(cut=lambda a, b: fake)
+        with patch.object(stages.alt, "verify", side_effect=r.Invalid("injected disagreement")):
+            self.assertRaises(r.Invalid, stages.pair, phase, probe, f, dict(original=original), x,
+                              edit, 0, {"F4": fake})
+        ref = ad.outcome(self.db, 8, item, v, "failed", ad.usage_record(1, 1, 2000), "probe fault", False)
+        saved = v.load(ref)["result"]
+        row, = v.cases(saved["case_catalogs"][0])
+        self.assertEqual((row["status"], row["arm"]), ("failed", "F4"))
+        self.assertEqual(row["incidents"][0]["observed"], "injected disagreement")
+        self.assertEqual(v.load(row["raw"][0])["metrics"]["R"], len(x))
+        self.assertEqual(v.load(saved["raw"][-1])[-1]["stage"], "invalid pair")
+        self.assertFalse(self.db.execute("SELECT 1 FROM units").fetchone())
 
     def test_incomplete_source_bundle_rejected(self):
         bundle = self.v.root/"test.bundle"

@@ -3,7 +3,10 @@
 //! stdout returns full BLAKE3, a count and contiguous (start, size, BLAKE3) triples.
 use std::io::{self, Read, Write};
 
-use dits_core::{chunk_data_with_refs, stream_chunk_reader, ChunkerConfig};
+use dits_core::{
+    chunk_data_with_refs, stream_chunk_reader, Chunk, ChunkRef, ChunkerConfig, Hasher,
+    StreamChunkSummary,
+};
 
 const LIMIT: usize = 32 * 1024 * 1024;
 
@@ -19,52 +22,60 @@ fn config(index: u8) -> io::Result<ChunkerConfig> {
     }
 }
 
+// Mirror the stream callback's full hasher, owned chunk, chunk hasher and
+// ordered references. Only the partition differs. Input is already bounded.
+fn fixed(mut reader: &[u8], width: usize) -> io::Result<StreamChunkSummary> {
+    let mut content = Hasher::new();
+    let mut chunk_refs = Vec::new();
+    let mut size = 0;
+    while !reader.is_empty() {
+        let len = width.min(reader.len());
+        let mut payload = vec![0; len];
+        reader.read_exact(&mut payload)?;
+        content.update(&payload);
+        let chunk = Chunk::new(payload);
+        chunk_refs.push(ChunkRef::new(chunk.hash, size, len as u64));
+        size += len as u64;
+    }
+    Ok(StreamChunkSummary {
+        size,
+        content_hash: content.finalize(),
+        chunk_refs,
+    })
+}
+
 fn trace(mode: u8, index: u8, input: &[u8], out: &mut impl Write) -> io::Result<()> {
     let config = config(index)?;
     let full = blake3::hash(input);
-    let mut triples = Vec::new();
-    match mode {
-        b'S' => {
-            let stream =
-                stream_chunk_reader(input, &config, |_| Ok(())).map_err(io::Error::other)?;
+    let triples = match mode {
+        b'S' | b'F' => {
+            let stream = if mode == b'S' {
+                stream_chunk_reader(input, &config, |_| Ok(())).map_err(io::Error::other)?
+            } else {
+                fixed(input, config.avg_size as usize)?
+            };
             if stream.size != input.len() as u64
-                || stream.content_hash.to_hex() != full.to_hex().as_str()
+                || stream.content_hash.as_bytes() != full.as_bytes()
             {
                 return Err(io::ErrorKind::InvalidData.into());
             }
-            for cut in stream.chunk_refs {
-                triples.push((cut.offset, cut.size, cut.hash.to_hex()));
-            }
+            stream.chunk_refs
         }
         b'M' => {
             let (chunks, refs) = chunk_data_with_refs(input, &config);
             if !chunks.iter().flat_map(|c| c.data.iter()).eq(input.iter()) {
                 return Err(io::ErrorKind::InvalidData.into());
             }
-            for cut in refs {
-                triples.push((cut.offset, cut.size, cut.hash.to_hex()));
-            }
-        }
-        b'F' => {
-            let width = config.avg_size as usize;
-            for (i, block) in input.chunks(width).enumerate() {
-                triples.push((
-                    (i * width) as u64,
-                    block.len() as u64,
-                    blake3::hash(block).to_string(),
-                ));
-            }
+            refs
         }
         _ => return Err(io::ErrorKind::InvalidInput.into()),
-    }
+    };
     out.write_all(full.as_bytes())?;
     out.write_all(&(triples.len() as u32).to_le_bytes())?;
-    for (offset, size, value) in triples {
-        out.write_all(&(offset as u32).to_le_bytes())?;
-        out.write_all(&(size as u32).to_le_bytes())?;
-        let mut bytes = [0; 32];
-        hex::decode_to_slice(value, &mut bytes).map_err(io::Error::other)?;
-        out.write_all(&bytes)?;
+    for cut in triples {
+        out.write_all(&(cut.offset as u32).to_le_bytes())?;
+        out.write_all(&(cut.size as u32).to_le_bytes())?;
+        out.write_all(cut.hash.as_bytes())?;
     }
     out.flush()
 }

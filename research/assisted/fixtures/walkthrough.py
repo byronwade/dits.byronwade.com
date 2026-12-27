@@ -1,6 +1,7 @@
 """Finite end-to-end SOFTWARE TEST. Uses only a new ignored directory and disposable keys."""
 from __future__ import annotations
 
+import argparse
 from contextlib import ExitStack, closing
 from pathlib import Path
 import secrets
@@ -13,7 +14,7 @@ import psutil
 
 from publication import authority, records as r
 from .. import adaptive as ad, control as c, runtime, server
-from ..lab import archive as a, registration as reg
+from ..lab import archive as a, audit, registration as reg
 from . import matrix as fx
 
 
@@ -63,7 +64,10 @@ def proposal(db, phase, public, directory, catalog, pins, vault):
     release = dict(phase=phase, predecessor=parent, disclosure="none", events=["excluded software test"])
     lineage = dict(unresolved=[], adjudicated={k: "separate-lineage" for k in flags})
     stub = vault.seal(dict(synthetic=True, scope=fx.DOMAIN), "Excluded software placeholder")
+    retained = {name: vault.put(a.read_file(state/"intake/media"/name), "Excluded media "+name, a.BLOB)
+                for name in catalog}
     refs = dict(paper=stub, publisher=stub, history=stub, source_bundle=stub,
+                source_inventory=vault.seal(dict(prior={}, media=retained), "Synthetic inputs only"),
                 catalog=vault.seal(catalog, "Excluded test media"),
                 release=vault.seal(release, "Excluded software release"),
                 lineage_review=vault.seal(lineage, "Software fixture lineage"))
@@ -158,17 +162,18 @@ def exercise(db, root, directory, public, catalog, pins):
             else:
                 r.require(phase == "inventory" and row["status"] == "interrupted" and len(result["raw"]) == 2
                           and result["incidents"], "lost synthetic failure")
-            catalog_rows = [case for index in result["case_catalogs"] for case in vault.cases(index)]
-            r.require(all(x["run_id"].startswith("excluded-") for x in catalog_rows), "nonfixture case")
-            unique = {(x["run_id"], x["attempt_id"], x["case_id"]) for x in catalog_rows}
-            r.require(len(unique) == len(catalog_rows), "repeated result")
+            with closing(c.connect(inspect_only=True)) as later:
+                audit_report = audit.verify(later, row["attempt"])
+            r.require(audit_report["manifest_sha256"] == ref["sha256"] and
+                      audit_report["attempt"].startswith("excluded-"), "unverified software scope")
             usage = vault.load(result["usage"])
             r.require(usage == r.parse(row["resources"]) and usage["duration_ns"] > 0 and
                       all(usage[k] <= before["bounds"][k] for k in
                           ("core_seconds", "wall_seconds", "storage_bytes", "ram_bytes")), "unbounded execution")
             item = dict(attempt=body["attempt_id"], manifest=ref["sha256"], plan=result["plan"]["sha256"],
-                        status=row["status"], cases=len(unique), usage=usage,
-                        deliberate_failures=sum(x["status"] == "failed" for x in catalog_rows))
+                        status=row["status"], cases=audit_report["cases"], usage=usage,
+                        checked_artifacts=audit_report["checked_artifacts"],
+                        deliberate_failures=audit_report["failed_cases"])
             if phase == "verification":
                 verification = vault.load(result["decisions"])
                 r.require(verification["max_discrepancy"] <= 1e-9 and not verification["human_attestation"],
@@ -186,7 +191,65 @@ def exercise(db, root, directory, public, catalog, pins):
     return report
 
 
+def excluded_manifest(builder, root):
+    """Keep fixture provenance truthful even when a manifest is viewed outside the test log."""
+    def build(plan, proof, vault, sequence, previous):
+        r.require(plan["run"].startswith("excluded-") and vault.root == root/"operator/adaptive",
+                  "fixture cannot seal research evidence")
+        doc = builder(plan, proof, vault, sequence, previous)
+        doc["objective"] = fx.DOMAIN+" · exercise "+plan["phase"]+" software only"
+        doc["limitations"] = ("Excluded software test. Synthetic media, controls, custody, disclosures and signers. "
+                              "No scientific approvals, real evidence, study inputs, claims or publication.")
+        doc["seed_recipe"] = a.source("research/assisted/fixtures/matrix.py", plan["code"])
+        doc["environment"]["storage"] = "Test-only separate directories on the same volume"
+        doc["sources"][0]["scope"] = "Test receipt placeholder. No source verification claimed."
+        args = ["python", "-B", "-E", "-m", "research.assisted.fixtures.walkthrough"]
+        for index, cmd in enumerate(doc["commands"]):
+            cmd["argv"] = args if index == 0 else args+["--verify", root.name]
+            env = vault.load(cmd["environment"])
+            env.update(domain=fx.DOMAIN, phase=[*args[:4], fx.PROCESS], timing=[*args[:4], fx.PROCESS])
+            cmd["environment"] = vault.seal(env, "Software-only child environment")
+        doc["replay_instructions"] = vault.seal(
+            dict(launch=doc["commands"][0], check=doc["commands"][1],
+                 prerequisites=["Use the exact checkout and release examples. Every replay has a new excluded ID.",
+                                "The check command opens this test's ledger read-only."]),
+            "Synthetic software test only")
+        return a.validate(doc)
+    return build
+
+
+def recheck(run):
+    root = fx.checked_root(run)
+    raw = a.read_file(root/"result.json")
+    report = r.parse(raw)
+    r.require(report["scope"] == fx.DOMAIN and report["study_data"] is False and
+              report["human_approval"] is False and report["provider_requests"] == 0, "wrong fixture report")
+    with ExitStack() as stack:
+        fx.restrict(root, stack)
+        db = stack.enter_context(closing(c.connect(inspect_only=True)))
+        attempts = [x[0] for x in db.execute("SELECT id FROM attempts ORDER BY rowid")]
+        expected = ["excluded-inventory-A1"]+["excluded-"+phase+("-A2" if phase == "inventory" else "-A1")
+                                           for phase in reg.PHASES]
+        r.require(attempts == expected and len(attempts) == len(report["attempts"]) and
+                  not runtime.usage(db)["entries"], "unexpected attempt set or provider use")
+        for n, (key, item) in enumerate(zip(attempts, report["attempts"], strict=True)):
+            sealed = audit.verify(db, key)
+            r.require(r.parse(a.read_file(root/(key+".json"))) == item and key == item["attempt"]
+                      and sealed["manifest_sha256"] == item["manifest"] and sealed["plan_sha256"] == item["plan"]
+                      and sealed["signed_verification"] == bool(n) and sealed["cases"] == item["cases"]
+                      and sealed["failed_cases"] == item["deliberate_failures"]
+                      and sealed["status"] == item["status"] == ("complete" if n else "interrupted"),
+                      "inconsistent fixture manifest")
+            print(key, sealed["status"], sealed["cases"], "rows verified", flush=True)
+    print("Checked excluded software only", run, r.sha(raw), flush=True)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=fx.DOMAIN)
+    parser.add_argument("--verify", metavar="FIXTURE_ID", help="Reopen a completed software test read-only.")
+    args = parser.parse_args()
+    if args.verify is not None:
+        return recheck(args.verify)
     code = c.code()
     c.clean(code)
     pins, _ = reg.static(code)
@@ -203,6 +266,7 @@ def main():
     started = time.monotonic_ns()
     with ExitStack() as stack:
         fx.restrict(root, stack)
+        stack.enter_context(patch.object(ad, "manifest", excluded_manifest(ad.manifest, root)))
         stack.enter_context(patch.object(reg, "preflight", return_value=preflight))
         db = stack.enter_context(closing(c.connect(state, create=True)))
         signer = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="excluded-software-")))

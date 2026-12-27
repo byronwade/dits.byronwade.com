@@ -19,6 +19,7 @@ PACKED = "application/zlib+json"
 CATALOG = "application/zlib+jsonl"
 GIB = 1024**3
 MAX_ARTIFACT = 384 * 1024**2
+TERMINAL_SPACE = 16 * 1024**2
 
 
 @lru_cache

@@ -138,14 +138,14 @@ def historical(phase, screen):
                     screen.add("v1-"+key, "prior/v1-"+str(index), "prior", data)
                     seen.add(key)
     prior = phase.vault.load(phase.inputs["history"])
+    retained = phase.vault.load(phase.inputs["source_inventory"])["prior"]
     r.require(prior.get("coverage") and prior.get("sources") and type(prior.get("files")) is list,
               "incomplete prior inventory")
     for item in prior["files"]:
         digest = item["sha256"]
         r.clean_hash(digest)
-        body = a.read_file(phase.state/"intake/prior"/digest, src.MAX_BYTES)
+        body = phase.vault.read(retained[digest])
         r.require(r.sha(body) == digest and item["provenance"], "historical input mismatch")
-        phase.vault.put(body, "Prior comparison only "+digest, a.BLOB)
         if digest not in seen:
             screen.add("prior-"+digest, "prior/"+digest, "prior", body)
             seen.add(digest)

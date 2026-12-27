@@ -32,15 +32,18 @@ def corrupt(raw, fault):
     return bad
 
 
-def control_store(phase, probe, key, x, y, arm, edit, *, golden=False):
+def control_store(phase, probe, key, x, y, arm, edit, *, golden=False, unit=None):
     v = phase.vault
     start = time.perf_counter_ns()
     family = src.Family("controls", "calibration", key, len(x), "raw")
     original = v.put(x, "Software control", a.BLOB)
     revision = v.put(y, "Software control edit", a.BLOB)
     recipe = v.seal(asdict(edit), "Control edit parameters")
+    unit = unit or key
+    phase.mark(unit, dict(stage="control", original=original, revision=revision, recipe=recipe, arm=arm))
     left, right = probe.cut(arm, x), probe.cut(arm, y)
     traces = v.seal(dict(x=left, y=right), "Unprocessed control cuts", packed=True)
+    phase.mark(unit, dict(stage="control cuts", traces=traces))
     raw, stats = lab.measure(x, y, arm, edit, left, right)
     pristine = v.seal(raw, "Pristine store", packed=True)
     alt.verify(probe, arm, x, y, edit, raw, stats)
@@ -51,15 +54,18 @@ def control_store(phase, probe, key, x, y, arm, edit, *, golden=False):
                       raw_ref, report, check, op=edit.op, position=edit.a, magnitude=edit.k, control=True,
                       incidents=incidents, duration=time.perf_counter_ns()-start)
     rows = [row("-clean", pristine, processed)]
+    phase.mark(unit, dict(stage="pristine"), rows)
     if golden:
         r.require(left["cuts"] == science.golden(), "golden triples differ")
         for fault in BROKEN:
             bad = corrupt(raw, fault)
             ref = v.seal(bad, "Deliberate control failure "+fault, packed=True)
+            phase.mark(unit, dict(stage="challenge", fault=fault, modified=ref))
             try:
                 alt.verify(probe, arm, x, y, edit, bad, stats)
             except r.Invalid:
                 rows.append(row("-fault-"+fault, ref, None, [a.incident(fault, ref, expected=True)]))
+                phase.mark(unit, dict(stage="detected", fault=fault), [rows[-1]])
             else:
                 raise r.Invalid("accepted deliberate corruption")
     return rows, stats
@@ -93,7 +99,7 @@ def controls(phase):
                 rows = []
                 for arm, field in (("C64", "cdc"), ("F64", "fixed")):
                     cases, stats = control_store(phase, probe, key+"-"+arm, base, edit, arm, operation,
-                                                golden=i == 0 and location == "prefix" and arm == "C64")
+                                                golden=i == 0 and location == "prefix" and arm == "C64", unit=key)
                     r.require(stats["R"] == pair[field] and stats["m"] == pair["length"],
                               "historical calibration mismatch")
                     rows.extend(cases)
@@ -119,20 +125,39 @@ def pair(phase, probe, f, unit, x, item, index, left):
               len({x["blake3"] for x in left.values()}) == 1, "inconsistent input hashes")
     cut_ref = v.seal(dict(x=left, y=right), "Raw cuts by arm before derivation", packed=True)
     phase.mark(f.name, dict(stage="cuts", index=index, cuts=cut_ref))
-    observed, metadata, check = {}, {}, {}
+    observed, metadata, check, sizes = {}, {}, {}, {}
     for arm in arms:
         start = time.perf_counter_ns()
-        raw, metrics = lab.measure(x, y, arm, edit, left[arm], right[arm])
-        alt.verify(probe, arm, x, y, edit, raw, metrics)
-        if f.panel == "tail" and arm == "C64":
-            for data, original in ((x, left[arm]), (y, right[arm])):
-                reference = science.probe(data)
-                r.require(reference["memory"] == original["cuts"] == reference["stream"], "probe divergence")
+        raw, metrics = None, None
+        try:
+            sizes[arm] = {}
+            raw, metrics = lab.measure(x, y, arm, edit, left[arm], right[arm], sizes[arm])
+            alt.verify(probe, arm, x, y, edit, raw, metrics)
+            if f.panel == "tail" and arm == "C64":
+                for data, original in ((x, left[arm]), (y, right[arm])):
+                    reference = science.probe(data)
+                    r.require(reference["memory"] == original["cuts"] == reference["stream"], "probe divergence")
+        except (r.Invalid, ValueError, ArithmeticError) as failure:
+            # A cut pair exists. Save the precise failed arm and all partial
+            # measurements without constructing scores for any unrun arm.
+            incomplete = v.seal(dict(cuts=cut_ref, stores=metadata, observed=observed,
+                                     failing=raw, metrics=metrics), "Quarantined measurements", packed=True)
+            reason = str(failure) if isinstance(failure, r.Invalid) else type(failure).__name__
+            bad = a.incident(reason, incomplete)
+            check_ref = v.seal(bad, "Failed validation")
+            row = a.case(phase.manifest, f"{f.name}-{index}-{arm}", f, arm, unit["original"], item["revision"],
+                         item["recipe"], phase.parameters, incomplete, None, check_ref, op=edit.op,
+                         magnitude=("level-"+str(edit.level) if edit.op == "R" else edit.k), position=edit.a,
+                         control=edit.op == "U", duration=time.perf_counter_ns()-start, incidents=[bad])
+            phase.mark(f.name, dict(stage="invalid pair", index=index, arm=arm), [row])
+            raise
         metadata[arm] = {k: raw[k] for k in ("references", "payload_map", "matched_occurrences")}
         observed[arm] = metrics
         check[arm] = dict(exact_bytes=True, independent=True, sha256=r.digest(metrics))
         timings[arm] += time.perf_counter_ns()-start
-    inputs = v.seal(dict(cuts=cut_ref, stores=metadata), "Paired store maps by arm", packed=True)
+    inputs = v.seal(dict(cuts=cut_ref, stores=metadata, python_object_sizes=sizes,
+                         packed_trace_bytes=cut_ref["bytes"], physical_product_bytes=None,
+                         network_performance=None), "Paired store maps by arm", packed=True)
     processed = v.seal(observed, "Rational metrics by arm", packed=True)
     checks = v.seal(check, "Second-reader checks", packed=True)
     rows = [a.case(phase.manifest, f"{f.name}-{index}-{arm}", f, arm, unit["original"], item["revision"],
@@ -186,6 +211,7 @@ def lock(phase):
     for f, original in original_entries(phase):
         if f.name not in phase.verified:
             # The predictor only receives original bytes and declared probabilities.
+            phase.mark(f.name, dict(stage="prediction", original=original, models=model_ref))
             start = time.perf_counter_ns()
             x = v.read(original)
             vector = model.inputs(x)
@@ -202,6 +228,7 @@ def lock(phase):
                     rows.append(a.case(phase.manifest, f"{f.name}-{name}-{policy}", f, choice, original,
                                 original, recipe, phase.parameters, raw, result, check, forecast=name,
                                 policy=policy, duration=time.perf_counter_ns()-start))
+            phase.mark(f.name, dict(stage="decision lock", predictions=result), rows)
             phase.save(f.name, dict(raw=raw, original=original, predictions=result), rows)
         index[f.name] = phase.verified[f.name]["value"]
     r.require(len(index) == HOLDOUT_COUNT, "incomplete holdout prediction lock")
@@ -298,20 +325,28 @@ def verify(phase):
 
 
 def adjudicate(phase):
+    from . import timecheck
     verification = phase.summary("verification")
     r.require(verification["scope"] == "independent recomputation" and
               verification["max_discrepancy"] <= 1e-9, "verification required")
     test = phase.summary("test")["test"]["tests"]
     extra = phase.summary("transfer")
     timing, replication = (phase.summary(k) for k in ("timing", "replication"))
+    units = phase.units("verification")
+    locked = phase.vault.load(units["independent-lock"]["value"])
+    static = phase.vault.load(units["blinded"]["value"])["static"]
+    repeated = timecheck.verify(phase, "replication", locked, static)
     verdicts = {k: test[k] for k in "PSC"}
     verdicts["T"] = phase.summary("tail")["T"]
     verdicts["G"] = scoring.conjunction(x["tests"]["G"] for x in extra.values())
     verdicts["F"] = scoring.stable(timing["F"], [replication["F"]])
-    if timing["gates"] != replication["gates"]:
+    if (timing["gates"] != replication["gates"] or
+            any(timing["omissions"][k]["gates"] != replication["omissions"][k]["gates"]
+                for k in timing["omissions"])):
         verdicts["F"] = "inconclusive"
     outcome = scoring.conjunction(verdicts[k] for k in "PSCGF")
-    record = dict(claims=verdicts, transferable_selection=outcome,
+    record = dict(claims=verdicts, transferable_selection=outcome, replication=repeated,
+                  max_discrepancy=max(repeated["max_discrepancy"], verification["max_discrepancy"]),
                   historical_counterexample=roles.ARCHIVE[2], product_promotion=False, publication=False,
                   scope="Only the preregistered panels and host. Independent human review pending.")
     phase.save("conclusions", record)

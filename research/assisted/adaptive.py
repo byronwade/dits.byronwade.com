@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -14,6 +15,61 @@ from .lab import archive as a, registration as reg
 
 def preflight():
     return reg.preflight(c.code())
+
+
+def progress(db, plans, jobs):
+    """Return counts and digests only. No private samples, paths, proofs or labels."""
+    enrolled = bool(db.execute("SELECT 1 FROM trust").fetchone())
+    has_signers = enrolled and "implementer" in c.trust(db)[1]
+    records, totals = [], []
+    jobs_by_plan = {job["subject"]: job for job in jobs}
+    can_advance = True
+    for name in reg.PHASES:
+        candidates = [p for p in plans if p.get("phase") == name]
+        plan = next((p for p in candidates if p["id"] in jobs_by_plan), next(iter(candidates), None))
+        job = jobs_by_plan.get(plan["id"]) if plan else None
+        decisions = plan["decisions"] if plan else []
+        if not can_advance:
+            state = "withheld"
+        elif job and job["state"] == "complete":
+            state = "verified" if "verify" in decisions else "disputed" if "dispute" in decisions else "awaiting verification"
+        elif job:
+            state = job["state"]
+        elif not plan:
+            state = "awaiting custody"
+        elif "reject" in decisions:
+            state = "rejected"
+        elif plan["expires"] <= c.now():
+            state = "expired"
+        else:
+            missing = next((s for s in c.approvals("adaptive") if s not in decisions), None)
+            state = "awaiting "+missing if missing else "authorized"
+        can_advance = can_advance and state == "verified"
+        attempts, cases = [], 0
+        if job:
+            cases = db.execute("""SELECT COALESCE(SUM(json_extract(record,'$.case_count')),0)
+                                  FROM units WHERE job=?""", (job["id"],)).fetchone()[0]
+            for row in db.execute("""SELECT a.id, a.at, a.sequence, o.status, o.manifest, o.resources, o.retry
+                                     FROM attempts a LEFT JOIN outcomes o ON a.id=o.attempt
+                                     WHERE a.job=? ORDER BY a.sequence""", (job["id"],)):
+                data = r.parse(row["resources"]) if row["resources"] else {}
+                if data:
+                    totals.append((name, data))
+                attempts.append(dict(id=row["id"], status=row["status"] or "open", at=row["at"],
+                      retry=bool(row["retry"]) and plan["ready"] and job["state"] in ("paused", "stopped", "suspended")
+                            and row["sequence"] < plan["budget"]["max_attempts"],
+                      cpu_ns=data.get("measured", {}).get("tree_cpu_ns"),
+                      manifest=r.parse(row["manifest"])["sha256"] if row["manifest"] else None,
+                      **{k: data.get(k) for k in ("core_seconds", "wall_seconds", "ram_bytes", "storage_bytes")}))
+        for older in attempts[:-1]:
+            older["retry"] = False
+        records.append(dict(phase=name, state=state, cases=cases, units=job["units"] if job else 0,
+                            attempts=attempts, subject=plan["id"] if plan else None))
+    return dict(signers=has_signers, phases=records, round=roles.ADAPTIVE,
+                fixture=any(p.get("phase") and p["run"].casefold().startswith("excluded-") for p in plans),
+                charges={label: {k: sum(data[k] for name, data in totals if (name == "replication") == repeat)
+                    for k in ("core_seconds", "wall_seconds", "storage_bytes")}
+                    for label, repeat in (("pass", False), ("replication", True))})
 
 
 def prior(db, phase):
@@ -94,6 +150,10 @@ def ready(db, plan):
         vault.read(refs[key])
     for ref in refs["tools"]:
         vault.read(ref)
+    retained = vault.load(refs["source_inventory"])
+    for collection in ("media", "prior"):
+        for ref in retained[collection].values():
+            vault.read(ref)
     return vault
 
 
@@ -114,10 +174,23 @@ def manifest(plan, proof, vault, sequence, previous):
     r.require(question in readme, "research question changed")
     instrument = vault.load(inputs["hardware"])
     approval = vault.seal(proof, "Scientific review, implementation, finance and operator signatures")
-    env = vault.seal({"python": "-B -E", "thread_limits": list(THREADS), "threads": 1, "network": False},
+    env = vault.seal({"python": "-B -E", "thread_limits": dict.fromkeys(THREADS, "1"),
+                      "threads": 1, "network": False,
+                      "build": reg.BUILD, "tools": inputs["tools"],
+                      "phase": [*reg.COMMAND[:4], PHASE_MODULE],
+                      "timing": [*reg.COMMAND[:4], "research.assisted.lab.timing"] if phase in
+                      ("timing", "replication") else None, "purpose": "Children require the signed parent lease."},
                      "Sanitized execution contract")
     command = {"id": "phase-"+phase, "cwd": ".", "argv": [*reg.COMMAND, plan["run"]],
                "environment": env, "expected_outputs": ["sealed attempt manifest", "ordered case catalogs"]}
+    verification = dict(id="check-"+phase, cwd=".", argv=[*reg.COMMAND[:-1], "verify-attempt", attempt],
+                        environment=env, expected_outputs=["manifest digest, signatures and verified case counts"])
+    replay = dict(launch=command, check=verification, prerequisites=[
+        "Restore the reviewed commit, dependency locks, operator ledger and protected local copies.",
+        "Check archived results without running a phase using the check command.",
+        "A numerical repeat requires separate authority. Completed attempts are never replayed as new work."],
+        stdout="Structured private summaries and sealed numerical responses. No raw console transcripts.",
+        failures="Sanitized worker faults, partial outputs, bounds and status are retained in the outcome.")
     run_history = [roles.DRAFT, *(vault.load(ref)["manifest_id"] for ref in plan["parents"].values())]
     if previous:
         run_history.append(vault.load(previous)["manifest_id"])
@@ -145,15 +218,15 @@ def manifest(plan, proof, vault, sequence, previous):
         protocol=plan["pins"], approval=approval, independent_protocol_review=inputs["custody"],
         sources=[citation], dataset_inventory=inventory, split_and_lineage=inputs["lineage_review"],
         seed_recipe=docs["dataset.md"], configurations=[info["engineering_response"], inputs["catalog"], inputs["release"],
-              inputs["signature"], inputs["history"], *inputs["tools"], docs["benchmark.md"]],
+              inputs["signature"], inputs["history"], inputs["source_inventory"], *inputs["tools"], docs["benchmark.md"]],
         environment=dict(os=instrument["os"], cpu=instrument["cpu"], memory=str(instrument["memory"]),
              storage="Exclusive archive and separate protected backup volume", clock=r.encode(instrument["clock"]),
              affinity=str(info["core"]), build_flags=instrument["features"], precision="exact ratios, binary64",
              threads="one", versions=inputs["hardware"], hardware=inputs["hardware"],
              toolchain=inputs["hardware"], lockfiles=[a.source("Cargo.lock", code),
              a.source("research/assisted/requirements-lab.txt", code)], source_bundle=inputs["source_bundle"]),
-        bounds=plan["budget"], commands=[command], analysis_plan=docs["analysis.md"],
-        replay_instructions=vault.seal(command, "Replay with independent authorization on the frozen checkout"),
+        bounds=plan["budget"], commands=[command, verification], analysis_plan=docs["analysis.md"],
+        replay_instructions=vault.seal(replay, "Read-only verification and separately authorized replay"),
         result=None)
     return a.validate(result)
 
@@ -185,16 +258,65 @@ def remaining(db, phase, limits):
         phase_used = sum(x[k] for name, x in records if name == phase)
         value[k] = min(full-used, limits[k]-phase_used)
         r.require(value[k] > 0, "cumulative resource ceiling")
+    if db is not None:
+        # Elapsed is a pass-level deadline. Interruptions, reviews and idle
+        # time between phases do not restart the clock. The separately
+        # authorized timing repeat has its own pass.
+        first, latest = db.execute("""SELECT MIN(at),MAX(at) FROM attempts
+                                    WHERE (phase='replication')=?""", (phase == "replication",)).fetchone()
+        if first is not None:
+            now = c.now()
+            r.require(now >= latest, "clock regression")
+            value["wall_seconds"] = min(value["wall_seconds"], first+129600-now)
+            r.require(value["wall_seconds"] > 0, "elapsed pass ceiling")
     return value
 
 
-def outcome(db, job, attempt, vault, state, usage, reason, retry, summary=None, *, ticket=None):
+def seal_interruption(db, key):
+    """Close only an abandoned attempt after its scientific launch authority has expired."""
+    from .lab.audit import proof
+    attempt = db.execute("""SELECT * FROM attempts WHERE id=? AND
+                            NOT EXISTS (SELECT 1 FROM outcomes WHERE attempt=?)""", (key, key)).fetchone()
+    r.require(attempt, "unknown or sealed attempt")
+    job = c.job(db, attempt["job"])
+    plan = c.get(db, job["fingerprint"])
+    r.require(plan["mode"] == "adaptive" and r.parse(job["plan"]) == plan and
+              plan["phase"] == attempt["phase"] and plan["run"]+"-A"+str(attempt["sequence"]) == key,
+              "unbound interruption")
+    require_disposition(plan)
+    c.clean(plan["code"])
+    r.require(c.now() >= max(plan["expires"], job["expires"] or 0)+90,
+              "permit the supervisor to finish or use ordinary lease recovery")
+    vault = a.Vault(*reg.roots(reg.state_path(db)), a.TERMINAL_SPACE)
+    doc = a.validate(vault.load(r.parse(attempt["manifest"])))
+    r.require(doc["status"] == "planned" and doc["attempt_id"] == key and
+              doc["bounds"] == plan["budget"] and doc["repository_commit"] == plan["code"],
+              "interrupted plan mismatch")
+    proof(db, vault, job["fingerprint"], plan, doc)
+    lost = usage_record(max(1, c.now()-attempt["at"]), plan["budget"]["ram_bytes"], disk(vault.root),
+                        {"accounting": "Lost supervisor. Conservative bounds, exact resource counters unavailable."})
+    ref = outcome(db, job["id"], attempt, vault, "interrupted", lost, "expired supervisor and authority",
+                  False, expired=True)
+    return dict(attempt=key, manifest_sha256=ref["sha256"], status="interrupted", execution=False, retry=False)
+
+
+def outcome(db, job, attempt, vault, state, usage, reason, retry, summary=None, *, ticket=None, expired=False):
     original = r.parse(attempt["manifest"])
     plan = vault.load(original)
     units = [r.parse(x[0]) for x in db.execute("SELECT record FROM units WHERE job=? ORDER BY rowid", (job,))]
     unit_index = vault.seal(units, "Verified unit references in execution order", packed=True)
     usage_ref = vault.seal(usage, "Conservative host usage and resource ledger")
-    decisions = summary or vault.seal(dict(outcome=state, cause=reason), "Attempt disposition")
+    disposition = dict(outcome=state, cause=reason)
+    if state != "complete":
+        detail = db.execute("""SELECT detail FROM events WHERE job=? AND kind='experimental interruption'
+                              AND json_extract(detail,'$.attempt')=? ORDER BY id DESC LIMIT 1""",
+                            (job, attempt["id"])).fetchone()
+        if detail:
+            disposition["observed"] = r.parse(detail[0])
+        observed = db.execute("SELECT summary FROM phase_results WHERE attempt=?", (attempt["id"],)).fetchone()
+        if observed:
+            disposition["unaccepted"] = r.parse(observed[0])
+    decisions = summary or vault.seal(disposition, "Attempt disposition")
     raw, catalogs = [unit_index], [v["cases"] for v in units]
     pending = db.execute("""SELECT unit,at,payload FROM worklog l WHERE attempt=? AND job=? AND
           NOT EXISTS (SELECT 1 FROM units u WHERE u.job=l.job AND u.name=l.unit) ORDER BY l.id""",
@@ -209,7 +331,9 @@ def outcome(db, job, attempt, vault, state, usage, reason, retry, summary=None, 
         raw.append(vault.seal(partial, "Interrupted work, retained only for review", packed=True))
         if unfinished:
             catalogs.append(vault.catalog(unfinished))
-    fault = [] if state == "complete" else [a.incident(reason, raw[-1])]
+    fault = [] if state == "complete" else [a.incident(reason, decisions)]
+    if fault:
+        fault[0]["evidence"].append(raw[-1])
     result = dict(plan=original, started_utc=r.utc(attempt["at"]), ended_utc=r.utc(),
                   duration_ns=usage["duration_ns"], usage=usage_ref, checkpoints=[unit_index],
                   case_catalogs=catalogs or [vault.catalog([])], raw=raw,
@@ -220,6 +344,12 @@ def outcome(db, job, attempt, vault, state, usage, reason, retry, summary=None, 
     body = a.validate(dict(plan, status=state, result=result, created_utc=r.utc(), manifest_id=attempt["id"]+"-OUT"))
     final = vault.seal(body, "Sealed outcome and all attempts preserved")
     with ledger.atomic(db):
+        if expired:
+            current = c.job(db, job)
+            r.require(ticket is None and state == "interrupted" and not retry
+                      and c.now() >= max(r.parse(current["plan"])["expires"], current["expires"] or 0)+90
+                      and current["state"] not in ("complete", "failed"), "attempt cannot be closed")
+            runtime.suspend(db, current, reason, terminal=True)
         if state == "complete":
             r.require(ticket and ticket["id"] == job and runtime.current(db, ticket)
                       and not retry and summary, "stale phase completion")
@@ -335,7 +465,8 @@ def dispatch(db, job_id, plan):
             last = attempts[-1]
             if not last["sealed"]:
                 span = max(1, c.now()-last["at"])
-                lost = usage_record(span, plan["budget"]["ram_bytes"], disk(vault.root))
+                lost = usage_record(span, plan["budget"]["ram_bytes"], disk(vault.root),
+                                    {"accounting": "Lost supervisor. Conservative charge, counters unavailable."})
                 permitted = len(attempts) < plan["budget"]["max_attempts"] and reg.PHASES.index(phase) < 4
                 outcome(db, job_id, last, vault, "interrupted", lost, "expired supervisor lease",
                         permitted, ticket=ticket)
@@ -344,10 +475,16 @@ def dispatch(db, job_id, plan):
                       "no retry permitted")
             previous = r.parse(last["sealed"])
         caps = remaining(db, phase, plan["budget"])
+        caps["wall_seconds"] = min(caps["wall_seconds"], plan["expires"]-c.now())
+        r.require(caps["wall_seconds"] > 0, "deadline reached before sealing")
         reserved = disk(vault.root)
         caps["storage_bytes"] = min(caps["storage_bytes"], 128*a.GIB-reserved)
         r.require(caps["storage_bytes"] >= plan["consent"]["storage_estimate_bytes"] and
-                  caps["storage_bytes"] > 4*1024**2, "insufficient remaining archival budget")
+                  caps["storage_bytes"] > a.TERMINAL_SPACE, "insufficient remaining archival budget")
+        for location in (vault.root, vault.backup):
+            r.require(shutil.disk_usage(location).free > plan["consent"]["storage_estimate_bytes"] +
+                      a.TERMINAL_SPACE, "restore free capacity for both protected copies before launch")
+        vault.cap = caps["storage_bytes"]
         seq = len(attempts)+1
         body = manifest(plan, signed, vault, seq, previous)
         ref = vault.seal(body, "Preregistered phase before execution")

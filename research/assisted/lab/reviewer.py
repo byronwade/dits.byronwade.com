@@ -85,7 +85,9 @@ def raw_cases(phase, probe, f, unit, record):
                       len(row["validation"]) == len(row["processed"]) == len(row["raw"]) == 1, "case coverage")
             trace = {**raw["stores"][arm], "x": cuts["x"][arm], "y": cuts["y"][arm]}
             data[arm] = alt.verify(probe, arm, x, y, e, trace)
-        yield e, data, raw, cuts, first["processed"][0]
+        expected = {name: dict(exact_bytes=True, independent=True, sha256=r.digest(values))
+                    for name, values in data.items()}
+        yield e, data, raw, cuts, (first["processed"][0], first["validation"][0], r.digest(expected))
     r.require(next(iterator, None) is None, "unregistered extra cases")
 
 
@@ -165,6 +167,12 @@ def predict(f, x, models):
     return locked
 
 
+def fixed_reference(rows):
+    weights = alt.row_weights(rows)
+    totals = [sum(Q(row["loss"][i])*w for row, w in zip(rows, weights, strict=True)) for i in range(12)]
+    return ORDER[choose(totals)]
+
+
 def label(delta):
     return "tie" if abs(delta)*200 <= 1 else "CDC" if delta > 0 else "fixed"
 
@@ -223,7 +231,47 @@ def coverage(phase, source):
         r.require(source[stage].keys() == required, "independent unit coverage mismatch")
 
 
+def check_predictions(phase, locked, index):
+    """Check every pre-outcome original, choice, feature window and catalog reference."""
+    units, v = phase.units("prediction-lock"), phase.vault
+    r.require(locked.keys() == units.keys() == index["predictions"].keys(), "prediction catalog membership")
+    count, error = 0, 0.
+    for f, original in original_entries(phase):
+        key = f.name
+        descriptor = index["predictions"][key]
+        item = v.load(descriptor)
+        n = original["bytes"]
+        windows = [[0, n]] if n <= 65536 else [[(n-4096)*i//15, 4096] for i in range(16)]
+        inputs = dict(models=index["fit"], vector=alt.features(v.read(original)), windows=windows)
+        error = max(error, inference.difference(inputs, v.load(item["raw"])))
+        r.require(units[key]["value"] == descriptor and item["original"] == original, "prediction source mismatch")
+        cases = iter(v.cases(units[key]["cases"]))
+        for forecast_name in FORECASTS:
+            if forecast_name not in locked[key]:
+                continue
+            choices = locked[key][forecast_name]["choices"]
+            for policy in (*recheck.STATIC, "Forecast", "Size", "Full"):
+                row = next(cases, None)
+                r.require(row and row["case_id"] == f"{key}-{forecast_name}-{policy}" and
+                          row["status"] == "complete" and row["operation"] == "decision-only" and
+                          row["original"] == row["revision"] == original and row["source_family"] == f.family
+                          and row["original_id"] == key and row["policy"] == policy and row["forecast"] == forecast_name
+                          and row["arm"] == choices.get(policy, policy) and row["raw"] == [item["raw"]]
+                          and row["processed"] == [item["predictions"]] and row["split"] == f.split
+                          and row["representation"] == f.rep and row["panel"] == f.panel
+                          and len(row["validation"]) == 1, "blinded decision mismatch")
+                if policy == "C4":
+                    check, recipe = row["validation"], row["edit_recipe"]
+                    r.require(v.load(check[0]) == dict(arm_count=12, input=original["sha256"]) and
+                              v.load(recipe) == dict(edit="none", data="original only"), "future data in lock")
+                r.require(row["validation"] == check and row["edit_recipe"] == recipe, "unbound decision")
+                count += 1
+        r.require(next(cases, None) is None, "extra blinded decisions")
+    return count, error
+
+
 def verify(phase):
+    from . import timecheck
     v = phase.vault
     source = {p: phase.units(p) for p in ("development", "test", "transfer", "tail")}
     coverage(phase, source)
@@ -261,13 +309,17 @@ def verify(phase):
     primary = recheck.confirm(grouped.pop("test"), tick=phase.tick)
     transfer = {k: recheck.transfer(rows) for k, rows in grouped.items()}
     t = recheck.boundary(tails)
-    phase.save("blinded", dict(primary=primary, transfer=transfer, tail=t))
+    static = fixed_reference(training["development"]+training["validation"])
+    phase.save("blinded", dict(primary=primary, transfer=transfer, tail=t, static=static))
     # Only now unseal original processed records. Preserve the alternate
     # tables even on disagreement, with no second look or retuning.
-    max_error = 0.
-    for ref, expected in metric_checks:
-        r.require(r.digest(v.load(ref)) == expected, "primary metric disagreement")
+    clocks = timecheck.verify(phase, "timing", sealed, static)
+    max_error = clocks["max_discrepancy"]
+    for (ref, check, digest), expected in metric_checks:
+        r.require(r.digest(v.load(ref)) == expected and r.digest(v.load(check)) == digest,
+                  "primary metric or validation disagreement")
     original = v.load(phase.summary("development")["fit"])
+    r.require(static == original["static"], "static reference mismatch")
     for name in scores:
         r.require(scores[name] == [x["loss"] for x in original["tuning"][name]] and
                   original["selectors"][name]["penalty"] == models[name]["penalty"], "validation difference")
@@ -275,6 +327,8 @@ def verify(phase):
         archived = original["selectors"][name]
         max_error = max(max_error, inference.difference(params, {k: archived[k] for k in params}))
     reference = phase.summary("prediction-lock")
+    decisions, delta = check_predictions(phase, sealed, reference)
+    max_error = max(max_error, delta)
     r.require(reference["predictions"].keys() == sealed.keys() and
               reference["digest"] == r.digest([reference["fit"], reference["predictions"]]),
               "independent prediction index")
@@ -301,5 +355,6 @@ def verify(phase):
     for group in transfer:
         max_error = max(max_error, inference.difference(transfer[group], phase.summary("transfer")[group]["tests"]))
     return dict(scope="independent recomputation", max_discrepancy=max_error, comparisons=len(metric_checks),
+                timing=clocks, decisions=decisions,
                 shared="FastCDC, BLAKE3, CPython, zlib, Pillow, NumPy, storage transport and scenario schema",
                 human_attestation=False)

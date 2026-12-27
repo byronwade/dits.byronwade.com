@@ -430,3 +430,11 @@ their original commits. The draft, historical jobs and original financial
 register are unchanged. [Operating instructions](assisted.md) explain
 the remaining approval gates. No live requests or scientific trials were
 authorized by implementing these tools.
+
+## 2026-12-27 · Offline 0004 execution infrastructure
+
+The [execution record](0004-execution.md) tracks the adaptive harness,
+independent reader and arithmetic, authority checks, excluded software
+walkthrough and dashboard tests. The six registered documents are unchanged.
+An engineering test, even with successful verification, grants no permission
+to generate registered data, execute a phase, publish a finding or spend credits.

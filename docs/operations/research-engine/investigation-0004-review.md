@@ -153,12 +153,16 @@ worker, 86,400 core seconds, 129,600 elapsed seconds, 8 GiB resident and
 resident and 4 GiB scratch. A timing repeat needs independent authority.
 Even if all 24 core-hours went to timing, the allowance would be about
 1.32 seconds per launch including work. Python startup, backup latency
-and 65,280 fresh processes may exhaust it. Actual timing and archival
-capacity remain unmeasured. The supervisor charges wall duration
-conservatively, samples resident usage and stops the child tree.
-Use a dedicated host with OS-enforced memory and disk ceilings. Software
-polling alone cannot rule out a transient excess. A short timer section
-cannot satisfy F. Do not relax thresholds or discard slow runs.
+and 65,280 fresh processes may exhaust it. The [software-only rehearsal](0004-execution.md)
+records actual fixture consumption. The registered matrix is unmeasured.
+The supervisor charges at least the full supervised elapsed duration
+against the CPU allowance. The pass deadline also counts idle time.
+Windows enforces aggregate committed memory, affinity, job lifetime
+and user CPU with a Job Object. A watchdog samples resident memory,
+kernel and user CPU, authority and deadlines. Reserve separate storage
+and enforce host limits for disk and transient resident usage. No approval
+can rely on sampling alone. Unresolved measurements leave F inconclusive.
+Do not change thresholds or discard slow runs.
 
 ## 7. Retention, authority and independent checks
 
@@ -173,11 +177,13 @@ A second supervisor must not relaunch a disclosed test. The reviewing
 custodian must independently test restore from the protected backup.
 
 The [verifier](../../../research/assisted/lab/reviewer.py) writes its own
-tables before opening the comparison summaries. It shares the schema,
-core, runtime and portions of the decision logic. Independent implementation
-does not establish independent human custody or eliminate common-mode
-errors. A clean, isolated verifier run and independent disposition are
-required before any real conclusion.
+tables before opening the comparison summaries. It regenerates source
+bytes, edits, fixed grids, costs, predictions, resampling indices,
+omissions, classifications, timing aggregates and repetition gates.
+It shares the schema, Rust core, hash, Python runtime, libraries and
+archive transport. The shared FastCDC implementation limits the
+independence of the cuts. A clean, isolated verifier run and independent
+human disposition are required before any real conclusion.
 
 ## 8. Independent disposition
 
@@ -186,7 +192,8 @@ owner. No identity has been invented. Assign separate individuals with
 separate signing custody. The author and operator must also be named.
 The custodian binds all eight responses, dissent, access log, source
 materials, limits, phase and exact code to the custody signature. The
-scientist independently reviews the exact plan. Finance approves the
+scientist independently reviews the exact plan. The implementation reviewer
+signs a separate `implementation` decision. Finance approves the
 resource limits and the operator authorizes the invocation. The verifier
 can dispute the result. Document refusal or revision as a new linked record,
 preserving this draft. No agent receives any signing key.

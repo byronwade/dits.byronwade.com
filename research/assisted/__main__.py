@@ -24,6 +24,10 @@ def parser():
     sub.add_parser("phase").add_argument("package", type=Path)
     sub.add_parser("dossier").add_argument("phase")
     sub.add_parser("run-phase").add_argument("run")
+    sub.add_parser("seal-interruption", help="Close a lost, expired attempt without restarting it.").add_argument(
+        "attempt")
+    sub.add_parser("verify-attempt", help="Check an archived attempt read-only without executing it.").add_argument(
+        "attempt")
     for name in ("status", "usage", "emergency", "investigations", "preflight"):
         sub.add_parser(name)
     for name in ("inspect", "start"):
@@ -114,6 +118,12 @@ def execute(db, args):
     if cmd == "run-phase":
         from .adaptive import run_phase
         return run_phase(db, args.run)
+    if cmd == "seal-interruption":
+        from .adaptive import seal_interruption
+        return seal_interruption(db, args.attempt)
+    if cmd == "verify-attempt":
+        from .lab.audit import verify
+        return verify(db, args.attempt)
     if cmd == "inspect":
         return c.get(db, args.subject)
     if cmd in ("challenge", "sign"):
@@ -165,7 +175,8 @@ def main():
         return 0
     else:
         db = c.connect(create=args.command == "init",
-                       inspect_only=args.command in ("status", "usage", "inspect", "report", "export", "dossier"))
+                       inspect_only=args.command in ("status", "usage", "inspect", "report", "export", "dossier",
+                                                     "verify-attempt"))
         try:
             result = execute(db, args)
         finally:

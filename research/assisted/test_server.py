@@ -56,6 +56,10 @@ class TestServer(unittest.TestCase):
         self.assertFalse(self.post()["operate"])
         self.assertTrue(self.post()["enrolled"])
         self.assertIn("review.md", self.post("study", round=roles.ADAPTIVE)["protocol"])
+        adaptive = self.post("status")["adaptive"]
+        self.assertEqual(adaptive["round"], roles.ADAPTIVE)
+        self.assertEqual([x["state"] for x in adaptive["phases"]], ["awaiting custody"]+["withheld"]*10)
+        self.assertEqual(adaptive["charges"]["pass"]["core_seconds"], 0)
 
         self.post("study", code=409, round="../.state")
         self.post("emergency", code=409)

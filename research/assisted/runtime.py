@@ -253,7 +253,7 @@ def status(db):
         body = c.get(db, subject)
         plans.append({"id": subject, "created": row["created"], "study": body["study"],
                       "run": body["run"], "mode": body["mode"], "expires": body["expires"],
-                      "rate": body.get("rate"), "budget": body["budget"],
+                      "rate": body.get("rate"), "budget": body["budget"], "phase": body.get("phase"),
                       "decisions": [k for k in c.SIGNERS if k != "settle" and c.decision(db, subject, k)],
                       "ready": c.allowed(db, subject) and body["expires"] > c.now()})
     jobs = [dict(x) for x in db.execute("""SELECT id, fingerprint AS subject,state,step,expires,attempt,
@@ -261,7 +261,9 @@ def status(db):
               json_extract(plan,'$.flow['||step||']') AS role FROM jobs ORDER BY id DESC""")]
     for entry in jobs:
         entry["units"] = db.execute("SELECT count(*) FROM units WHERE job=?", (entry["id"],)).fetchone()[0]
+    from .adaptive import progress
     return {"investigations": roles.registered(), "jobs": jobs, "plans": plans,
+            "adaptive": progress(db, plans, jobs),
             "enrolled": bool(db.execute("SELECT 1 FROM trust").fetchone()),
             "usage": usage(db), "epoch": c.epoch(db), "roles": roles.TASKS,
             "referrals": [dict(x) for x in db.execute("SELECT * FROM referrals")],

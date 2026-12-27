@@ -41,8 +41,11 @@ owns the assisted job ledger. Detached, scope-bound approvals precede
 execution. A completed and independently signed assessment can enter the
 publication register as an internal edition. The public build consumes only
 approved projections. Neither the product nor public web build loads operator
-state, signing material or AI credentials. The optional offline probe is
-a research example and introduces no product storage changes.
+state, signing material or AI credentials. The [adaptive laboratory](../operations/research-engine/0004-execution.md)
+uses the operator queue, a single explicitly authorized worker and separate
+protected artifact copies. The example under `packages/dits-core/examples`
+provides serial cuts to local processes. It has no product storage path.
+The historical V1 worker retains its original experiment boundary.
 
 ## 2. Trust boundary
 

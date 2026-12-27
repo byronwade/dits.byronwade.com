@@ -153,7 +153,7 @@ def schedule(phase):
 @contextmanager
 def matrix(root):
     from ..lab import corpus as src, independent as alt, inventory, inference, stages, timing
-    from ..lab import recheck, reviewer, runner, scoring
+    from ..lab import recheck, reviewer, runner, scoring, timecheck
     original_source, original_mark = alt.source_bytes, runner.Phase.mark
     original_seed = src.seed
 
@@ -199,6 +199,9 @@ def matrix(root):
             (recheck, "LENGTHS", LENGTHS),
             (scoring, "TAIL_PANELS", dict(generated=set(TAIL_IDS[:2]), repeated=set(TAIL_IDS[2:]))),
             (timing, "schedule", schedule), (timing, "SCENARIOS", 2), (timing, "BATCH_MODULE", PROCESS),
+            (timecheck, "SCENARIOS", 2), (timecheck, "design", lambda: {
+                f"test-noise-{k}-9252-raw-Append-A":
+                (f"test-noise-{k}-9252-raw", "noise", k, 9252, "raw", "Append", "A") for k in ROOTS}),
             (runner.Phase, "mark", interrupted),
         ):
             stack.enter_context(patch.object(module, key, value))

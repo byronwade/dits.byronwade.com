@@ -30,7 +30,7 @@ def study(round_id):
     r.require(round_id in (*roles.ARCHIVE, roles.ADAPTIVE), "unregistered investigation")
     if round_id == roles.ADAPTIVE:
         return {"protocol": {name: (DOCS / name).read_text(encoding="utf-8") for name in SECTIONS},
-                "restriction": "Proposed. Separate signed review and offline authorization required."}
+                "restriction": "Frozen registration. No automatic execution. Each phase requires signed custody, scientific and implementation review, local limits and operator authorization."}
     return {"archive": roles.source(round_id, c.code())}
 
 

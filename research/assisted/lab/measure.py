@@ -5,6 +5,7 @@ from fractions import Fraction
 import os
 import struct
 import subprocess
+import sys
 
 from publication.records import require
 from .corpus import MAX_BYTES, overlap
@@ -87,7 +88,8 @@ def boundaries(first, second, n, m, edit):
                 suffix_first=common, lag=distance, censored=(common is None) if suffix else None)
 
 
-def measure(x, y, arm, edit, left, right):
+def reconstruct(x, y, arm, left, right, footprint=None):
+    """Fresh two-version store and exact reconstruction. No diagnostics in the timed section."""
     width = int(arm[1:])*1024
     store = {}
     refs, matches, payloads, counts, distinct = [], [], [], [], []
@@ -121,10 +123,23 @@ def measure(x, y, arm, edit, left, right):
         distinct.append(len(store))
         if not version:
             originals = set(store)
+    if footprint is not None:
+        # Direct CPython sizes of live containers and owned payloads.
+        # Input aliases are excluded. This is distinct from OS process peaks.
+        footprint.update(
+            index_bytes=sys.getsizeof(store)+sys.getsizeof(originals),
+            reference_bytes=sys.getsizeof(refs)+sum(map(sys.getsizeof, refs))+sys.getsizeof(matches),
+            payload_map_bytes=sys.getsizeof(payloads)+sum(map(sys.getsizeof, payloads)),
+            owned_payload_bytes=sum(sys.getsizeof(data) for _, _, data in payloads if data is not x and data is not y))
+    return refs, matches, payloads, counts, distinct, reused
+
+
+def measure(x, y, arm, edit, left, right, footprint=None):
+    refs, matches, payloads, counts, distinct, reused = reconstruct(x, y, arm, left, right, footprint)
     n, m = len(x), len(y)
     p = sum(len(entry[2]) for entry in payloads)
     q = sum(len(entry[2]) for entry in payloads[distinct[0]:])
-    h = 40*len(store) + 48*sum(counts) + 128
+    h = 40*distinct[1] + 48*sum(counts) + 128
     base = p-q + 40*distinct[0] + 48*counts[0] + 64
     increment = q + 40*(distinct[1]-distinct[0]) + 48*counts[1] + 64
     require(0 <= q <= m-reused <= m and p <= n+m and base+increment == p+h, "byte accounting")
@@ -133,7 +148,7 @@ def measure(x, y, arm, edit, left, right):
     raw = {"x": left, "y": right, "references": refs,
            "payload_map": [[v, start, len(data)] for v, start, data in payloads],
            "matched_occurrences": matches}
-    stats = dict(n=n, m=m, R=reused, Q=q, P=p, H=h, A=p+h, U=len(store), N=sum(counts),
+    stats = dict(n=n, m=m, R=reused, Q=q, P=p, H=h, A=p+h, U=distinct[1], N=sum(counts),
                  new_occurrences=m-reused, new_duplicates=m-reused-q, first=base, increment=increment,
                  reuse=ratio(reused, m), match=ratio(len(matches), counts[1]),
                  payload_efficiency=ratio(n+m-p, n+m), compression=ratio(n+m, p),

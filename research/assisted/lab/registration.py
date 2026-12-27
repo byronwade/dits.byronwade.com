@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import zlib
 
 from publication import authority, records as r
@@ -31,6 +32,9 @@ NAMES = ("author", "reviewer", "implementation_reviewer", "custodian", "verifier
 APPROVAL = "dits-custody-v1"
 PAGE = "1482f9bb8899479cf6a2ba671ec076f2c5f3d93fccf6bd1a1fe183707af254d6"
 COMMAND = ["python", "-B", "-E", "-m", "research.assisted", "run-phase"]
+RUST = "1.97.1"
+BUILD = ["cargo", "+"+RUST, "build", "--frozen", "-p", "dits-core", "--no-default-features",
+         "--release", "--example", "adaptive_probe", "--example", "research_probe"]
 EXE = ".exe" if os.name == "nt" else ""
 
 
@@ -170,13 +174,31 @@ def roots(state):
     return primary, mirror
 
 
+def toolchain():
+    """Identify the local toolchain without asking rustup to download or update it."""
+    try:
+        binary = Path(subprocess.run(["rustup", "which", "--toolchain", RUST, "rustc"], capture_output=True,
+                                    check=True, timeout=10, text=True).stdout.strip())
+        compiler = subprocess.run([str(a.safe(binary)), "-vV"], capture_output=True, check=True,
+                                  timeout=10, text=True).stdout.splitlines()
+    except (OSError, subprocess.SubprocessError):
+        raise r.Invalid("reviewed offline rustc is missing") from None
+    r.require("release: "+RUST in compiler, "compiler version drift")
+    lock = (ROOT/"Cargo.lock").read_bytes()
+    relevant = ("dits-core", "fastcdc", "blake3")
+    versions = {x["name"]: x["version"] for x in tomllib.loads(lock.decode())["package"] if x["name"] in relevant}
+    r.require(len(versions) == len(relevant), "missing dependency pins")
+    return dict(build=BUILD, compiler=compiler, compiler_sha256=a.file_digest(binary),
+                lock_sha256=r.sha(lock), packages=versions)
+
+
 def environment(info):
     import psutil
     clock = {k: vars(time.get_clock_info(k)) for k in ("perf_counter", "process_time")}
     return dict(os=platform.platform(), cpu=platform.processor() or platform.machine(),
                 memory=psutil.virtual_memory().total, clock=clock, affinity=info["core"],
                 power_mode=info["power_mode"], tools=info["tools"], versions=versions(),
-                features="release --frozen --no-default-features -p dits-core", profiles=12)
+                features="release --frozen --no-default-features -p dits-core", profiles=12, rust=toolchain())
 
 
 def check_bundle(path, code):
@@ -212,10 +234,11 @@ def package(db, path, code, parent, keys):
                   "reserve storage and backup space")
     vault = a.Vault(primary, mirror, info["bounds"]["storage_bytes"])
     pins, media = static(code)
+    retained = {"media": {}, "prior": {}}
     for filename, ref in media.items():
         body = a.read_file(state/"intake/media"/filename, corpus.MAX_BYTES)
-        validate = vault.put(body, filename+" · "+ref["license"], a.BLOB)
-        r.require(validate["sha256"] == ref["sha256"] and len(body) == ref["size"], "catalog mismatch")
+        r.require(r.sha(body) == ref["sha256"] and len(body) == ref["size"], "catalog mismatch")
+        retained["media"][filename] = vault.put(body, filename+" · "+ref["license"], a.BLOB)
     refs = {}
     for name, key in (("publisher.html", "publisher"), ("paper.pdf", "paper"), ("source.bundle", "source_bundle"),
                       ("prior.json", "history"), ("lineage.json", "lineage_review"), ("access.json", "release")):
@@ -225,6 +248,19 @@ def package(db, path, code, parent, keys):
         refs[key] = vault.put(payload, "Approved intake · "+name, a.JSON if name.endswith(".json") else a.BLOB)
         if key == "source_bundle":
             check_bundle(primary / refs[key]["locator"], code)
+    historical = vault.load(refs["history"])
+    r.require(historical.get("coverage") and historical.get("sources") and type(historical.get("files")) is list,
+              "prior inventory required before intake")
+    for source in historical["files"]:
+        digest = source["sha256"]
+        r.clean_hash(digest)
+        r.require(source["provenance"], "missing prior provenance")
+        if digest in retained["prior"]:
+            continue
+        prior = a.read_file(state/"intake/prior"/digest, corpus.MAX_BYTES)
+        r.require(r.sha(prior) == digest, "prior input checksum mismatch")
+        retained["prior"][digest] = vault.put(prior, "Historical screening input "+digest, a.BLOB)
+    refs["source_inventory"] = vault.seal(retained, "Protected source files linked to catalog and history")
     refs["custody"] = vault.put(data, "Custodian release for "+phase)
     refs["signature"] = vault.put(signature, "Detached custodian signature", "application/ssh-signature")
     refs["hardware"] = vault.seal(environment(info), "Pinned environment")

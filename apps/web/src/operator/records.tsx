@@ -40,6 +40,51 @@ export function Protocol({ study }: { study: Study }) {
   </div>;
 }
 
+export function OfflinePhases({ data, selected, onSelect }: {
+  data: Summary["adaptive"]; selected?: string; onSelect: (id: string) => void;
+}) {
+  const active = data.phases.find(x => x.subject === selected);
+  const mib = (n: number | null) => n === null ? "unavailable" : (n / 1048576).toFixed(2) + " MiB";
+  return <div className="mb-5 space-y-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-semibold">Offline phases</h3>
+      <Badge variant="outline">{data.phases.filter(x => x.state === "verified").length} of {data.phases.length} verified</Badge>
+    </div>
+    {data.fixture && <p className="font-medium">Excluded software fixture · No scientific approval or finding</p>}
+    {!data.signers && <p className="text-muted-foreground">Five distinct signing roles are required before a phase can be authorized.</p>}
+    <details>
+      <summary>Phase order and verified units</summary>
+      <ol className="divide-y">
+        {data.phases.map((x, i) => <li key={x.phase} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1">
+          {x.subject ? <button type="button" className="text-left underline underline-offset-2" onClick={() => onSelect(x.subject!)}>
+            {i + 1}. {label(x.phase)}
+          </button> : <span>{i + 1}. {label(x.phase)}</span>}
+          <span className="text-xs text-muted-foreground">{x.state} · {x.units} units · {x.cases} case records</span>
+        </li>)}
+      </ol>
+    </details>
+    {active && <div className="space-y-2">
+      <p><strong className="capitalize">{label(active.phase)}</strong> · {active.state} · {active.cases} sealed case records</p>
+      {active.attempts.map(x => <details className="rounded-lg border p-2" key={x.id}>
+        <summary>{x.id} · {x.status}{x.retry && " · retry eligible"}</summary>
+        <p>Started {utc(x.at)}</p>
+        {x.manifest ? <>
+          <p>Charged {x.core_seconds} core s · {x.wall_seconds} wall s · {mib(x.storage_bytes)} stored</p>
+          <p>Worker CPU {x.cpu_ns == null ? "unavailable" : (x.cpu_ns / 1e9).toFixed(3) + " s"} · Peak memory {mib(x.ram_bytes)}</p>
+          <p className="font-mono text-xs wrap-anywhere">Outcome SHA-256 {x.manifest}</p>
+        </> : <p>Final resource accounting pending.</p>}
+      </details>)}
+    </div>}
+    <details>
+      <summary>Local resource charges across attempts</summary>
+      {Object.entries(data.charges).map(([k, x]) => <p key={k}>
+        <b className="capitalize">{k}</b> · {x.core_seconds} core s · {x.wall_seconds} wall s · {mib(x.storage_bytes)} stored
+      </p>)}
+      <p>Includes interrupted attempts. Each signature may impose a smaller limit.</p>
+    </details>
+  </div>;
+}
+
 export function Timeline({ detail, job, roles }: { detail: Details; job?: Job; roles: Summary["roles"] }) {
   const items = detail.record?.checkpoints || [];
   return <div className="space-y-6">
@@ -55,9 +100,9 @@ export function Timeline({ detail, job, roles }: { detail: Details; job?: Job; r
               <h4 className="font-medium capitalize">{label(role)}</h4>
               <span className="font-mono text-xs">{checkpoint ? (checkpoint.elapsed_ns / 1e9).toFixed(3) + " s" : current ? "Running" : "Pending"}</span>
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{roles[role] || "Deterministic local step"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{detail.plan.mode === "adaptive" ? "Offline experimental phase" : roles[role] || "Deterministic local step"}</p>
             {checkpoint && <details className="mt-2" open={role === "writer" || role === "crosscheck"}>
-              <summary>Checkpoint {i + 1} · {roles[role] ? "Private advisory" : "Calculation record"}</summary>
+              <summary>Checkpoint {i + 1} · {detail.plan.mode !== "adaptive" && roles[role] ? "Private advisory" : "Calculation record"}</summary>
               <RecordText value={checkpoint.evidence} />
             </details>}
           </div>

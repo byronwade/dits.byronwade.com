@@ -131,6 +131,7 @@ def strata(rows, originals, read):
     for row, weight in zip(rows, m.weights(rows), strict=True):
         grouped[row["name"]].append((row, weight))
     tables = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
+    boundary = defaultdict(lambda: dict(censored=0, denominator=0, unmappable=0, uncensored_lags=[]))
     for original, estimates in grouped.items():
         data = originals[original]
         counts = Counter(item["edit"]["op"] for item in data["cases"])
@@ -140,6 +141,16 @@ def strata(rows, originals, read):
             if op == "U":
                 continue
             stats = read(item["processed"])
+            for arm, values in stats.items():
+                data_point = values["boundary"]
+                group = boundary[arm]
+                if data_point.get("correspondence") == "unmappable":
+                    group["unmappable"] += 1
+                elif data_point["censored"] is not None:
+                    group["denominator"] += 1
+                    group["censored"] += int(data_point["censored"])
+                    if not data_point["censored"]:
+                        group["uncensored_lags"].append(data_point["lag"])
             cdc, fixed = stats["C64"], stats["F64"]
             n, logical = cdc["n"], cdc["n"]+cdc["m"]
             observed = m.label(Q(fixed["A"]-cdc["A"], logical))
@@ -176,6 +187,10 @@ def strata(rows, originals, read):
                                   ("macro", "match", "label_shift", "reuse_delta")} | {
                 "weight": weight, "byte_weighted": totals["saved"]/totals["logical"],
                 "mean_block_bytes": totals["logical"]/totals["occurrences"]}
+    # One entry per actual pair, never per forecast. Censored distances remain
+    # in the raw cases so they cannot be treated as completed lags.
+    result["paired_lags"] = {k: dict(v, uncensored_lags=sorted(v["uncensored_lags"]))
+                             for k, v in boundary.items()}
     return result
 
 
@@ -205,7 +220,12 @@ def diagnostics(rows):
     support = {a: len({(x["group"], x["root"]) for x in rows if x["truth"] == a}) for a in m.LABELS}
     lifetime = first_lifetime(savings["C64"]+m.charge("Full")*mean(lambda x: x["inv"]),
                               mean(lambda x: x["inv"]), m.modeled("Full"))
-    return dict(accuracy=accuracy, support=support, mean={k: exact(v) for k, v in costs.items()},
+    # Exact magnitudes, weights and errors avoid any post-hoc choice of bins.
+    gaps = [dict(original=row["name"], forecast=row["forecast"], weight=str(weight),
+                 absolute_true_gap=str(abs(Q(row["gap"]))), signed_errors=row["errors"])
+            for row, weight in zip(rows, w, strict=True)]
+    gaps.sort(key=lambda item: Q(item["absolute_true_gap"]))
+    return dict(accuracy=accuracy, error_by_gap=gaps, support=support, mean={k: exact(v) for k, v in costs.items()},
         absolute={k: exact(v) for k, v in absolute.items()}, logical=exact(logical),
         relative={k: exact(v/costs[k]) for k, v in savings.items()},
         pooled={k: exact((v-absolute["Full"])/logical) for k, v in absolute.items()},

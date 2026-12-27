@@ -363,7 +363,11 @@ def controls(db, job_id, action):
     if action == "resume":
         row = job(db, job_id)
         subject = row["fingerprint"]
-        validate_active(db, subject)
+        plan = validate_active(db, subject)
+        if plan["mode"] == "adaptive":
+            latest = db.execute("""SELECT o.retry FROM attempts a LEFT JOIN outcomes o ON o.attempt=a.id
+                                   WHERE a.job=? ORDER BY a.sequence DESC LIMIT 1""", (job_id,)).fetchone()
+            r.require(latest is None or latest["retry"] != 0, "sealed phase cannot be repeated")
         r.require(not db.execute("SELECT 1 FROM meter WHERE job=? AND actual IS NULL", (job_id,)).fetchone(),
                   "ambiguous request, no automatic replay")
     worker.control(db, job_id, action)

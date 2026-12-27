@@ -82,6 +82,82 @@ class TestRuntime(unittest.TestCase):
             "usage": {"input_tokens": 80, "cache_read_input_tokens": 20,
                       "output_tokens": 30, "service_tier": "standard"}}
 
+    def test_synthetic_custody_intake_checks_source_mirror_and_pins_without_launch(self):
+        from . import adaptive as ad
+        from .lab import registration as reg, archive as a
+        # Offline transport exercise. Disjoint placeholder files, identities and host.
+        intake = self.state/"intake"
+        mirror = self.root/"backup"
+        primary = self.state/"adaptive"
+        for folder in (intake, mirror, primary, intake/"media"):
+            folder.mkdir(mode=0o700)
+        self.enterContext(patch.object(reg, "roots", return_value=(primary, mirror)))
+        self.enterContext(patch.object(reg, "versions", return_value={"test": "software-only"}))
+        self.enterContext(patch.object(reg, "toolchain", return_value={"host": "software-only"}))
+        pins, _ = reg.static(self.revision)
+        parent = r.digest({})
+        marker = b"Software fixture only. Excluded from the registered study."
+        filename = "excluded-software-placeholder"
+        (intake/"media"/filename).write_bytes(marker)
+        (intake/"paper.pdf").write_bytes(marker)
+        (intake/"publisher.html").write_bytes(marker)
+        for k in ("adaptive_probe", "research_probe"):
+            (intake/k).write_bytes(marker)
+        files = dict(history="prior.json", source_bundle="source.bundle",
+                     lineage_review="lineage.json", release="access.json")
+        prior = b"Excluded historical marker, software testing only."
+        digest = r.sha(prior)
+        (intake/"prior").mkdir()
+        (intake/"prior"/digest).write_bytes(prior)
+        history = dict(coverage="software", sources=["synthetic"], files=[dict(sha256=digest, provenance="test")])
+        (intake/"prior.json").write_bytes(r.encode(history).encode())
+        (intake/"access.json").write_bytes(r.encode(dict(phase="inventory", predecessor=parent,
+                                                    disclosure="none", events=["fixture"])).encode())
+        (intake/"lineage.json").write_bytes(r.encode(dict(adjudicated={}, unresolved=[])).encode())
+        r.git("bundle", "create", str(intake/"source.bundle"), "HEAD")
+        self.enterContext(patch.object(reg, "tool", side_effect=lambda name: intake/name))
+        self.enterContext(patch.object(reg, "PAGE", r.sha(marker)))
+        self.enterContext(patch.object(r, "PAPER", r.sha(marker)))
+        self.enterContext(patch.object(reg, "static", return_value=(pins, {
+            filename: dict(size=len(marker), sha256=r.sha(marker), license="software test")})))
+        self.enterContext(patch.object(reg, "preflight", return_value=dict(
+            tools={k: r.sha(marker) for k in ("adaptive_probe", "research_probe")},
+            environment={"test": "software-only"}, protocol={p["locator"]: p["sha256"] for p in pins})))
+        info = reg.template(self.revision, "inventory", parent)
+        info.update(verdict="approve", names={k: "software-"+k for k in reg.NAMES},
+                    record_id="inert-intake", public_key=self.keys["publisher"], core=0, expires=c.now()+600,
+                    independent=True, rights=True, backup_checked=True, isolated=True, blind=True,
+                    storage_estimate_bytes=64*1024**2, recorded_utc=r.utc(), source_retrieved_utc=r.utc(),
+                    review=dict.fromkeys(reg.SECTIONS, marker.decode()), conflicts="fixture", prior_knowledge="test",
+                    resolution="fixture", objections="test", power_mode="test")
+        for k, name in files.items():
+            info[k+"_sha256"] = a.file_digest(intake/name)
+        path = intake/"custody.json"
+        message = r.encode(info).encode()
+        path.write_bytes(message)
+        sig = intake/"custody.json.sig"
+        sig.write_bytes(self.signature("operator", message, reg.APPROVAL))
+        self.assertRaises(r.Invalid, ad.prepare, self.db, path)
+        sig.write_bytes(self.signature("publisher", message, reg.APPROVAL))
+        (intake/"media"/filename).write_bytes(b"wrong media")
+        self.assertRaises(r.Invalid, ad.prepare, self.db, path)
+        (intake/"media"/filename).write_bytes(marker)
+        subject = ad.prepare(self.db, path)
+        self.assertFalse(c.allowed(self.db, subject))
+        self.assertRaises(r.Invalid, c.start, self.db, subject)
+        body = c.get(self.db, subject)
+        self.assertEqual(body["budget"]["api_requests"], 0)
+        v = a.Vault(primary, mirror, 0)
+        sources = v.load(body["inputs"]["source_inventory"])
+        self.assertEqual(v.read(sources["prior"][digest]), prior)
+        self.assertEqual(v.read(sources["media"][filename]), marker)
+        for name in ("history", "source_bundle", "release", "lineage_review", "hardware", "source_inventory"):
+            ref = body["inputs"][name]
+            for path in (primary, mirror):
+                self.assertEqual(a.file_digest(path/ref["locator"]), ref["sha256"])
+        self.assertFalse(self.db.execute("SELECT 1 FROM jobs").fetchone())
+        self.assertFalse(self.calls)
+
     def proposal(self, mode="audit", model=p.OPENAI, run="fixture-01", **limits):
         monthly = p.USD*10
         policy = dict(cycle=monthly, day=monthly, investigation=monthly, role=monthly,

@@ -42,8 +42,10 @@ if ($LASTEXITCODE) { throw 'Investigation registration missing' }
   bound to the exact [protocol](../../../research/experiments/adaptive-chunking/README.md)
   and digests. Record a rejection or revision as a new linked event. Never
   edit the draft to show approval.
-- [ ] **Implementation authority.** Obtain a separate decision to prepare
-  and review the offline runner, independent reader and analysis. Freeze
+- [ ] **Implementation authority.** Independently inspect the
+  [excluded workflow results](0004-execution.md), offline runner,
+  independent reader and analysis. Obtain the distinct `implementation`
+  decision from the named implementation reviewer. Freeze
   a clean commit, locked tools, executable hashes, inputs, data rights,
   reproduction commands, offline Git bundle and tested recovery procedure.
   Record the data custodian, implementation reviewer and verifier.
@@ -98,5 +100,5 @@ and [offline operator procedure](assisted.md#dits-inv-0004-offline-preparation).
 Use `python -B -E -m research.assisted preflight` and
 `python -B -E -m research.assisted dossier inventory` for read-only checks.
 The new `run-phase` path requires separate signed custody, scientific
-review, resource authority and operator permission. Neither an inspection
+review, implementation approval, resource authority and operator permission. Neither an inspection
 nor the implementation of this command clears a review item for a signer.

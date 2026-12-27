@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from itertools import groupby
 import math
+import os
 import random
 import statistics
 import subprocess
@@ -106,6 +107,25 @@ def section_bounds(used, tick_ns, clocks=1):
     return dict(low_ns=max(0, used-error), high_ns=used+error, resolved=used >= 10*tick_ns)
 
 
+def clock_calibration():
+    """Capture actual positive CPU increments before the schedule, outside all timed sections."""
+    nominal = math.ceil(time.get_clock_info("process_time").resolution*1e9)
+    # On Linux the helper's CPU comes from /proc at its own resolution.
+    helper = math.ceil(1e9/os.sysconf("SC_CLK_TCK")) if sys.platform.startswith("linux") else nominal
+    stop = time.monotonic_ns()+1_000_000_000
+    previous = time.process_time_ns()
+    samples = []
+    while len(samples) < 6 and time.monotonic_ns() < stop:
+        current = time.process_time_ns()
+        if current != previous:
+            r.require(current > previous, "nonmonotonic process timer")
+            samples.append(current-previous)
+            previous = current
+    r.require(len(samples) == 6, "insufficient timer calibration")
+    return dict(nominal_ns=nominal, helper_ns=helper, positive_steps_ns=samples,
+                tick_ns=max(nominal, helper, min(samples)))
+
+
 def host_sample():
     # Optional sensors vary across operating systems. Do not substitute
     # a nominal frequency or zero temperature for a missing observation.
@@ -127,7 +147,7 @@ def batch(packet):
     import tracemalloc
     from threadpoolctl import threadpool_limits
     from .. import runtime
-    db = c.connect()
+    db = c.connect(inspect_only=True)
     try:
         r.require(runtime.current(db, packet) and c.job(db, packet["id"])["state"] == "running",
                   "timing permission missing")
@@ -150,9 +170,9 @@ def batch(packet):
     load_ns = time.perf_counter_ns()-start
     size = len(x)+len(y)
     count = max(1, min(256, math.ceil(8388608/size)))
-    edit = src.Edit(**packet["edit"]["edit"])
     clock = time.get_clock_info("process_time")
-    ticks = math.ceil(clock.resolution*1e9)
+    ticks = packet["tick_ns"]
+    r.require(type(ticks) is int and ticks >= math.ceil(clock.resolution*1e9), "invalid clock calibration")
     prefault = sum(x[::4096])+sum(y[::4096])
     with threadpool_limits(limits=1), lab.Probe(reg.tool("adaptive_probe")) as probe:
         child = psutil.Process(probe.child.pid)
@@ -167,8 +187,7 @@ def batch(packet):
         for _ in range(count):
             arm, decision, _ = choice(policy, x, name, selectors)
             r.require(arm == packet["expected"], "timed selection differs from prediction")
-            output = lab.measure(x, y, arm, edit, probe.cut(arm, x), probe.cut(arm, y))
-            r.require(output[1]["n"]+output[1]["m"] == size, "timed restore")
+            output = lab.reconstruct(x, y, arm, probe.cut(arm, x), probe.cut(arm, y))
             del output
         elapsed = time.perf_counter_ns()-wall
         used = time.process_time_ns()-begin+cpu(child)-before
@@ -190,14 +209,16 @@ def batch(packet):
         resolved=all(value["resolved"] for value in bounds.values()), clock_bounds=bounds,
         read_ns=read_ns, load_ns=load_ns, empty_ns=empty, ranges=m.ranges(len(x)) if policy == "Full" else [],
         read_bytes=min(len(x), 65536) if policy == "Full" else 0,
+        logical_seeks=len(m.ranges(len(x))) if policy == "Full" else 0,
+        samples="Per choice. Range requests on resident bytes, no shared chunk cache.",
         bytes_per_second=size*count*1e9/elapsed, decision_bytes=len(decision), transfer_bytes=0)
 
 
-def measure_batch(phase, f, original, forecast, item, policy, expected, fit):
+def measure_batch(phase, original, forecast, item, policy, expected, fit, tick_ns):
     phase.tick(True)
     stamp = time.perf_counter_ns()
     packet = dict(id=phase.job, token=phase.token, policy=policy, expected=expected, fit=fit,
-                  original=original, forecast=forecast, edit=item)
+                  original=original, forecast=forecast, edit=item, tick_ns=tick_ns)
     result = subprocess.run([sys.executable, "-B", "-E", "-m", BATCH_MODULE],
                             cwd=ROOT, env=adaptive.child_env(), capture_output=True, timeout=300,
                             input=r.encode(packet).encode(), check=False)
@@ -259,6 +280,8 @@ def benchmark(phase):
     inputs, order = schedule(phase)
     r.require(len(order) == SCENARIOS*16*6, "timing order mismatch")
     phase.save("schedule", order)
+    calibration = clock_calibration()
+    phase.save("clock", calibration)
     fit = v.load(frozen["fit"])
     results = []
     psutil.cpu_percent()
@@ -271,7 +294,7 @@ def benchmark(phase):
             arm = selections.get(policy, policy)
             phase.mark(key, dict(stage="begin batch", batch=number, policy=policy, arm=arm, edit=edit,
                                  original=original, forecast=forecast, fit=frozen["fit"]))
-            data = measure_batch(phase, f, original, forecast, edit, policy, arm, frozen["fit"])
+            data = measure_batch(phase, original, forecast, edit, policy, arm, frozen["fit"], calibration["tick_ns"])
             data["batch"] = number
             data["warmup"] = number == 0
             ref = v.seal(data, "Timed process, raw counters")
@@ -295,7 +318,11 @@ def benchmark(phase):
     verdict = ("supported" if all(main["gates"].values()) else "refuted")
     if not main["resolved"] or any(x["gates"] != main["gates"] or not x["resolved"] for x in omissions.values()):
         verdict = "inconclusive"
-    return dict(main, omissions=omissions, F=verdict, schedule_sha256=r.digest(order),
+    roots = {group+"/"+root: gates([x for x in results if x["group"] == group and x["root"] == root],
+                                  static=fit["static"])
+             for group, root in sorted({(x["group"], x["root"]) for x in results})}
+    return dict(main, omissions=omissions, by_root=roots, F=verdict, schedule_sha256=r.digest(order),
+                calibration=calibration,
                 training_per_1024_ns=fit["training_ns"]/1024, static=fit["static"],
                 memory_method="Conservative sum of harness and helper peak resident sizes")
 

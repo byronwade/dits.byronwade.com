@@ -157,8 +157,10 @@ status and single-file comparisons. Ordinary CLI caching is unchanged.
   and Claude roles are wired to signed, bounded reviews of the three
   archived conditions. Verification used mocked provider responses only.
   Its local web console is read-only by default. No live budget is active.
-  The fourth protocol has a separate offline runner and verification code
-  awaiting independent approval. No new experiment has been run.
+  The [fourth protocol runner](operations/research-engine/0004-execution.md)
+  uses eleven signed offline phases. Software verification covers excluded
+  fixtures only. The registered matrix remains locked pending independent
+  review, implementation approval, local budget and operator authorization.
 - [Verified byte recipes](adr/0005-verified-byte-recipes.md) keep an immutable
   source and describe an exact result. Readers validate sizes, limits and the
   full file digest. A small edit is possible only when the output has useful

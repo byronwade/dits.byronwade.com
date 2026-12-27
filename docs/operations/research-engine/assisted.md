@@ -81,11 +81,15 @@ No provider has shell access, client tools, the signing device or a DB handle.
 Enroll once after independent authorities are designated. Each key belongs
 to a different actual authority. The private signing devices stay off the
 worker. Verify public fingerprints through a separate trusted channel.
-Place four bare public values, each `ssh-ed25519`, a space and the base64
-public part without a comment, in a private JSON file. Use exactly the
-keys `scientist`, `finance`, `operator` and `verifier`. A separate custodian
-also signs the offline 0004 packet. Never generate or hold all the real
-keys under one account. Software tests use disposable identities only.
+For 0004, put five bare public values in a private JSON file. Each is
+`ssh-ed25519`, a space and the base64 public part without a comment.
+The exact keys are `scientist`, `implementer` (implementation reviewer),
+`finance`, `operator` and `verifier`. A separate custodian signs the
+offline dossier. The existing four-key enrollment without `implementer`
+retains its non-adaptive scope. Enrollment is immutable. Preserve that
+ledger and provision a separate, clean reviewed checkout for an offline
+study if necessary. Never pool real keys. Software fixtures use temporary
+signers with no authority over any investigation.
 
 ```powershell
 $state = Join-Path $PWD 'research\.state\operator'
@@ -258,12 +262,15 @@ path for the adaptive protocol.
 
 1. An independent scientist chooses `review` or `reject` after inspecting
    the plan, prior contradictions, source and protocol.
-2. Finance chooses `budget` for the exact plan, ceiling, account and
+2. Only for an adaptive phase, the implementation reviewer chooses
+   `implementation` after inspecting the pinned harness, checker,
+   toolchain, recovery plan and contamination controls.
+3. Finance chooses `budget` for the exact plan, ceiling, account and
    applicable eligibility. It must confirm no additional fees, overage
    or automatic purchases. Offline approval covers only local resources.
-3. The operator chooses `execute` for that revision, scope and deadline.
+4. The operator chooses `execute` for that revision, scope and deadline.
    This grants permission to queue once. It starts nothing by itself.
-4. After a scientific job completes, a separate verifier chooses `verify`
+5. After a scientific job completes, a separate verifier chooses `verify`
    or `dispute` against the actual evidence chain. A check-only job
    cannot be a scientific finding. Disputes or rejection block handoff.
 
@@ -405,7 +412,8 @@ immutable revisions, negative findings and independent review.
 
 ## DITS-INV-0004 offline preparation
 
-Read the [execution checklist](investigation-0004-checklist.md) and
+Read the [software verification record](0004-execution.md),
+[execution checklist](investigation-0004-checklist.md) and
 [eight engineering responses](investigation-0004-review.md). No phase
 has been approved or run. There is no model-assisted alteration of this
 protocol. Use the pinned Python build with zlib 1.3.1, an approved offline
@@ -449,7 +457,7 @@ hard links, secrets or edits to historical evidence.
 | `prior.json` | A JSON object with `coverage`, `sources` and `files`. Record coverage limitations. Each extra file needs `sha256` and `provenance`, with exact bytes at `prior\<sha256>`. The original V1 pairs are screened separately. |
 | `lineage.json` | Object with `unresolved` as an empty array and `adjudicated` keyed by each resolved inventory flag. Only a substantiated `separate-lineage` finding releases a flagged pair. Otherwise stop. |
 | `access.json` | Exact `phase` and `predecessor` from the dossier, `disclosure` set to `none` and a nonempty `events` custody log. Record roles, access, times and applicable blinding. |
-| `custody.json` | Complete the current dossier. Keep all pins unchanged. Bind the preceding files by SHA-256, the five distinct names, eight substantive review entries, rights, backup, tool and host checks, dissent and disposition. Use UTC timestamps ending in Z and `expires` in Unix seconds within 36 hours. Use a unique `record_id`. A pending or negative disposition cannot run. |
+| `custody.json` | Complete the current dossier. Keep all pins unchanged. Bind the preceding files by SHA-256, the six distinct names (author, reviewer, implementation reviewer, custodian, verifier and operator), eight substantive review entries, rights, backup, tool and host checks, dissent and disposition. Use UTC timestamps ending in Z and `expires` in Unix seconds within 36 hours. Use a unique `record_id`. The `excluded-` prefix is reserved for software tests. A pending or negative disposition cannot run. |
 | `custody.json.sig` | Detached signature by the authorized independent custodian on the exact bytes, using `ssh-keygen -Y sign -f $custodianKey -n dits-custody-v1 $file` on their signing device. The dossier contains only the custodian's bare public key. |
 
 Do not edit a signed packet. Preserve each version separately. Review
@@ -464,7 +472,8 @@ under the permanent record policy. Do not silently replace the draft.
 Use the same pinned interpreter and checkout for every step. Prepare one
 phase with `& $python -B -E -m research.assisted phase (Join-Path $state 'intake\custody.json')`.
 This validates and mirrors intake and proposes a plan. Inspect the returned
-subject. Apply the three signature steps above for that exact subject.
+subject. Apply `review`, `implementation`, `budget` and `execute` in
+order for that exact subject. A new phase requires a new packet and decisions.
 The financial decision is for zero API usage and bounded local resources.
 
 ```powershell
@@ -492,3 +501,24 @@ A lost lease must be accounted for before a retry. Never use a new run to
 repeat a test or change thresholds. A permanent fault, expired approval,
 uncertain custody or a late interruption requires quarantine and review.
 No command can turn an offline phase into an approved publication.
+
+Use the authenticated dashboard's **Offline phases** section or
+`& $python -B -E -m research.assisted status` to find sealed attempt IDs,
+counts, resource charges and outcome hashes. With the protected copies
+mounted and the same checkout, verify a receipt without running a worker.
+
+```powershell
+$attempt = Read-Host 'Sealed attempt ID'
+& $python -B -E -m research.assisted verify-attempt $attempt
+if ($LASTEXITCODE) { throw 'Quarantine receipt and inspect both copies' }
+```
+
+If the supervisor disappeared with an open attempt and authority is
+still valid, recover the same job. Its first invocation seals the lapse.
+Inspect the resulting manifest before any eligible resume. Never retry
+a disclosed panel. If authority has expired, confirm the worker is gone,
+wait at least 90 seconds after both deadlines and use
+`& $python -B -E -m research.assisted seal-interruption $attempt`
+with the **open** attempt ID. This writes a terminal, non-retryable record.
+Review it with `verify-attempt`. A refused close requires investigation,
+never deletion, editing or a replacement attempt.

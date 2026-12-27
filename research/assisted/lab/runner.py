@@ -37,7 +37,7 @@ class Phase:
             NOT EXISTS(SELECT 1 FROM outcomes WHERE attempt=?)""", (self.attempt, self.job, self.attempt)).fetchone()
         r.require(attempt, "no matching open phase")
         self.state = reg.state_path(db)
-        self.vault = a.Vault(*reg.roots(self.state), self.limits["storage_bytes"]-4*1024**2, guard=self.tick)
+        self.vault = a.Vault(*reg.roots(self.state), self.limits["storage_bytes"]-a.TERMINAL_SPACE, guard=self.tick)
         self.manifest = a.validate(self.vault.load(r.parse(attempt[0])))
         r.require(self.manifest["status"] == "planned" and self.phase == self.manifest["phase"]
                   and self.manifest["attempt_id"] == self.attempt, "wrong phase manifest")
@@ -160,10 +160,17 @@ def worker_main(db, packet):
         return 0
     except Exception as exc:
         if phase:
+            # Store a location without traceback locals, paths, command lines
+            # or exception arguments from third-party software.
+            import traceback
+            frames = [{"function": frame.f_code.co_name, "line": number}
+                      for frame, number in traceback.walk_tb(exc.__traceback__)
+                      if frame.f_globals.get("__package__") == __package__]
             reason = str(exc) if isinstance(exc, r.Invalid) else type(exc).__name__
             with ledger.atomic(db):
                 ledger.event(db, phase.job, "experimental interruption", {
-                    "fault": reason, "attempt": phase.attempt, "last_unit": next(reversed(phase.verified), None)})
+                    "fault": reason, "frames": frames[-8:], "attempt": phase.attempt,
+                    "last_unit": next(reversed(phase.verified), None)})
         return 75 if isinstance(exc, (InterruptedError, TimeoutError, BrokenPipeError)) else 1
     finally:
         db.close()
