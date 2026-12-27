@@ -454,3 +454,48 @@ offline clearance and independently restored storage. Clock resolution,
 calibration overlap, audit coverage and the full pass schedule require review.
 No scientific run, source acquisition, service call from the engine,
 signature, enrollment or deployment occurred.
+
+### Private custody receipt for review preparation
+
+The [assignment and review documents](review-0004-r01/README.md) are
+frozen at `f53da0aa60ef9db32422b32dc79fcad5bd9f1985`.
+The receipt below binds the separate custody copy to that documentation
+revision. It records packaging only. It supplies no personal opinion,
+signature, scientific decision, publication authority or execution right.
+
+| Protected local reference | Value |
+| --- | --- |
+| Parent | `DITS-INV-0004-R01-DRAFT-01` |
+| Review package | `DITS-INV-0004-R01-REVIEW-PREP-01` |
+| Locator relative to the candidate checkout | `research/artifacts/excluded-0004/independent-r01-24d9113e/contents.json` |
+| Immutable ID | `sha256:458bac19c020628507b11f379c9e345e5d0f737812ff1b7561f470b98ce16919` |
+| SHA-256 on 3,075 raw bytes | `458bac19c020628507b11f379c9e345e5d0f737812ff1b7561f470b98ce16919` |
+| Origin | Raw Git objects at the [pinned revisions](review-0004-r01/pins.json), existing excluded software receipts and counters, local host observations and distribution instructions. No new scientific inputs. |
+
+Check the outer digest against this record from a trusted checkout **before**
+using `START-HERE.txt`. The index binds all five private files by digest,
+size and provenance. Preserve the original files. Do not issue the whole
+folder to either reviewer. Provide only the respective first-reading ZIP
+and its verified digest. Keep the challenge sealed until both independently
+signed initial opinions have been verified. Never submit an opinion as
+a job authorization.
+
+| Private ZIP | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `A-first-reading.zip` | 108,566 | `d103ed638679ea2e09c129c1b101d91b15e3e1e5973304b5ac13f7a5e3365670` |
+| `B-first-reading.zip` | 563,638 | `f30993cc9781f936612eb6d4fb27f1872c0e9f720a86327d6d9be6436efcd414` |
+| `challenge.zip` | 577,618 | `3091bbc9d7e6115dba1630a1c72ed5aab9cf536815e83a3ebe9b28c7b5fff77b` |
+
+Python ZIP validation and a separate PowerShell and .NET readback
+verified the three archives and all 229 payload entries. The checks
+covered role separation, six unchanged registered files, raw bytes,
+member sizes and provenance. All 384 timing-counter projections match
+their archived excluded source records. The delivery folder and six
+files showed no reparse points or allow entries for Everyone,
+Authenticated Users or the local Users group. This limited access check
+does not certify a research host or independent archival storage.
+
+The candidate still reported review required, four registrations, no
+enrolled operator, no jobs and zero provider entries. No historical
+index row or decision changed. Record any future independent dispositions
+as new events under the [permanent record policy](../../../research/RECORDS.md).
