@@ -1,0 +1,809 @@
+[
+  {
+    "path": "/about",
+    "redirect": null,
+    "status": 200,
+    "title": "About Dits - Open, Local-First Asset History",
+    "description": "Why Dits is building open, local-first version control and reproducible history for large media and asset pipelines."
+  },
+  {
+    "path": "/ai/about",
+    "redirect": null,
+    "status": 200,
+    "title": "About Dits for AI Research",
+    "description": "Why model and dataset workflows are a research application of the Dits asset-history thesis, not a second shipped product."
+  },
+  {
+    "path": "/ai/benchmarks",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits AI Research Benchmarks",
+    "description": "The AI-specific benchmark evidence Dits has and the model, checkpoint, and dataset workloads still required."
+  },
+  {
+    "path": "/ai/docs/cli",
+    "redirect": "/ai/docs",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/concepts/addressing",
+    "redirect": "/ai/how-it-works",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/concepts/chunking",
+    "redirect": "/ai/how-it-works",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/concepts/content-addressing",
+    "redirect": "/ai/how-it-works",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/concepts/derivation",
+    "redirect": "/ai/how-it-works",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/concepts/similarity",
+    "redirect": "/ai/how-it-works",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/concepts/tensor-chunking",
+    "redirect": "/ai/how-it-works",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/getting-started",
+    "redirect": "/ai/docs",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/installation",
+    "redirect": "/docs/installation",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits for AI Research Notes",
+    "description": "Open questions and design constraints for applying the Dits exact-history and derivation model to AI and scientific artifacts.",
+    "heading": "Research notes"
+  },
+  {
+    "path": "/ai/docs/roadmap",
+    "redirect": "/docs/roadmap",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/why-dits",
+    "redirect": "/ai/docs",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/workflows/checkpoints",
+    "redirect": "/ai/docs",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/workflows/datasets",
+    "redirect": "/ai/docs",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/docs/workflows/variants",
+    "redirect": "/ai/docs",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/ai/faq",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits for AI Research FAQ",
+    "description": "Current boundaries and open questions for applying Dits to model, checkpoint, dataset, and research artifacts."
+  },
+  {
+    "path": "/ai/how-it-works",
+    "redirect": null,
+    "status": 200,
+    "title": "How the Dits AI Research Model Works",
+    "description": "Exact content identity, optional similarity indexes, and reproducible derivation for AI artifacts—with current and roadmap boundaries."
+  },
+  {
+    "path": "/ai",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits for AI Research - Models, Datasets & Derivation",
+    "description": "A Dits research track exploring exact history and reproducible derivation for model, dataset, and scientific artifacts. Not a separate shipped product."
+  },
+  {
+    "path": "/benchmarks",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Benchmarks - Reproducible Performance Evidence",
+    "description": "Measured Dits component and local repository benchmarks, their environment and limitations, and the evidence still needed."
+  },
+  {
+    "path": "/community",
+    "redirect": null,
+    "status": 200,
+    "title": "Help Shape Dits - Early Open-Source Project",
+    "description": "Evaluate the Dits alpha, report reproducible issues, improve documentation, and contribute tests or code on GitHub."
+  },
+  {
+    "path": "/contact",
+    "redirect": null,
+    "status": 200,
+    "title": "Contact the Dits Open-Source Project",
+    "description": "Ask a Dits question, report a reproducible bug, or request private follow-up for a security concern."
+  },
+  {
+    "path": "/docs/advanced/encryption",
+    "redirect": null,
+    "status": 200,
+    "title": "Repository Encryption - Disabled in the Alpha",
+    "description": "Current alpha status and fail-closed behavior for the retired Dits repository-encryption experiment.",
+    "heading": "Repository encryption is disabled"
+  },
+  {
+    "path": "/docs/advanced/performance",
+    "redirect": "/benchmarks",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/advanced/proxies",
+    "redirect": "/docs/roadmap",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/advanced/storage-tiers",
+    "redirect": null,
+    "status": 200,
+    "title": "Experimental Local Lifecycle Storage",
+    "description": "Current local freeze/thaw experiment and its boundary: no cloud tiering, transparent remote hydration, cost model, or access-time guarantee.",
+    "heading": "Local Lifecycle Storage"
+  },
+  {
+    "path": "/docs/advanced/submodules",
+    "redirect": "/docs/roadmap",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/advanced/vfs",
+    "redirect": "/docs/roadmap",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/advanced/video",
+    "redirect": "/docs/roadmap",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/api/cicd",
+    "redirect": null,
+    "status": 200,
+    "title": "CI/CD Integration Design",
+    "description": "Design archive for possible future Dits CI/CD integration; no native runner integration, remote service, or deployment workflow is shipped.",
+    "heading": "CI/CD Integration Design"
+  },
+  {
+    "path": "/docs/api/rest",
+    "redirect": null,
+    "status": 200,
+    "title": "REST API Design Boundary",
+    "description": "Design archive for a possible future Dits REST API; no hosted endpoint, token system, or production API is available.",
+    "heading": "REST API Design Boundary"
+  },
+  {
+    "path": "/docs/api/sdks",
+    "redirect": null,
+    "status": 200,
+    "title": "Public SDK Design Boundary",
+    "description": "Design archive for possible future Dits SDKs; no supported JavaScript, Python, Go, or Rust SDK package is published.",
+    "heading": "Public SDK Design Boundary"
+  },
+  {
+    "path": "/docs/api/webhooks",
+    "redirect": null,
+    "status": 200,
+    "title": "Webhook and Event Design Boundary",
+    "description": "Design archive for a possible future Dits event service; no webhook delivery, endpoint registration, or signed event stream is shipped.",
+    "heading": "Webhook and Event Design Boundary"
+  },
+  {
+    "path": "/docs/api/wire",
+    "redirect": null,
+    "status": 200,
+    "title": "Wire Protocol Design Boundary",
+    "description": "Design requirements for a public protocol beyond the experimental one-way receiver.",
+    "heading": "Wire Protocol Design Boundary"
+  },
+  {
+    "path": "/docs/architecture/algorithms",
+    "redirect": "/docs/architecture",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/architecture/data-structures",
+    "redirect": "/docs/architecture",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/architecture/internals",
+    "redirect": "/docs/architecture",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/architecture",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Active Architecture",
+    "description": "The current local-first Rust workspace, module boundaries, trust core, experimental media paths, and future remote protocol boundary.",
+    "heading": "Active architecture"
+  },
+  {
+    "path": "/docs/architecture/protocol",
+    "redirect": "/docs/roadmap",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/architecture/security",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Security Model - Local Alpha",
+    "description": "The current Dits trust boundary, integrity checks, disabled encryption, limited transfer paths, telemetry behavior, and safe evaluation guidance.",
+    "heading": "Security model"
+  },
+  {
+    "path": "/docs/benchmarks",
+    "redirect": "/benchmarks",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/cli/advanced",
+    "redirect": null,
+    "status": 200,
+    "title": "Advanced CLI Commands",
+    "description": "Current integrity and read-only maintenance commands, plus clearly labeled low-level roadmap work.",
+    "heading": "Advanced Commands"
+  },
+  {
+    "path": "/docs/cli/audit",
+    "redirect": null,
+    "status": 200,
+    "title": "Local Audit Commands",
+    "description": "Inspect, summarize, and export the local alpha audit log without compliance claims.",
+    "heading": "Local Audit Commands"
+  },
+  {
+    "path": "/docs/cli/branches",
+    "redirect": null,
+    "status": 200,
+    "title": "Branch and History Editing Commands",
+    "description": "Current local branch, checkout, merge, rebase, cherry-pick, and tag syntax for Dits.",
+    "heading": "Branch and History Editing"
+  },
+  {
+    "path": "/docs/cli/dependencies",
+    "redirect": null,
+    "status": 200,
+    "title": "Experimental Dependency Commands",
+    "description": "Exact alpha syntax and parser limits for local Dits project-dependency inspection.",
+    "heading": "Project dependency commands"
+  },
+  {
+    "path": "/docs/cli/diff",
+    "redirect": null,
+    "status": 200,
+    "title": "Local Diff Command",
+    "description": "Current alpha syntax and limits for working-tree and staged Dits diffs.",
+    "heading": "Local diff"
+  },
+  {
+    "path": "/docs/cli/encryption",
+    "redirect": "/docs/advanced/encryption",
+    "status": 308,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/cli/files",
+    "redirect": null,
+    "status": 200,
+    "title": "Local File Commands",
+    "description": "Current add, restore, commit, stash, clean, and archive syntax for local Dits repositories.",
+    "heading": "Local File Commands"
+  },
+  {
+    "path": "/docs/cli/history",
+    "redirect": null,
+    "status": 200,
+    "title": "Local History Commands",
+    "description": "Current local log, show, diff, blame, reflog, and bisect syntax for Dits.",
+    "heading": "Local history commands"
+  },
+  {
+    "path": "/docs/cli/locks",
+    "redirect": null,
+    "status": 200,
+    "title": "Local Lock Commands",
+    "description": "Create, inspect, and release advisory lock records in one local Dits repository.",
+    "heading": "Local Lock Commands"
+  },
+  {
+    "path": "/docs/cli/maintenance",
+    "redirect": null,
+    "status": 200,
+    "title": "Local Maintenance Commands",
+    "description": "Current read-only garbage-collection reporting, integrity checks, repository statistics, file inspection, and configuration syntax.",
+    "heading": "Local Maintenance Commands"
+  },
+  {
+    "path": "/docs/cli/metadata",
+    "redirect": null,
+    "status": 200,
+    "title": "Local Metadata Commands",
+    "description": "Current local metadata scan, show, and list syntax with extractor limits.",
+    "heading": "Local metadata commands"
+  },
+  {
+    "path": "/docs/cli/p2p",
+    "redirect": null,
+    "status": 200,
+    "title": "P2P Commands - Disabled Alpha Scaffolding",
+    "description": "Current behavior of the disabled Dits P2P command surface and the safety gates required before peer transfer can ship.",
+    "heading": "P2P commands"
+  },
+  {
+    "path": "/docs/cli/proxies",
+    "redirect": null,
+    "status": 200,
+    "title": "Experimental Local Proxy Commands",
+    "description": "Exact local proxy-generation syntax, dependencies, and alpha limits.",
+    "heading": "Local proxy commands"
+  },
+  {
+    "path": "/docs/cli/remotes",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Remote Commands - Alpha Status",
+    "description": "Configure a local remote, preview an incoming branch and receive verified objects from a trusted source.",
+    "heading": "Remote commands: alpha status"
+  },
+  {
+    "path": "/docs/cli/repository",
+    "redirect": null,
+    "status": 200,
+    "title": "Repository Commands",
+    "description": "Initialize, inspect, and locally clone Dits repositories, with the remote configuration boundary made explicit.",
+    "heading": "Repository Commands"
+  },
+  {
+    "path": "/docs/cli/stash",
+    "redirect": null,
+    "status": 200,
+    "title": "Local Stash Command",
+    "description": "Current alpha stash actions, numeric selection, and recovery limits.",
+    "heading": "Local stash"
+  },
+  {
+    "path": "/docs/cli/storage",
+    "redirect": null,
+    "status": 200,
+    "title": "Experimental Local Lifecycle Commands",
+    "description": "Actual freeze, thaw, status, and policy syntax for the local lifecycle experiment; no cloud storage movement or speed guarantee.",
+    "heading": "Local Lifecycle Commands"
+  },
+  {
+    "path": "/docs/cli/tags",
+    "redirect": "/docs/cli-reference",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/cli/vfs",
+    "redirect": null,
+    "status": 200,
+    "title": "Experimental Local FUSE Commands",
+    "description": "Current feature-gated, read-only local FUSE mount boundary; no remote hydration or access-performance guarantee.",
+    "heading": "Local FUSE Mount"
+  },
+  {
+    "path": "/docs/cli/video",
+    "redirect": null,
+    "status": 200,
+    "title": "Experimental Video Commands",
+    "description": "Exact syntax and fidelity boundaries for local MP4, segmentation, and timeline experiments.",
+    "heading": "Video and timeline experiments"
+  },
+  {
+    "path": "/docs/cli-reference",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits CLI Reference - Alpha Commands and Status",
+    "description": "Command reference for the Dits alpha, with supported local operations, experimental features, and disabled commands labeled explicitly.",
+    "heading": "CLI Reference"
+  },
+  {
+    "path": "/docs/code-of-conduct",
+    "redirect": null,
+    "status": 200,
+    "title": "Code of Conduct",
+    "description": "Community guidelines and code of conduct for the Dits project",
+    "heading": "Code of Conduct"
+  },
+  {
+    "path": "/docs/concepts/branching",
+    "redirect": null,
+    "status": 200,
+    "title": "Branches and Merges in Dits",
+    "description": "Local branch, switch, merge, rebase, and binary-conflict concepts in the Dits alpha.",
+    "heading": "Branches and merges"
+  },
+  {
+    "path": "/docs/concepts/chunking",
+    "redirect": null,
+    "status": 200,
+    "title": "Chunking and Deduplication in Dits",
+    "description": "How Dits uses FastCDC and exact BLAKE3 identities, where chunk reuse helps, and where it does not.",
+    "heading": "Chunking and deduplication"
+  },
+  {
+    "path": "/docs/concepts/commits",
+    "redirect": null,
+    "status": 200,
+    "title": "Commits and History in Dits",
+    "description": "How local Dits commits connect project snapshots, parents, authorship metadata, and refs.",
+    "heading": "Commits and history"
+  },
+  {
+    "path": "/docs/concepts/content-addressing",
+    "redirect": null,
+    "status": 200,
+    "title": "Content Addressing in Dits",
+    "description": "How exact BLAKE3 identities, verification, manifests, and atomic storage fit together in the Dits local alpha.",
+    "heading": "Content addressing"
+  },
+  {
+    "path": "/docs/concepts",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Core Concepts",
+    "description": "The repository, object, chunk, manifest, history, exact-identity, and derivation concepts behind the Dits local alpha.",
+    "heading": "The Dits mental model"
+  },
+  {
+    "path": "/docs/concepts/peer-to-peer",
+    "redirect": null,
+    "status": 200,
+    "title": "Peer-to-Peer Design Boundary",
+    "description": "Design archive for possible future Dits peer exchange; all current P2P operations fail closed and transfer no data.",
+    "heading": "Peer-to-Peer Design Boundary"
+  },
+  {
+    "path": "/docs/concepts/repositories",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Repositories",
+    "description": "The local working tree, metadata, object store, index, history, and refs that make up a Dits repository.",
+    "heading": "Repositories"
+  },
+  {
+    "path": "/docs/configuration/env",
+    "redirect": null,
+    "status": 200,
+    "title": "Environment Variables",
+    "description": "Environment variables actually read or supplied by the Dits alpha",
+    "heading": "Environment Variables"
+  },
+  {
+    "path": "/docs/configuration/global",
+    "redirect": null,
+    "status": 200,
+    "title": "Global Configuration",
+    "description": "The global Dits TOML file and its current-alpha runtime effects",
+    "heading": "Global Configuration"
+  },
+  {
+    "path": "/docs/configuration",
+    "redirect": null,
+    "status": 200,
+    "title": "Configuration",
+    "description": "Current-alpha Dits configuration files, keys, and runtime effects",
+    "heading": "Configuration"
+  },
+  {
+    "path": "/docs/configuration/repository",
+    "redirect": null,
+    "status": 200,
+    "title": "Repository Configuration",
+    "description": "Repository-local Dits configuration and chunking settings",
+    "heading": "Repository Configuration"
+  },
+  {
+    "path": "/docs/contributing",
+    "redirect": null,
+    "status": 200,
+    "title": "Contributing to Dits",
+    "description": "High-value contribution areas, product-truth rules, and the Dits pull-request verification checklist.",
+    "heading": "Contributing to Dits"
+  },
+  {
+    "path": "/docs/deployment/cloud",
+    "redirect": null,
+    "status": 200,
+    "title": "Cloud Deployment Design Boundary",
+    "description": "Design archive for possible future cloud deployment targets; Dits has no supported AWS, Google Cloud, or Azure service deployment.",
+    "heading": "Cloud Deployment Design Boundary"
+  },
+  {
+    "path": "/docs/deployment/docker",
+    "redirect": null,
+    "status": 200,
+    "title": "Container Packaging Boundary",
+    "description": "Current source-build container boundary and future service design; no official Dits server image or production Compose deployment is published.",
+    "heading": "Container Packaging Boundary"
+  },
+  {
+    "path": "/docs/deployment/kubernetes",
+    "redirect": null,
+    "status": 200,
+    "title": "Kubernetes Deployment Design Boundary",
+    "description": "Design archive for possible future Kubernetes targets; no supported Dits chart, operator, or production service is shipped.",
+    "heading": "Kubernetes Deployment Design Boundary"
+  },
+  {
+    "path": "/docs/deployment",
+    "redirect": null,
+    "status": 200,
+    "title": "Hosted Deployment Design Boundary",
+    "description": "Design archive for a possible future hosted Dits service; no production server distribution or managed deployment is available.",
+    "heading": "Hosted Deployment Design Boundary"
+  },
+  {
+    "path": "/docs/deployment/self-hosting",
+    "redirect": null,
+    "status": 200,
+    "title": "Self-Hosting Design Boundary",
+    "description": "Design archive for a possible future self-hosted Dits service; no deployable authenticated repository server is available.",
+    "heading": "Self-Hosting Design Boundary"
+  },
+  {
+    "path": "/docs/development",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Development Setup",
+    "description": "Build and test the current Dits Rust CLI and TanStack Start website workspace.",
+    "heading": "Development setup"
+  },
+  {
+    "path": "/docs/examples",
+    "redirect": "/docs/getting-started",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/getting-started",
+    "redirect": null,
+    "status": 200,
+    "title": "Getting Started with the Dits Local Alpha",
+    "description": "Install Dits from npm, create a safe local evaluation repository, commit files, inspect history, and verify a restored snapshot.",
+    "heading": "Evaluate Dits locally"
+  },
+  {
+    "path": "/docs/guides/backup-recovery",
+    "redirect": "/docs/roadmap",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/guides/collaboration",
+    "redirect": "/docs/roadmap",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/guides/ditsignore",
+    "redirect": null,
+    "status": 200,
+    "title": "Ditsignore - Ignoring Files",
+    "description": "Learn how to ignore files and directories in Dits repositories",
+    "heading": "Ignoring Files with .ditsignore"
+  },
+  {
+    "path": "/docs/guides/faq",
+    "redirect": "/faq",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/guides/glossary",
+    "redirect": null,
+    "status": 200,
+    "title": "Glossary - Terminology",
+    "description": "Definitions of key terms and concepts used in Dits",
+    "heading": "Glossary"
+  },
+  {
+    "path": "/docs/guides/hooks",
+    "redirect": null,
+    "status": 200,
+    "title": "Manual Local Hooks",
+    "description": "Current manual hook installation and execution boundary in the Dits alpha.",
+    "heading": "Manual local hooks"
+  },
+  {
+    "path": "/docs/guides/large-files",
+    "redirect": "/docs/concepts",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/guides/migration",
+    "redirect": "/docs/why-dits",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/guides/workflows",
+    "redirect": "/docs/getting-started",
+    "status": 307,
+    "title": null,
+    "description": null
+  },
+  {
+    "path": "/docs/installation",
+    "redirect": null,
+    "status": 200,
+    "title": "Install Dits v0.1.5",
+    "description": "Install the Dits local alpha from the published npm package or build the Rust workspace from source.",
+    "heading": "Installation"
+  },
+  {
+    "path": "/docs",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Documentation - Local Alpha and Product Design",
+    "description": "Documentation for the Dits local alpha, including getting started, CLI reference, concepts, architecture, maturity, and roadmap.",
+    "heading": "Build from product truth"
+  },
+  {
+    "path": "/docs/roadmap",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Status and Roadmap",
+    "description": "What the Dits local alpha can do, its current limitations, and the dependency-ordered gates to formats, semantic media, and collaboration.",
+    "heading": "Status and roadmap"
+  },
+  {
+    "path": "/docs/testing",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits Testing and Evidence",
+    "description": "How to run the current Dits tests and the correctness, compatibility, recovery, and conformance evidence still required.",
+    "heading": "Testing and evidence"
+  },
+  {
+    "path": "/docs/troubleshooting",
+    "redirect": null,
+    "status": 200,
+    "title": "Troubleshooting the Dits Alpha",
+    "description": "Current troubleshooting guidance for package targets, local repositories, integrity checks, experimental transfer limits, report-only GC, and experimental paths.",
+    "heading": "Troubleshooting the Alpha"
+  },
+  {
+    "path": "/docs/why-dits",
+    "redirect": null,
+    "status": 200,
+    "title": "Why Evaluate Dits - Fit, Trade-offs, and Alternatives",
+    "description": "When the Dits local alpha may be worth evaluating, when to keep Git LFS, Xet, Perforce, a cloud drive, or a review platform, and what Dits still must prove.",
+    "heading": "Why evaluate Dits?"
+  },
+  {
+    "path": "/download",
+    "redirect": null,
+    "status": 200,
+    "title": "Install Dits - Local Alpha",
+    "description": "Install the Dits v0.1.5 local alpha from npm or build the open-source Rust CLI directly."
+  },
+  {
+    "path": "/faq",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits FAQ - Current Capabilities and Roadmap",
+    "description": "Straight answers about the Dits local alpha, its audience, comparison with Git LFS and Xet, production readiness, and collaboration roadmap."
+  },
+  {
+    "path": "/how-it-works",
+    "redirect": null,
+    "status": 200,
+    "title": "How Dits Works - Objects, History, and Media Graphs",
+    "description": "How the Dits local alpha chunks and addresses large assets, records exact history, and plans to add reproducible media derivation and verified collaboration."
+  },
+  {
+    "path": "/license",
+    "redirect": null,
+    "status": 200,
+    "title": "License - Apache-2.0 OR MIT",
+    "description": "Dits is free and open source, dual-licensed under the Apache License 2.0 or the MIT License. Use it under whichever license suits your project."
+  },
+  {
+    "path": "/",
+    "redirect": null,
+    "status": 200,
+    "title": "Dits - Local-First Version Control for Media & Assets",
+    "description": "Dits is open, local-first version control for large media and asset pipelines. Evaluate the local alpha and help shape its open format."
+  },
+  {
+    "path": "/playground",
+    "redirect": null,
+    "status": 200,
+    "title": "Playground - Run the Dits Engine in Your Browser",
+    "description": "Use the Dits WebAssembly engine locally in your browser to inspect content-defined chunk identities and exact reuse across controlled edits."
+  },
+  {
+    "path": "/privacy",
+    "redirect": null,
+    "status": 200,
+    "title": "Privacy - Dits Website and Local Playground",
+    "description": "How the Dits website and browser playground handle data, external links, and standard hosting logs."
+  }
+]

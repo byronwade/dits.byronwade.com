@@ -499,8 +499,8 @@ class Publication(unittest.TestCase):
         # Never start a real child process or use provider credentials here.
         site = delivery.Website()
         web = self.root / "checkout/apps/web"
-        (web / ".next").mkdir(parents=True)
-        (web / ".next/BUILD_ID").write_text("fake-build")
+        (web / "dist").mkdir(parents=True)
+        (web / "dist/BUILD_ID").write_text("fake-build")
         fake = {"CLOUDFLARE_ACCOUNT_ID": "fixture", "CLOUDFLARE_API_TOKEN": "fixture"}
         with patch.object(delivery, "WEB", web), patch.object(delivery, "preflight"), \
                 patch.dict(delivery.os.environ, fake, clear=True), \
@@ -510,10 +510,11 @@ class Publication(unittest.TestCase):
             self.assertEqual(site.build("production"), "fake-build")
             self.assertEqual(site.deploy(), UUID)
             build, local, dispatch = run.call_args_list
-            for call, action in ((build, "build"), (dispatch, "deploy")):
-                self.assertEqual(call.kwargs["cwd"], web)
-                self.assertEqual(call.args[0], [site.node, site.cloud, action, "--config", "wrangler.jsonc"])
+            self.assertEqual(build.kwargs["cwd"], web)
+            self.assertEqual(build.args[0], [site.node, site.vite_bin, "build"])
             self.assertEqual(local.args[0][1], ROOT / "scripts/test_research_worker.mjs")
+            self.assertEqual(dispatch.kwargs["cwd"], web)
+            self.assertEqual(dispatch.args[0], [site.node, site.wrangler_bin, "deploy", "--config", "dist/server/wrangler.json"])
             for key in fake:
                 self.assertNotIn(key, build.kwargs["env"])
                 self.assertNotIn(key, local.kwargs["env"])

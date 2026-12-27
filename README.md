@@ -246,6 +246,50 @@ queues, or open the appropriate
 If this is a problem you want solved, **[star Dits](https://github.com/byronwade/dits)**
 to follow its progress and help the right builders find it.
 
+## Architecture and local development
+
+The product boundary is deliberately small:
+
+| Path | Responsibility |
+|---|---|
+| `packages/dits-core` | Deterministic chunking and hashing shared by CLI and playground |
+| `apps/cli` | The Rust library and `dits` command-line product |
+| `packages/dits-wasm` | Standalone browser wrapper around the same core |
+| `apps/web` | TanStack Start documentation, marketing, and local WASM playground |
+| `legacy/backend-crates` | Historical research, outside the active workspace |
+
+The [website](apps/web/README.md) runs as one Cloudflare Worker,
+`dits-byronwade-com-origin`, using TanStack Start, Vite, React, and Tailwind CSS v4.
+Its 107 page URLs retain the documentation layouts, research boundaries, and
+redirects. Routes split their JavaScript automatically; the playground and syntax
+highlighter load on demand. Benchmark pages render committed evidence through
+server functions. The website does not provide a hosted repository service.
+
+For web development, use Node.js **22.12 or newer** and npm from the repository root:
+
+```sh
+npm ci
+npm --workspace apps/web run dev
+```
+
+The committed WASM artifact means ordinary website builds need no Rust toolchain.
+After changing the engine, regenerate it with `npm --workspace apps/web run build:wasm`
+(requires Rust, the `wasm32-unknown-unknown` target, and `wasm-pack`). For CLI work,
+start with `cargo build --locked -p dits` and the [contributing guide](CONTRIBUTING.md).
+
+```sh
+npm --workspace apps/web run test:ci
+npm --workspace apps/web run lint
+npm --workspace apps/web test
+npm --workspace apps/web run build
+npm --workspace apps/web run preview
+# In another terminal, with the preview running:
+npm --workspace apps/web run test:smoke
+```
+
+Stop preview with Ctrl+C. See the [web guide](apps/web/README.md) for Worker output,
+cache and CSP policy, route checks, and deployment after review.
+
 ## Project map
 
 | Start here | Purpose |

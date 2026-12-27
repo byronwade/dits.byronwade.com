@@ -50,7 +50,7 @@ function Button({
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   // When `render` swaps the underlying element for a non-<button> (e.g. a
-  // Next.js <Link> that renders an <a>), Base UI requires `nativeButton={false}`
+  // TanStack <Link> that renders an <a>), Base UI requires `nativeButton={false}`
   // to keep correct button semantics. Infer it from the render target unless the
   // caller set it explicitly.
   const resolvedNativeButton =

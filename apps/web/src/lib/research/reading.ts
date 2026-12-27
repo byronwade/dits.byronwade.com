@@ -1,4 +1,4 @@
-import type { Edition, Milestone, Report, Study } from "./catalog.server";
+import type { Edition, Milestone, Report, Study } from "./catalog";
 
 export const labels = { prefix: "Prefix", middle: "Middle", suffix: "Suffix" };
 export const positions = { prefix: "at the start", middle: "halfway through", suffix: "at the end" };

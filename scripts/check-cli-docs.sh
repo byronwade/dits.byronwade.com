@@ -31,7 +31,7 @@ COMMANDS="$("$BIN" --help 2>/dev/null \
 
 # The site renders its table and JSON-LD from the same rows. Group telemetry
 # subcommands by the top-level token emitted by clap.
-WEB_REF="apps/web/src/app/docs/cli-reference/page.tsx"
+WEB_REF="apps/web/src/routes/docs.cli-reference.tsx"
 web_commands="$(sed -nE 's/^[[:space:]]*\{ name: "([a-z0-9-]+)( [^"]*)?", description: .*$/\1/p' "$WEB_REF")"
 
 count=0

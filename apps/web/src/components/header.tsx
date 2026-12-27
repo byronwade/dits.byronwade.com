@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { Link } from "@tanstack/react-router";
+
+import { useLocation } from "@tanstack/react-router";
 import { Menu } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -107,8 +107,8 @@ function DockNav({
           return (
             <Link
               key={item.href}
-              href={item.href}
-              prefetch={false}
+              to={item.href}
+              preload={false}
               ref={(el) => {
                 itemRefs.current[i] = el;
               }}
@@ -147,7 +147,7 @@ function DockNav({
  * - MUST: Respects prefers-reduced-motion (indicator transition disabled)
  */
 export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}) {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const product = getProduct(pathname);
   const navItems = product.nav;
   const active = activeIndex(navItems, pathname);
@@ -167,19 +167,18 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
           {/* Logo and focused product wordmark. */}
           <div className="flex items-center gap-2.5">
             <Link
-              href={product.home}
-              prefetch={false}
+              to={product.home}
+              preload={false}
               aria-label={`${product.name} — Go to homepage`}
               className="group flex w-fit items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <Image
+              <img
                 src="/dits.png"
-                unoptimized
                 alt="Dits Logo"
                 width={32}
                 height={32}
                 className="h-8 w-8 object-contain transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-105"
-                priority
+                fetchPriority="high"
               />
               <span className="text-base font-bold tracking-tight text-foreground">
                 {product.name}
@@ -200,11 +199,11 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
               className="text-muted-foreground hover:text-foreground"
               aria-label="View Dits on GitHub (opens in new tab)"
               render={
-                <Link
-                  href="https://github.com/byronwade/dits.byronwade.com"
+                <a
+                  href="https://github.com/byronwade/dits"
                   target="_blank"
                   rel="noopener noreferrer"
-                  prefetch={false}
+
                   aria-label="View Dits on GitHub (opens in new tab)"
                 />
               }
@@ -217,11 +216,11 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
             <Button
               className="hidden sm:inline-flex"
               render={
-                <Link
-                  href="https://github.com/byronwade/dits.byronwade.com"
+                <a
+                  href="https://github.com/byronwade/dits"
                   target="_blank"
                   rel="noopener noreferrer"
-                  prefetch={false} aria-label="Star on GitHub" />
+                   aria-label="Star on GitHub" />
               }
             >
               <GithubIcon data-icon="inline-start" />
@@ -263,8 +262,8 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
                       return (
                         <Link
                           key={item.href}
-                          href={item.href}
-                          prefetch={false}
+                          to={item.href}
+                          preload={false}
                           onClick={() => setMenuOpen(false)}
                           aria-current={itemActive ? "page" : undefined}
                           className={cn(
@@ -280,17 +279,17 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
                     })}
                   </div>
 
-                  <Link
-                    href="https://github.com/byronwade/dits.byronwade.com"
+                  <a
+                    href="https://github.com/byronwade/dits"
                     target="_blank"
                     rel="noopener noreferrer"
-                    prefetch={false}
+
                     onClick={() => setMenuOpen(false)}
                     className="mt-6 flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <GithubIcon data-icon="inline-start" />
                     Star on GitHub
-                  </Link>
+                  </a>
                 </nav>
               </SheetContent>
             </Sheet>

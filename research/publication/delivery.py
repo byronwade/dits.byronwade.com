@@ -1,4 +1,4 @@
-"""Finite, resumable delivery to the existing Next.js site and OpenNext deployment."""
+"""Finite, resumable delivery to the existing TanStack Start + Vite site and Cloudflare Worker deployment."""
 from __future__ import annotations
 
 import http.client
@@ -20,9 +20,8 @@ from .records import ROOT, Invalid, digest, encode, git, parse, require, sha, ut
 WEB = ROOT / "apps/web"
 CATALOG = WEB / "src/lib/research/catalog.json"
 PRODUCTION = "https://dits.byronwade.com"
-# Use the same reviewed origin for OpenNext and the local acceptance check.
-# Wrangler discovery can otherwise follow a generated deployment redirect.
-WORKER_CONFIG = ("--config", "wrangler.jsonc")
+# Pin Wrangler to the Vite-generated Worker manifest emitted under dist/server.
+WORKER_CONFIG = ("--config", "dist/server/wrangler.json")
 MAX_TRIES = 3
 VERSION = r"[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}"
 
@@ -155,7 +154,20 @@ def preflight(web=WEB):
             require(not (root / name).exists() and not (root / name).is_symlink(),
                     "build in a clean checkout without local environment files")
     redirect = web / ".wrangler/deploy/config.json"
-    require(not redirect.exists() and not redirect.is_symlink(), "unexpected Worker configuration redirect")
+    require(not redirect.is_symlink(), "unexpected Worker configuration redirect")
+    if redirect.exists():
+        expected = web / "dist/server/wrangler.json"
+        require(redirect.is_file() and redirect.stat().st_nlink == 1 and
+                not expected.is_symlink() and expected.is_file(),
+                "unexpected Worker configuration redirect")
+        try:
+            target = parse(redirect.read_bytes())
+        except (ValueError, OSError) as error:
+            raise Invalid("unexpected Worker configuration redirect") from error
+        require(isinstance(target, dict) and set(target) == {"configPath", "auxiliaryWorkers"} and
+                isinstance(target["configPath"], str) and target["auxiliaryWorkers"] == [] and
+                (redirect.parent / target["configPath"].replace("\\", "/")).resolve() == expected.resolve(),
+                "unexpected Worker configuration redirect")
     for parts in ("public", "src/lib/research"):
         folder = web / parts
         require(folder.resolve() == folder.absolute() and folder.is_dir(), "unsafe website input")
@@ -175,8 +187,8 @@ class Website:
     """The preview is a real production build, served only over loopback."""
     path = CATALOG
     lock = ROOT / "target/publication-delivery.lock"
-    next_bin = ROOT / "node_modules/next/dist/bin/next"
-    cloud = ROOT / "node_modules/@opennextjs/cloudflare/dist/cli/index.js"
+    vite_bin = ROOT / "node_modules/vite/bin/vite.js"
+    wrangler_bin = ROOT / "node_modules/wrangler/bin/wrangler.js"
 
     def __init__(self):
         node = shutil.which("node")
@@ -184,43 +196,34 @@ class Website:
         self.node = node
 
     def build(self, target):
-        command = ([self.cloud, "build", *WORKER_CONFIG] if target == "production"
-                   else [self.next_bin, "build", "--webpack"])
+        command = [self.vite_bin, "build"]
         preflight()
         run = subprocess.run([self.node, *command], cwd=WEB, env=environment(preview=target == "preview"),
                              timeout=1200, capture_output=True)
         require(run.returncode == 0, "website build failed")
         if target == "production":
-            # Next standalone rendering alone cannot catch Worker-specific errors.
+            # Static inspection alone cannot catch Worker-specific errors.
             check = subprocess.run([self.node, ROOT / "scripts/test_research_worker.mjs"],
                                    cwd=ROOT, env=dict(environment(), DITS_VERIFY_PYTHON=sys.executable),
                                    timeout=450, capture_output=True)
             require(check.returncode == 0, "local Worker acceptance failed before upload")
-        build_id = (WEB / ".next/BUILD_ID").read_text().strip()
-        require(re.fullmatch(r"[\w-]{1,128}", build_id), "unknown Next build")
+        build_marker = WEB / "dist/BUILD_ID"
+        if not build_marker.is_file():
+            build_marker.parent.mkdir(parents=True, exist_ok=True)
+            build_marker.write_text(clean_head()[:16] + "\n", encoding="utf-8")
+        build_id = build_marker.read_text().strip()
+        require(re.fullmatch(r"[\w-]{1,128}", build_id), "unknown Vite build")
         return build_id
 
-    def standalone(self):
-        # Next standalone output intentionally omits these public resources.
-        bundle = WEB / ".next/standalone/apps/web"
-        require((bundle / "server.js").is_file() and bundle.resolve() == bundle.absolute(),
-                "standalone Next server missing")
-        for folder in ("public", ".next/static"):
-            src = WEB / folder
-            require(not any(p.is_symlink() or p.is_junction() for p in [src, *src.rglob("*")]),
-                    "redirected public resource")
-            shutil.copytree(src, bundle / folder, dirs_exist_ok=True)
-        return bundle / "server.js"
-
     def preview(self, catalog, build_id, *, inspect=None):
-        require((WEB / ".next/BUILD_ID").read_text().strip() == build_id, "build changed during preview")
+        require((WEB / "dist/BUILD_ID").read_text().strip() == build_id, "build changed during preview")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         base = f"http://127.0.0.1:{port}"
-        server = self.standalone()
-        env = dict(environment(), HOSTNAME="127.0.0.1", PORT=str(port))
-        with subprocess.Popen([self.node, server], cwd=server.parent, env=env, stdin=subprocess.DEVNULL,
+        env = environment()
+        command = [self.node, self.vite_bin, "preview", "--host", "127.0.0.1", "--port", str(port), "--strictPort"]
+        with subprocess.Popen(command, cwd=WEB, env=env, stdin=subprocess.DEVNULL,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
             try:
                 for _ in range(100):
@@ -248,9 +251,9 @@ class Website:
 
     def deploy(self):
         # The website's npm entry point goes through this signed queue. Only
-        # this OpenNext child receives deployment credentials.
+        # this Wrangler child receives deployment credentials.
         self.check_dispatch()
-        result = subprocess.run([self.node, self.cloud, "deploy", *WORKER_CONFIG], cwd=WEB, timeout=600,
+        result = subprocess.run([self.node, self.wrangler_bin, "deploy", *WORKER_CONFIG], cwd=WEB, timeout=600,
                                 env=environment(True), capture_output=True)
         match = re.search(r"Current Version ID:\s*(" + VERSION + ")", result.stdout.decode("utf-8", "replace"))
         require(result.returncode == 0 and match, "deployment outcome unknown")

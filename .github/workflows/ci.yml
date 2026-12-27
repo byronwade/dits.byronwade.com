@@ -114,7 +114,7 @@ jobs:
           python-version-file: research/.python-version
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Install pinned software test dependencies
         run: |
           python -I -m pip install --only-binary=:all: -r research/assisted/requirements-lab.txt
@@ -235,7 +235,7 @@ jobs:
       - uses: actions/setup-node@v4
         if: matrix.os == 'windows-latest'
         with:
-          node-version: '22'
+          node-version: '24'
       - uses: actions/setup-python@v5
         if: matrix.os == 'windows-latest'
         with:
@@ -285,7 +285,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -296,6 +296,9 @@ jobs:
         run: npm run lint --workspace apps/web
 
       - name: Run TypeScript check
+        run: npm run test:ci --workspace apps/web
+
+      - name: Build Worker
         run: npm run build --workspace apps/web
 
   # Web app tests
@@ -318,20 +321,20 @@ jobs:
       - name: Build the isolated research operator
         run: npm run operator:build --workspace apps/web
 
-      - name: Run tests
+      - name: Run TypeScript check
         run: npm run test:ci --workspace apps/web
+
+      - name: Run web regression tests
+        run: npm test --workspace apps/web
+
+      - name: Build Worker
+        run: npm run build --workspace apps/web
 
       - uses: actions/setup-python@v5
         with:
           python-version-file: research/.python-version
       - name: Verify public-only research routes, navigation and downloads
-        env:
-          NEXT_TELEMETRY_DISABLED: '1'
-        run: |
-          python -m pip install playwright==1.43.0
-          (cd apps/web && node ../../node_modules/@opennextjs/cloudflare/dist/cli/index.js build)
-          node scripts/test_research_worker.mjs chrome
-          python -B -I scripts/test_research_site.py --channel chrome
+        run: node scripts/test_research_worker.mjs
 
   # Performance benchmarks — regression guard for the real benchmark suite.
   # (The old cargo-criterion job was stale: criterion benches were quarantined
@@ -352,7 +355,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Cache Cargo dependencies and compiled outputs
         uses: Swatinem/rust-cache@v2.9.1
@@ -394,7 +397,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: package-lock.json
 
@@ -428,7 +431,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
           cache-dependency-path: package-lock.json
 

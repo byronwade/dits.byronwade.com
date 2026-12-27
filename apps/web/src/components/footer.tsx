@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { Link } from "@tanstack/react-router";
+
+import { useLocation } from "@tanstack/react-router";
 import { LifeBuoy, Bug } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import { getProduct } from "@/lib/products";
@@ -10,19 +10,19 @@ import { getProduct } from "@/lib/products";
 const communityLinks = [
   {
     title: "GitHub",
-    href: "https://github.com/byronwade/dits.byronwade.com",
+    href: "https://github.com/byronwade/dits",
     icon: GithubIcon,
     label: "View Dits on GitHub",
   },
   {
     title: "Support",
-    href: "https://github.com/byronwade/dits.byronwade.com/blob/main/SUPPORT.md",
+    href: "https://github.com/byronwade/dits/blob/main/SUPPORT.md",
     icon: LifeBuoy,
     label: "Read the Dits support guide",
   },
   {
     title: "Report Issues",
-    href: "https://github.com/byronwade/dits.byronwade.com/issues/new/choose",
+    href: "https://github.com/byronwade/dits/issues/new/choose",
     icon: Bug,
     label: "Report an issue on GitHub",
   },
@@ -47,7 +47,7 @@ const legalLinks = [
  * - MUST: Decorative icons are aria-hidden
  */
 export function Footer() {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const product = getProduct(pathname);
 
   return (
@@ -56,14 +56,13 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           <div className="col-span-2 md:col-span-1">
             <Link
-              href={product.home}
-              prefetch={false}
+              to={product.home}
+              preload={false}
               className="flex w-fit items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               aria-label={`${product.name} - Go to homepage`}
             >
-              <Image
+              <img
                 src="/dits.png"
-                unoptimized
                 alt="Dits Logo"
                 width={32}
                 height={32}
@@ -77,15 +76,14 @@ export function Footer() {
                 : "Open, local-first version control for large media and asset pipelines. Local alpha available; collaboration is on the roadmap."}
             </p>
             <p className="mt-3 text-sm">
-              <Link
-                href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
-                prefetch={false}
+              <a
+                href="https://github.com/byronwade/dits/blob/main/RESEARCH.md"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 Research agenda
-              </Link>
+              </a>
             </p>
           </div>
           <div>
@@ -94,8 +92,8 @@ export function Footer() {
               {product.footer.documentation.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href}
-                    prefetch={false}
+                    to={link.href}
+                    preload={false}
                     className="inline-block rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     {link.title}
@@ -110,8 +108,8 @@ export function Footer() {
               {product.footer.resources.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href}
-                    prefetch={false}
+                    to={link.href}
+                    preload={false}
                     className="inline-block rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     {link.title}
@@ -126,8 +124,8 @@ export function Footer() {
               {communityLinks.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href}
-                    prefetch={false}
+                    to={link.href}
+                    preload={false}
                     className="inline-flex items-center gap-2 rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -147,8 +145,8 @@ export function Footer() {
             {legalLinks.map((link) => (
               <Link
                 key={link.href}
-                href={link.href}
-                prefetch={false}
+                to={link.href}
+                preload={false}
                 className="rounded px-1 py-1 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {link.title}

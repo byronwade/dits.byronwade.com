@@ -1,4 +1,4 @@
-import { Metadata } from "next";
+import type { PageMetadata as Metadata } from "./metadata";
 
 const SITE_URL = "https://dits.byronwade.com";
 const SITE_NAME = "Dits";
@@ -232,12 +232,12 @@ export function generateOrganizationSchema() {
     logo: `${SITE_URL}/icon-512x512.png`,
     description: DEFAULT_DESCRIPTION,
     sameAs: [
-      "https://github.com/byronwade/dits.byronwade.com",
+      "https://github.com/byronwade/dits",
     ],
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "Project issues and questions",
-      url: "https://github.com/byronwade/dits.byronwade.com/issues",
+      url: "https://github.com/byronwade/dits/issues",
     },
   };
 }
