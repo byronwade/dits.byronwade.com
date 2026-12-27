@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS journal(
 CREATE TABLE IF NOT EXISTS editions(
  study TEXT, version INTEGER, round TEXT, source TEXT, previous TEXT,
  notice TEXT, body TEXT, digest TEXT, PRIMARY KEY(study,version));
+CREATE TABLE IF NOT EXISTS assisted_reviews(
+ study TEXT, version INTEGER, assessment TEXT UNIQUE, reviewed INTEGER,
+ PRIMARY KEY(study,version), FOREIGN KEY(study,version) REFERENCES editions);
 CREATE TABLE IF NOT EXISTS history(
  seq INTEGER PRIMARY KEY, study TEXT, version INTEGER, at TEXT, action TEXT, status TEXT,
  actor TEXT, signature BLOB, FOREIGN KEY(study,version) REFERENCES editions);
@@ -57,7 +60,7 @@ def connect(state: Path):
     db.execute("PRAGMA synchronous=FULL")
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript(SCHEMA)
-    for table in ("authority", "journal", "editions", "history", "releases",
+    for table in ("authority", "journal", "editions", "assisted_reviews", "history", "releases",
                   "delivery", "attempts", "receipts"):
         events.protect(db, table)
     return db
@@ -83,8 +86,17 @@ def log(db, study, version, action, status, actor, signature=None):
                   VALUES(?,?,?,?,?,?,?)""", (study, version, utc(), action, status, actor, signature))
 
 
-def stage(db, source, round_id, notice="initial"):
+def reviewed_projection(body, reviewed):
+    """Only an event and the original public experiment pin can cross this boundary."""
+    require(body["status"] == "completed" and type(reviewed) is int, "verified V1 finding required")
+    return dict(body, milestones=[*body.get("milestones", []),
+                {"kind": "review", "date": utc(reviewed)[:10], "evidence": [body["evidence"]["export"]]}])
+
+
+def stage(db, source, round_id, notice="initial", *, assessment=None):
     body = project(source, round_id)
+    if assessment:
+        body = reviewed_projection(body, assessment[1])
     study = body["id"]
     current = latest(db, study)
     if current:
@@ -100,6 +112,8 @@ def stage(db, source, round_id, notice="initial"):
     db.execute("INSERT INTO editions VALUES(?,?,?,?,?,?,?,?)", (
         study, version, round_id, source, current["digest"] if current else None,
         notice, encode(body), digest(body)))
+    if assessment:
+        db.execute("INSERT INTO assisted_reviews VALUES(?,?,?,?)", (study, version, *assessment))
     log(db, study, version, "stage", "private", "engine")
     return latest(db, study)
 
@@ -111,7 +125,12 @@ def checked(db, row):
     if row["notice"] == "withdrawal":
         require(body == {"id": row["study"], "status": "withdrawn"}, "invalid tombstone")
     else:
-        require(body == project(row["source"], row["round"]), "projection drift")
+        expected = project(row["source"], row["round"])
+        linked = db.execute("SELECT reviewed FROM assisted_reviews WHERE study=? AND version=?",
+                            (row["study"], row["version"])).fetchone()
+        if linked:
+            expected = reviewed_projection(expected, linked[0])
+        require(body == expected, "projection drift")
     return body
 
 

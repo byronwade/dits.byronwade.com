@@ -21,6 +21,9 @@ export function ResearchNav() {
           </Link>
         );
       })}
+      {process.env.NODE_ENV === "development" &&
+        <a href="http://127.0.0.1:8765/research/operator" rel="noreferrer"
+          className="ml-auto font-medium text-foreground hover:underline">Local operator ↗</a>}
     </nav>
   );
 }

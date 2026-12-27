@@ -62,9 +62,13 @@ def parse(data):
 
 
 def git(*args):
+    safe = {k: v for k, v in os.environ.items() if k.upper() in
+            ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "HOME", "USERPROFILE",
+             "LOCALAPPDATA", "APPDATA", "LANG", "PATHEXT", "COMSPEC")}
     return subprocess.run(["git", "--no-replace-objects", *args], capture_output=True,
                           cwd=ROOT, timeout=25, check=True,
-                          env=dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="file")).stdout
+                          env=dict(safe, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="file",
+                                   GIT_OPTIONAL_LOCKS="0")).stdout
 
 
 @lru_cache(maxsize=128)

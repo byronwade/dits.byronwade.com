@@ -42,6 +42,10 @@ def trusted_keys(path: Path):
     keys = parse(path.read_bytes())
     require(set(keys) in ({"scientist", "publisher"}, {"scientist", "publisher", "release"}),
             "independent scientific and publication keys are required")
+    return validate_keys(keys)
+
+
+def validate_keys(keys):
     identities = set()
     for value in keys.values():
         require(isinstance(value, str) and re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/]{68}", value),
@@ -69,7 +73,14 @@ def verify(db, action, message: bytes, signature: bytes):
     role = ROLE[action]
     record = db.execute("SELECT keys FROM authority WHERE id=1").fetchone()
     require(record and role in parse(record[0]), "no trusted key for this role")
-    key = parse(record[0])[role]
+    return verify_signature(role, parse(record[0])[role], NAMESPACE, message, signature)
+
+
+def verify_signature(role, key, namespace, message, signature):
+    """Check a pinned public key without passing provider credentials to OpenSSH."""
+    # Windows OpenSSH also resolves its system configuration under ProgramData.
+    names = ("SystemRoot", "WINDIR", "TEMP", "TMP", "LANG", "PROGRAMDATA", "SYSTEMDRIVE")
+    safe = {k: os.environ[k] for k in names if k in os.environ}
     require(0 < len(signature) <= 4096 and signature.startswith(b"-----BEGIN SSH SIGNATURE-----"),
             "detached signature required")
     with tempfile.TemporaryDirectory(prefix="dits-verify-") as directory:
@@ -78,7 +89,8 @@ def verify(db, action, message: bytes, signature: bytes):
         signers.write_bytes(f"{role} {key}\n".encode())
         sig.write_bytes(signature)
         result = subprocess.run([utility(), "-Y", "verify", "-f", signers, "-I", role,
-                                 "-n", NAMESPACE, "-s", sig], input=message, capture_output=True, timeout=10)
+                                 "-n", namespace, "-s", sig], input=message, capture_output=True,
+                                env=safe, timeout=10)
     require(result.returncode == 0, "signature rejected")
     return sha(key.encode())
 
