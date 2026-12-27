@@ -35,6 +35,26 @@ class TestLab(unittest.TestCase):
             self.assertRaises(r.Invalid, check.verify, probe, "F4", x, y, edit, bad, stats)
         self.assertRaises(r.Invalid, check.verify, probe, "F4", x, y, edit, raw, dict(stats, R=0))
 
+    def test_seam_records_survive_json_and_independent_comparison(self):
+        # Exercise the record contracts with manual bytes and SHA-256 stubs,
+        # without drawing any DITS source or invoking either Rust reader.
+        def cut(arm, data, alternate=False):
+            def stub(value):
+                return hashlib.sha256(value).hexdigest()
+            return dict(blake3=stub(data), cuts=[[i, len(data[i:i+4096]), stub(data[i:i+4096])]
+                                                for i in range(0, len(data), 4096)])
+        x = b"abcd"*3000
+        for e, left, right in [(c.Edit("R", len(x), 0, 1), x, x[:10]+b"new"+x[230:]),
+                               (c.Edit("U", 0, 0), b"", b""),
+                               (c.Edit("U", 0, 0), x, x),
+                               (c.Edit("O", 1, 4096), x, x[:4096]+b"!"+x[4097:]),
+                               (c.Edit("I", 2, 8192), x, x[:8192]+b"?!"+x[8192:]),
+                               (c.Edit("D", 4096, 0), x, x[4096:])]:
+            with self.subTest(operation=e.op):
+                raw, stats = lab.measure(left, right, "F4", e, cut("F4", left), cut("F4", right))
+                self.assertEqual(check.verify(Mock(cut=cut), "F4", left, right, e, raw, stats),
+                                 r.parse(r.encode(stats)))
+
     def test_dimensions_reference_statistics_and_decision_precision(self):
         for body in [b"software " * 15, b"byte-code fixture" * 4811]:
             v = m.inputs(body)
@@ -118,3 +138,20 @@ class TestLab(unittest.TestCase):
         for alternate, main in zip(reviewer.results(other, check_lock), report, strict=True):
             inference.difference(alternate, {key: main[key] for key in alternate})
         self.assertEqual(s.diagnostics(r.parse(r.encode(report)))["support"]["tie"], 1)
+        cases = [{"edit": vars(e), "processed": metrics} for e, metrics in pairs]
+        summary = s.strata(report[:5], {family.name: dict(cases=cases, distinct_blocks=1,
+                                                          incompressible=None)}, lambda value: value)
+        self.assertAlmostEqual(sum(x["weight"] for x in summary["operation"].values()), 1.)
+        self.assertEqual(set(summary["operation"]), set("AOIDR"))
+        self.assertEqual(summary["class"]["invented"]["match"], .5)
+        self.assertLess(summary["class"]["invented"]["byte_weighted"], 0)
+        self.assertIsNone(report[0]["metadata_break_even"]["C64"])
+        # Fixed wins on reuse, yet loses on cost. Raising the assumed
+        # metadata price also reverses the Full/C64 economic comparison.
+        trade = deepcopy(aggregates)
+        trade["A"]["reuse"][7] += Q(1, 100)
+        trade["A"]["meta"][6] += Q(1, 5)
+        sensitivity = s.compare(rows[0], locked, trade, primary)
+        self.assertTrue(sensitivity["matched"]["64"]["conflict"])
+        self.assertIn("C64", sensitivity["rank_reversals"]["2:1024:modeled"])
+        self.assertTrue(1 < Q(sensitivity["metadata_break_even"]["C64"]) < 2)

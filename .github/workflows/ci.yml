@@ -115,9 +115,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Build the canonical probe
-        run: cargo build --locked -p dits-core --example research_probe
+      - name: Install pinned software test dependencies
+        run: |
+          python -I -m pip install --only-binary=:all: -r research/assisted/requirements-lab.txt
+          python -I -m pip check
+      - name: Build the canonical probe and test the offline reader contract
+        run: |
+          cargo build --locked -p dits-core --example research_probe
+          cargo test --locked -p dits-core --example adaptive_probe
       - name: Check offline recovery, budgets, mock transport and saved traces
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
         run: |
           python -E -m unittest discover -s research -v
           python -I -m unittest discover -s research/release -v
@@ -305,6 +314,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Build the isolated research operator
+        run: npm run operator:build --workspace apps/web
 
       - name: Run tests
         run: npm run test:ci --workspace apps/web

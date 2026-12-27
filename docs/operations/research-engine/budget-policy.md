@@ -6,6 +6,14 @@ Allocate any separately verified and approved research resources exclusively
 to DITS under the [research agenda](../../../RESEARCH.md#standing-priorities).
 Research priority grants no approval or increase in limits.
 
+The [assisted operator](assisted.md#private-provider-setup-and-ceilings)
+adds an initially unfunded register with per-request reservations and
+signed reconciliation in USD nanodollars. The $160 ceiling is the maximum
+within a $180 envelope with $20 kept in reserve. It confers no funds or
+permission. Never reuse an old test authorization. Keep total organization
+spend within externally approved limits as well. The original V1 rules below
+continue to govern the original worker.
+
 ## Current authorizations
 
 The remaining live allowance is zero. The owner approved one check capped at

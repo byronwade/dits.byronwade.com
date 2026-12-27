@@ -2,6 +2,12 @@
 
 **Maturity:** Experimental
 
+This page covers the original V1 numerical worker. See the
+[assisted operator](assisted.md) for private dashboard startup, signed
+plans, the separate assisted ledger, OpenAI and Claude adapters, zero-API
+0004 requirements, settlements and emergency stop. The two ledgers have
+separate controls. Both are disabled for new work.
+
 Run from the DITS checkout in PowerShell with Git, stable Rust, Python 3.12.10
 and Node for the independent audit. Use a private local account and trusted
 checkout. State defaults to ignored research/.state/research.sqlite. For

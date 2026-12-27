@@ -131,6 +131,7 @@ def check_consent(info, code, phase, parent, keys):
               all(info[k] is True for k in ("independent", "rights", "isolated", "blind", "backup_checked")),
               "pending or adverse custody disposition")
     r.require(set(info["names"]) == set(NAMES) and all(re.fullmatch("[A-Za-z0-9_. -]{2,72}", v)
+              and any(ch.isalnum() for ch in v)
               and v.strip().casefold() not in {"pending", "unknown", "unassigned", "tbd", "none"}
               for v in info["names"].values()) and
               len({v.strip().casefold() for v in info["names"].values()}) == len(NAMES),

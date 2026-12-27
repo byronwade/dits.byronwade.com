@@ -160,7 +160,11 @@ class TestRuntime(unittest.TestCase):
         from . import __main__ as cli
         def call(*args):
             return cli.execute(self.db, cli.parser().parse_args(list(args)))
+        with patch.object(p, "identity", side_effect=AssertionError("preview accessed credentials")):
+            preview = cli.execute(None, cli.parser().parse_args(["check-plan", "openai", "--preview"]))
+            self.assertFalse(self.db.execute("SELECT 1 FROM proposals").fetchone())
         proposal = call("check-plan", "openai")
+        self.assertEqual({k: v for k, v in proposal.items() if k != "subject"}, preview)
         subject = proposal["subject"]
         self.assertFalse(proposal["approved"] or proposal["network"] or self.calls)
         self.assertEqual(proposal["cap_nano"], 10_000_000)

@@ -34,6 +34,16 @@ pinned research records and writes one sanitized website input. A public build
 requires neither the authoring ledger nor a research runtime. The
 [repository map](repository.md) describes both edges.
 
+The experimental [research operator](../operations/research-engine/assisted.md)
+is a private entry under `apps/web/src/operator`. Only a separate loopback
+process serves these assets and accepts authenticated controls. The server
+owns the assisted job ledger. Detached, scope-bound approvals precede
+execution. A completed and independently signed assessment can enter the
+publication register as an internal edition. The public build consumes only
+approved projections. Neither the product nor public web build loads operator
+state, signing material or AI credentials. The optional offline probe is
+a research example and introduces no product storage changes.
+
 ## 2. Trust boundary
 
 The canonical trust core is:

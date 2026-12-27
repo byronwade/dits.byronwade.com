@@ -419,3 +419,14 @@ checkpoints. The negative suffix finding and draft question remain in the
 same authorized catalog. The [first execution checklist](investigation-0004-checklist.md)
 records the missing scientific disposition and runner. No new study,
 credit use, key enrollment for publication or scheduler activation occurred.
+
+## 2026-12-27 · Bounded assistance
+
+The [integration record](assisted-progress.md) tracks implementation,
+tests and limitations for the signed provider worker and the local web
+operator. An [offline 0004 runner and independent verifier](investigation-0004-review.md)
+are now available for review. Earlier readiness assessments apply to
+their original commits. The draft, historical jobs and original financial
+register are unchanged. [Operating instructions](assisted.md) explain
+the remaining approval gates. No live requests or scientific trials were
+authorized by implementing these tools.

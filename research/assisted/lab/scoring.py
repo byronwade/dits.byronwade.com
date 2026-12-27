@@ -84,14 +84,22 @@ def compare(row, frozen, values, fit):
         pair[str(width)] = dict(gap=str(gap_cost), reuse_gap=str(gap_reuse),
                                 conflict=gap_cost*gap_reuse < 0, label=m.label(gap_cost))
     variants = {}
+    reversals = {}
     for factor in (Q(0), Q(1, 2), Q(1), Q(2)):
         for lifetime in (1, 1024, 0):
             for basis in ("modeled", "serialized"):
                 alt = {k: losses[i]+(factor-1)*meta[i]+inv*m.charge(
                        k, lifetime, fit["serialized"].get(k) if basis == "serialized" else None)
                        for k, i in idx.items()}
-                variants[f"{factor}:{lifetime or 'infinite'}:{basis}"] = {
+                scenario = f"{factor}:{lifetime or 'infinite'}:{basis}"
+                variants[scenario] = {
                     k: str(alt[k]-alt["Full"]) for k in alt if k != "Full"}
+                reversals[scenario] = [k for k in alt if (alt[k]-alt["Full"])*delta.get(k, 0) < 0]
+    break_even = {}
+    for k, j in idx.items():
+        slope = meta[j]-meta[full]
+        crossing = 1-delta.get(k, 0)/slope if slope else None
+        break_even[k] = str(crossing) if crossing is not None and crossing >= 0 else None
     misses = {}
     for j, op in enumerate(m.OPS):
         if op not in values:
@@ -110,9 +118,63 @@ def compare(row, frozen, values, fit):
                 overhead={k: str(meta[i]+inv*m.charge(k)) for k, i in idx.items()},
                 net={k: str(1-costs[k]) for k in costs}, match=str(match[full]),
                 errors={k: str(v[0]-gap) for k, v in pred.items()}, misspecification=misses,
-                sensitivity=variants,
+                sensitivity=variants, rank_reversals=reversals, metadata_break_even=break_even,
                 lifetime={k: first_lifetime(costs["C64"]-losses[idx[k]], inv, m.modeled(k))
                           for k in m.LEARNED})
+
+
+def strata(rows, originals, read):
+    """Descriptive only. Preserve the paired forecast weights within each slice."""
+    grouped = defaultdict(list)
+    for row, weight in zip(rows, m.weights(rows), strict=True):
+        grouped[row["name"]].append((row, weight))
+    tables = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
+    for original, estimates in grouped.items():
+        data = originals[original]
+        counts = Counter(item["edit"]["op"] for item in data["cases"])
+        for item in data["cases"]:
+            edit = item["edit"]
+            op = edit["op"]
+            if op == "U":
+                continue
+            stats = read(item["processed"])
+            cdc, fixed = stats["C64"], stats["F64"]
+            n, logical = cdc["n"], cdc["n"]+cdc["m"]
+            observed = m.label(Q(fixed["A"]-cdc["A"], logical))
+            for row, w in estimates:
+                weight = float(w)*m.P[row["forecast"]][m.OPS.index(op)]/counts[op]
+                if not weight:
+                    continue
+                selected = stats[row["selected"]["Full"]]
+                saved = cdc["A"]-selected["A"]-m.charge("Full")
+                slices = {"class": row["group"], "representation": row["rep"],
+                          "actual_bytes": str(n), "operation": op,
+                          "position": "unmappable" if op == "R" else str(edit["a"]),
+                          "magnitude": "level-"+str(edit["level"]) if op == "R" else str(edit["k"]),
+                          "aligned_64k": str(n % 65536 == 0),
+                          "distinct_blocks": "<16" if data["distinct_blocks"] < 16 else ">=16",
+                          "incompressible": ("not-assessed" if data["incompressible"] is None
+                                             else str(data["incompressible"]))}
+                for table, key in slices.items():
+                    sums = tables[table][key]
+                    sums["weight"] += weight
+                    sums["macro"] += weight*saved/logical
+                    sums["saved"] += weight*saved
+                    sums["logical"] += weight*logical
+                    sums["match"] += weight*float(Q(selected["match"]))
+                    sums["occurrences"] += weight*selected["N"]
+                    sums["label_shift"] += weight*(observed != row["truth"])
+                    sums["reuse_delta"] += weight*(cdc["R"]-fixed["R"])/cdc["m"]
+    result = {}
+    for group, entries in tables.items():
+        result[group] = {}
+        for key, totals in entries.items():
+            weight = totals["weight"]
+            result[group][key] = {field: totals[field]/weight for field in
+                                  ("macro", "match", "label_shift", "reuse_delta")} | {
+                "weight": weight, "byte_weighted": totals["saved"]/totals["logical"],
+                "mean_block_bytes": totals["logical"]/totals["occurrences"]}
+    return result
 
 
 def diagnostics(rows):

@@ -91,9 +91,12 @@ if ($LASTEXITCODE) { throw 'Investigation registration missing' }
    SHA-256 and provenance. Keep disclosure, product proposals and any
    successor round subject to separate decisions.
 
-**No launch command is available for this matrix.** The existing
-[worker](../../../research/worker.py) handles the three earlier insertion
-positions. Its [probe](../../../packages/dits-core/examples/research_probe.rs)
-cannot run this study. Do not substitute `start next`, expose a holdout,
-or start a scheduler. Add the exact reviewed command to the future sealed
-plan only after the missing reviews and authorities have been recorded.
+**The matrix is locked.** The original [worker](../../../research/worker.py)
+handles only the three earlier insertion positions. Do not substitute
+`start next` or launch a scheduler. See the [eight technical responses](investigation-0004-review.md)
+and [offline operator procedure](assisted.md#dits-inv-0004-offline-preparation).
+Use `python -B -E -m research.assisted preflight` and
+`python -B -E -m research.assisted dossier inventory` for read-only checks.
+The new `run-phase` path requires separate signed custody, scientific
+review, resource authority and operator permission. Neither an inspection
+nor the implementation of this command clears a review item for a signer.

@@ -67,8 +67,10 @@ class TestBrowser(unittest.TestCase):
             page.get_by_text("complete", exact=True).wait_for()
             page.get_by_text("Evidence chain", exact=True).wait_for()
             expect(page.locator("section ol li")).to_have_count(len(roles.FLOW))
+            expect(page.get_by_role("progressbar")).to_have_attribute("aria-valuenow", str(len(roles.FLOW)))
             for width, height in ((1360, 920), (390, 844)):
                 page.set_viewport_size(dict(width=width, height=height))
+                page.evaluate("window.scrollTo(0, 0)")
                 self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
                 page.screenshot(path=str(c.ROOT / f"target/operator-{width}.png"))
             page.get_by_text("Usage", exact=True).click()

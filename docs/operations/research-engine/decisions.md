@@ -93,3 +93,20 @@ fourth proposed question. Future decisions require separate signers. The
 existing Next.js site consumes the generated catalog. A loopback
 standalone build and local Worker acceptance gate protect against deployment
 failures. Research execution and provider policy remain unchanged.
+
+## 2026-12-27 · Assisted worker
+
+Keep the original numerical worker, evidence, budget tests and locked
+provider check intact. Use the original ledger schema and lease controls
+in a dedicated instance for programmatically bounded roles. Model text
+can inform a private review. Numerical results come from verified local
+calculations. Each plan binds a specific provider, model, rate, digest
+of credential scope, approval epoch, evidence and deadline. Ambiguous
+dispatches cannot be replayed.
+
+Use a private `apps/web` entry served by a loopback-only process.
+A committed independent review can be projected to the existing private
+publication register. Disclosure and production releases retain their
+own signatures. The registered adaptive protocol permits no provider
+traffic. Its custody and verification remain separate from role advice.
+See [operations](assisted.md) and the [independent review materials](investigation-0004-review.md).

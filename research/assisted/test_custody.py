@@ -74,6 +74,9 @@ class TestCustody(unittest.TestCase):
                     run="schema-check", consent=consent, round=roles.ADAPTIVE, study="DITS-INV-0004",
                     budget=reg.limits("inventory"))
         plan = ad.manifest(body, [], v, 1, None)
+        self.assertNotEqual(plan["hypotheses"], plan["nulls"])
+        for key in ("hypotheses", "nulls"):
+            self.assertEqual([line[0] for line in plan[key].splitlines()], list("PSCTGF"))
         self.assertEqual(plan["result"], None)
         self.assertRaises(r.Invalid, a.validate, dict(plan, bounds=dict(plan["bounds"], api_requests=1)))
         self.assertRaises(r.Invalid, a.validate, dict(plan, bounds=dict(plan["bounds"], workers=2)))
@@ -120,7 +123,12 @@ class TestCustody(unittest.TestCase):
         self.assertRaises(r.Invalid, ad.run_phase, self.db, "bad")
         with patch.object(c, "clean"):
             self.assertRaises(r.Invalid, ad.prepare, self.db, Path("../other.json"))
-        incomplete = reg.template(self.revision, "inventory", r.digest({}))
+        # CI runs software tests, never a scientific execution host. Its
+        # OS compression library may differ from the pinned Windows build.
+        with patch.object(reg.zlib, "ZLIB_RUNTIME_VERSION", "different"):
+            self.assertRaises(r.Invalid, reg.versions)
+        with patch.object(reg, "versions", return_value={"test_host": True}):
+            incomplete = reg.template(self.revision, "inventory", r.digest({}))
         with patch.object(reg, "template", return_value=incomplete):
             self.assertRaises(r.Invalid, reg.check_consent, incomplete, self.revision, "inventory",
                               r.digest({}), {})
@@ -140,7 +148,50 @@ class TestCustody(unittest.TestCase):
         self.assertFalse(result["billed"])
         self.assertEqual(runtime.usage(self.db)["committed"], 0)
 
+    def test_dossier_requires_every_independent_disposition(self):
+        import base64
+        from copy import deepcopy
+
+        def public(n):
+            raw = b"\0\0\0\x0bssh-ed25519\0\0\0 "+bytes([n])*32
+            return "ssh-ed25519 "+base64.b64encode(raw).decode("ascii")
+
+        # Placeholder public bytes for schema checks only. No private key,
+        # disposition signature, plan, job, worker or generated input exists.
+        keys = {k: public(i) for i, k in enumerate(sorted(set(c.SIGNERS.values())), 1)}
+        template = dict(phase="inventory", predecessor=r.digest({}), revision="toy",
+                        protocol={}, engineering_response={}, tools={"fixture": "mock"}, environment={},
+                        round="toy", paper_sha256="0"*64, catalog_sha256="0"*64)
+        fixture = dict(template, public_key=public(9), verdict="approve", core=0, record_id="toy-schema",
+                       review={k: "Illustrative schema validation only" for k in reg.SECTIONS},
+                       names={k: "test-"+k for k in reg.NAMES},
+                       recorded_utc=r.utc(), source_retrieved_utc=r.utc(), expires=c.now()+1400,
+                       storage_estimate_bytes=8192, bounds=reg.limits("inventory"),
+                       **{k: "0"*64 for k in ("source_bundle_sha256", "history_sha256",
+                                              "lineage_review_sha256", "release_sha256")},
+                       **{k: True for k in ("independent", "rights", "isolated", "blind", "backup_checked")},
+                       **{k: "fixture" for k in ("conflicts", "objections", "resolution", "power_mode",
+                                                "prior_knowledge")})
+        def inspect(value):
+            return reg.check_consent(value, "toy", "inventory", r.digest({}), keys)
+        with patch.object(reg, "template", return_value=deepcopy(fixture)):
+            inspect(fixture)
+            for field in reg.SECTIONS:
+                invalid = deepcopy(fixture)
+                invalid["review"][field] = ""
+                self.assertRaises(r.Invalid, inspect, invalid)
+            for field, value in (("public_key", keys["operator"]), ("verdict", "pending"),
+                                 ("independent", False), ("blind", False), ("revision", "other"),
+                                 ("names", dict(fixture["names"], reviewer="test-author")),
+                                 ("names", dict(fixture["names"], custodian="  ")),
+                                 ("bounds", dict(fixture["bounds"], api_requests=1))):
+                self.assertRaises(r.Invalid, inspect, {**fixture, field: value})
+        self.assertFalse(self.db.execute("SELECT 1 FROM jobs").fetchone())
+
     def test_schedule_weight_and_clocks(self):
+        self.assertEqual(timing.section_bounds(0, 50), {"low_ns": 0, "high_ns": 100, "resolved": False})
+        self.assertTrue(timing.section_bounds(500, 50, 2)["resolved"])
+        self.assertRaises(r.Invalid, timing.section_bounds, 9, 0)
         def fake(cpu):
             return dict(cpu=cpu, wall=10, selector_cpu=1, peak=10, bytes=25, resolved=True)
         rows = [dict(group="test", root=key, size=6, rep="toy", forecast="A", op="A",

@@ -147,11 +147,18 @@ status and single-file comparisons. Ordinary CLI caching is unchanged.
 
 - [DITS research tooling](operations/research-engine/README.md) is a standalone local
   developer experiment for paired byte-reuse trials. It requires a separately
-  built probe, cached source and explicit local budget. Model responses are
-  fixtures. The separate provider check succeeded once and is locked.
+  built probe, cached source and explicit local budget. The original worker
+  retains its fixtures. Its separate provider check succeeded once and is locked.
   The [V1 release criteria](testing/research-engine-v1.md) remain open.
   The [three completed trials](../research/evidence/README.md) measure
   byte reuse on a fixed panel. The product builds and runs independently.
+- The experimental [assisted operator](operations/research-engine/assisted.md)
+  uses the same ledger machinery in a separate private database. OpenAI
+  and Claude roles are wired to signed, bounded reviews of the three
+  archived conditions. Verification used mocked provider responses only.
+  Its local web console is read-only by default. No live budget is active.
+  The fourth protocol has a separate offline runner and verification code
+  awaiting independent approval. No new experiment has been run.
 - [Verified byte recipes](adr/0005-verified-byte-recipes.md) keep an immutable
   source and describe an exact result. Readers validate sizes, limits and the
   full file digest. A small edit is possible only when the output has useful

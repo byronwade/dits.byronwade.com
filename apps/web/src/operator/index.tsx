@@ -86,7 +86,7 @@ function Operator() {
     try {
       const result = await command<Challenge>(packet, token);
       if (packet.op !== "challenge") {
-        setNotice(packet.op === "sign" ? "Signature verified and recorded." : label(String(packet.op)) + " recorded.");
+        setNotice(packet.op === "sign" ? "Signature verified and recorded." : "Recorded " + label(String(packet.op)) + ".");
         refresh();
       }
       return result;
@@ -163,7 +163,7 @@ function Operator() {
         {status.operate && <Button variant="outline" className="text-destructive" onClick={() => apply("emergency")}><CircleStop /> Emergency stop</Button>}
       </div>
       {fault}
-      <p role="status" className="mb-4 text-sm capitalize">{notice}</p>
+      <p role="status" className="mb-4 text-sm empty:hidden">{notice}</p>
       <div className="grid items-start gap-6 md:grid-cols-[15rem_minmax(0,1fr)]">
         <label className="grid min-w-0 gap-2 text-sm md:hidden">Select investigation
           <select className="min-w-0 max-w-full rounded-lg border bg-card p-3" value={selected}
@@ -190,7 +190,8 @@ function Operator() {
                 onChange={e => { setSubject(e.target.value); setDetail(undefined); }}>
                 {plans.map(x => <option key={x.id} value={x.id}>{x.run} · {x.mode}</option>)}
               </select>
-              <Badge variant="outline">{job?.state || (plan.ready ? "Authorized" : "Approval pending")}</Badge>
+              <Badge variant="outline">{job?.state || (plan.decisions.includes("reject") ? "Rejected" :
+                plan.expires <= status.now ? "Expired" : plan.ready ? "Authorized" : "Approval pending")}</Badge>
             </label>
             <div>{plan.rate?.model || "Offline"} · Deadline {utc(plan.expires)}</div>
             <p className="font-mono text-xs">{plan.decisions.join(" · ") || "No active approvals"}</p>
@@ -202,7 +203,8 @@ function Operator() {
                 Publication handoff pending. After restoring the private register, run
                 <code> python -B -E -m research.assisted refer {job.id}</code>.
               </p>}
-              <div aria-label="Checkpoint progress" className="flex gap-1">
+              <div role="progressbar" aria-label="Checkpoint progress" aria-valuenow={job.step}
+                aria-valuemin={0} aria-valuemax={job.total} className="flex gap-1">
                 {Array.from({ length: job.total }, (_, i) => <span key={i}
                   className={cn("h-2 flex-1 rounded", i < job.step ? "bg-brand" : "bg-muted")} />)}
               </div>
@@ -212,9 +214,11 @@ function Operator() {
               <Button variant="outline" disabled={busy || !["queued", "running"].includes(job?.state || "")} onClick={() => apply("pause")}>Pause</Button>
               <Button variant="outline" disabled={busy || inactive} onClick={() => apply("stop")}>Stop</Button>
             </div>}
-          </div> : <p className="mb-5 rounded-lg bg-muted p-3">No execution plan registered. Prepare a bounded plan in the local CLI before signing.</p>}
-          <nav aria-label="Investigation detail" className="mb-6 flex flex-wrap gap-x-5 gap-y-1 border-b">
-            {tabs.map(t => <button key={t} className={cn("border-b-2 py-2", t === tab ? "border-brand font-semibold" : "border-transparent text-muted-foreground")}
+          </div> : <p className="mb-5 rounded-lg bg-muted p-3">{status.enrolled
+            ? "No execution plan registered. Prepare a bounded plan in the local CLI before signing."
+            : "Archive access only. Approval, spending and execution are locked."}</p>}
+          <nav aria-label="Investigation detail" className="mb-6 grid grid-cols-2 gap-x-2 gap-y-1 border-b sm:flex sm:flex-wrap sm:gap-x-5">
+            {tabs.map(t => <button key={t} className={cn("border-b-2 py-2 text-left", t === tab ? "border-brand font-semibold" : "border-transparent text-muted-foreground")}
               aria-current={t === tab} onClick={() => setTab(t)}>{t}</button>)}
           </nav>
           {tab === tabs[0] && (selected === never ? "One request for READY. No scientific prompts or experiments." : study ? <Protocol study={study} /> : "Loading protocol…")}

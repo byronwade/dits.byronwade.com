@@ -81,6 +81,13 @@ persistent service is installed. To read the current site interactively, run
 
 ## Capture scientific events
 
+The [assisted operator](assisted.md#publication-and-preservation) already
+creates a private referral from an independent verification decision on
+a supported historical investigation. Never use `bind` on that register.
+The signed milestone is idempotent and eligible only for the existing
+scientific and disclosure decisions. Any new scientific content still
+requires reviewed Git evidence. Model text and private artifacts stay local.
+
 All historical evidence and research execution controls remain in their
 original locations. `sync` ingests the commit-indexed stream. On a future
 **mutable and still disabled** local engine ledger, `bind` optionally adds a

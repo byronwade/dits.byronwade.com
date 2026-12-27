@@ -7,6 +7,12 @@ This local Python application studies bounded questions from the
 remains open. Execution starts disabled. No worker, live provider call or
 approval is needed to inspect the evidence. The product runs independently.
 
+For the [private dashboard and signed research commands](../docs/operations/research-engine/assisted.md),
+run `python -B -E -m research.assisted status` at the checkout root.
+The original V1 worker keeps its own ledger. All assisted checks used
+mocked providers. [Protocol 0004](../docs/operations/research-engine/investigation-0004-review.md)
+has an offline implementation awaiting independent review and authorization.
+
 ## Scientific record
 
 Start with the [permanent record policy and recovery guide](RECORDS.md)

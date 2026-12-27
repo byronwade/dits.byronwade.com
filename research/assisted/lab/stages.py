@@ -215,10 +215,13 @@ def panel(phase):
     fit = v.load(frozen["fit"])
     groups = {"test": 2160} if phase.phase == "test" else {"large": 720, "mixed": 432, "media": 36}
     rows = defaultdict(list)
+    originals = {}
     with lab.Probe(reg.tool("adaptive_probe")) as probe:
         for f, unit in entries(phase, set(groups)):
             predictions = read_lock(v, frozen, f.name)
             data = evaluate(phase, probe, f, unit)
+            originals[f.name] = dict(cases=data["diagnostics"], distinct_blocks=unit["distinct_blocks"],
+                                     incompressible=unit["incompressible"])
             values = {op: {k: list(map(Q, x)) for k, x in fields.items()} for op, fields in data["by_op"].items()}
             evaluated = [scoring.compare(row, predictions, values, fit) for row in data["rows"]]
             rows[f.panel].extend(evaluated)
@@ -230,6 +233,7 @@ def panel(phase):
         selected = rows[group]
         r.require(len(selected) == expected, "missing evaluation panel")
         stats = scoring.diagnostics(selected)
+        stats["descriptive_strata"] = scoring.strata(selected, originals, v.load)
         tests = (inference.confirm(selected, tick=phase.tick) if group == "test"
                  else scoring.transfers(selected))
         report[group] = {"diagnostics": stats, "tests": tests, "examples": expected}

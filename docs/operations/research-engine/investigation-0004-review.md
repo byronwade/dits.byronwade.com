@@ -1,5 +1,7 @@
 # DITS-INV-0004-R01 engineering response for independent review
 
+**Maturity:** Experimental
+
 **Disposition remains pending.** This is an implementation supplement to
 [the draft](../../../research/experiments/adaptive-chunking/README.md)
 and its [eight independent review items](../../../research/experiments/adaptive-chunking/review.md).

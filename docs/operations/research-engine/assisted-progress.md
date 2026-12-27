@@ -1,5 +1,7 @@
 # Bounded research integration record
 
+**Maturity:** Experimental
+
 ## Inspection
 
 Work began on 27 December 2026 from the isolated candidate

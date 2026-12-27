@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import asdict
+from fractions import Fraction
 import hashlib
 import itertools
 
@@ -144,8 +145,11 @@ def inventory(phase):
                 item = encode_edit(v, f, x, original, e, y)
                 r.require(recover(v, x, item) == y, "lossless delta test")
                 cases.append(item)
+            encoded = len(src.wrap(x, 6)) if f.rep == "raw" else None
             unit = dict(family=asdict(f), original=original, edits=cases, distinct_blocks=diversity,
-                        incompressible=(100*len(src.wrap(x, 6)) >= 99*len(x)) if f.rep == "raw" else None)
+                        compressed_bytes=encoded, compression_ratio=str(Fraction(encoded, len(x)))
+                        if encoded is not None else None, incompressible=(100*encoded >= 99*len(x))
+                        if encoded is not None else None)
             phase.save(f.name, unit)
         r.require(unit["family"] == asdict(f) and [d["edit"] for d in unit["edits"]] ==
                   list(map(asdict, edit_list(f, len(x)))), "incomplete original")

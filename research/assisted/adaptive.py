@@ -124,12 +124,17 @@ def manifest(plan, proof, vault, sequence, previous):
     citation = dict(title="FastCDC", creators=["Wen Xia et al."], publisher="USENIX ATC", year=2016,
                     identifier=r.CITATION, retrieved_utc=info["source_retrieved_utc"],
                     scope=roles.SCOPE, verification=inputs["publisher"], local_copies=[inputs["paper"]])
-    hypothesis = "\n".join(line for line in readme.splitlines() if line.startswith("| ") and " · " in line)
+    claims = [tuple(part.strip() for part in line.strip("|").split("|"))
+              for line in readme.splitlines() if line.startswith("| ") and line[3:6] == " · "]
+    r.require([row[0][:1] for row in claims] == list("PSCTGF") and
+              all(len(row) == 3 and all(row) for row in claims), "incomplete registered hypotheses")
+    hypothesis = "\n".join(label+" "+alternative for label, _, alternative in claims)
+    nulls = "\n".join(label+" "+null for label, null, _ in claims)
     result = dict(investigation_id=plan["study"], round_id=plan["round"], manifest_id=attempt+"-PLAN",
         run_id=plan["run"], attempt_id=attempt, predecessors=run_history, phase=phase, status="planned",
         created_utc=r.utc(), operator=info["names"]["operator"], repository_commit=code, question=question,
         objective="One pre-edit choice for two exact revisions, phase "+phase, hypotheses=hypothesis,
-        nulls=hypothesis, competing_explanations="Forecast, length alignment, metadata price and dependence.",
+        nulls=nulls, competing_explanations="Forecast, length alignment, metadata price and dependence.",
         assumptions="Declared profile grid and forecast weights. No physical storage inference.",
         equations="A=P+40U+48N+128. L=E[(A+D)/(n+m)]. See frozen analysis and benchmark.",
         initial_conditions="One pristine original per edit and a fresh in-memory store per pair and arm.",

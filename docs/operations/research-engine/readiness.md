@@ -2,6 +2,11 @@
 
 **Maturity:** Experimental
 
+The assessment below covers the original worker. For the separate
+2026-12-27 integration see the [operator guide](assisted.md),
+[software verification](assisted-progress.md) and [review dossier](investigation-0004-review.md).
+No new provider allowance or scientific approval is in effect.
+
 **Assessment on 2026-12-26.** The existing V1 worker passed offline control
 and reproduction checks. Keep execution disabled. The archived program has
 exhausted its three preregistered conditions, the

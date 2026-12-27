@@ -16,8 +16,9 @@ def parser():
     sub = p.add_subparsers(dest="command", required=True)
     sub.add_parser("init").add_argument("keys", type=Path)
     sub.add_parser("scope").add_argument("provider", choices=list(providers.ADAPTERS))
-    sub.add_parser("check-plan").add_argument("provider", choices=list(providers.ADAPTERS),
-        help="Prepare a one-generation proposal only. No network or approval.")
+    q = sub.add_parser("check-plan", help="Prepare a one-generation proposal only. No network or approval.")
+    q.add_argument("provider", choices=list(providers.ADAPTERS))
+    q.add_argument("--preview", action="store_true", help="Inspect limits without credentials or ledger access.")
     sub.add_parser("plan").add_argument("configuration", type=Path)
     sub.add_parser("phase").add_argument("package", type=Path)
     sub.add_parser("dossier").add_argument("phase")
@@ -67,6 +68,18 @@ def export(db, job_id, path):
     return {"sha256": r.digest(packet), "private": True}
 
 
+def connectivity(provider):
+    model, cap = ((providers.OPENAI, 10_000_000) if provider == "openai"
+                  else (providers.CLAUDE, 210_000_000))
+    rate = providers.price(model, 64)
+    budget = dict(cycle=160*providers.USD, day=providers.USD, investigation=cap,
+                  request=cap, role=providers.USD, requests=1)
+    c.validate_budget(budget, rate)
+    return dict(approved=False, network=False, prompt=roles.prompt("connectivity", None, {})[0],
+                rate=rate, model=model, cap_nano=cap, budget=budget, expires_after_seconds=3600,
+                free_counts=int(provider == "openai"), generations=1, retries=0)
+
+
 def execute(db, args):
     cmd = args.command
     if cmd == "init":
@@ -79,17 +92,16 @@ def execute(db, args):
         return {"subject": c.plan(db, **cfg)}
     if cmd == "check-plan":
         provider = args.provider
-        model, cap = ((providers.OPENAI, 10_000_000) if provider == "openai"
-                      else (providers.CLAUDE, 210_000_000))
-        budget = dict(cycle=160*providers.USD, day=providers.USD, investigation=cap,
-                      request=cap, role=providers.USD, requests=1)
+        view = connectivity(provider)
+        if args.preview:
+            return view
         # Both checks share a connectivity study. An allowance for one
         # provider cannot be reused to approve a different provider.
         subject = c.plan(db, "smoke", "CONNECTIVITY", "check-"+provider+"-"+str(c.now()),
-                         model, providers.identity(provider), budget, c.now()+3600,
+                         view["model"], providers.identity(provider), view["budget"],
+                         c.now()+view["expires_after_seconds"],
                          "One READY response and receipt check only")
-        return dict(subject=subject, approved=False, network=False, prompt="Reply READY",
-                    cap_nano=cap, model=model)
+        return dict(subject=subject, **view)
     if cmd == "phase":
         from .adaptive import prepare
         return {"subject": prepare(db, args.package)}
@@ -137,6 +149,8 @@ def main():
         os.umask(0o077)
     if args.command == "scope":
         result = {"pin": providers.identity(args.provider), "network": False}
+    elif args.command == "check-plan" and args.preview:
+        result = execute(None, args)
     elif args.command == "investigations":
         result = roles.registered()
     elif args.command == "preflight":

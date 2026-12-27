@@ -141,7 +141,7 @@ def measure(x, y, arm, edit, left, right):
                  lengths=[distribution([part[1] for part in t["cuts"]]) for t in (left, right)],
                  boundary=boundaries(left["cuts"], right["cuts"], n, m, edit))
     if edit.op == "R":
-        stats["common_prefix_suffix"] = overlap(x, y)
+        stats["common_prefix_suffix"] = list(overlap(x, y))
     return raw, stats
 
 

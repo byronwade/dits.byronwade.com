@@ -2,6 +2,18 @@
 
 **Maturity:** Experimental
 
+## 2026-12-27 assisted integration
+
+The [assisted workflow](assisted.md) is local and experimental. Provider
+response parsing, holds, signed decisions and the publication handoff have
+been exercised offline. Neither adapter has made a live call in this
+integration. No institutional signers have been enrolled. There is no
+automated access to billing exports, and an API response cannot establish
+grant eligibility. The fourth study has [implementation evidence](investigation-0004-review.md)
+and no permission to run. Independent review, host isolation, data custody,
+storage feasibility and timing remain open. The V1 limitations below are
+retained for their original scope.
+
 ## Mandatory release blockers
 
 - The owner supplied organization and project IDs and confirmed credit

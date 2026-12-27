@@ -91,6 +91,30 @@ def cpu(process):
     return round((value.user+value.system)*1e9)
 
 
+def section_bounds(used, tick_ns, clocks=1):
+    """Endpoint quantization bounds for the declared process clocks."""
+    r.require(used >= 0 and tick_ns > 0 and clocks in (1, 2), "invalid CPU timer")
+    error = 2*clocks*tick_ns
+    return dict(low_ns=max(0, used-error), high_ns=used+error, resolved=used >= 10*tick_ns)
+
+
+def host_sample():
+    # Optional sensors vary across operating systems. Do not substitute
+    # a nominal frequency or zero temperature for a missing observation.
+    result = {"frequency_mhz": None, "temperature_c": []}
+    try:
+        freq = psutil.cpu_freq()
+        if freq and math.isfinite(freq.current) and freq.current > 0:
+            result["frequency_mhz"] = freq.current
+        sensors = getattr(psutil, "sensors_temperatures", None)
+        if sensors:
+            result["temperature_c"] = [x.current for group in sensors().values() for x in group
+                                       if x.current is not None and math.isfinite(x.current)]
+    except (psutil.Error, OSError, NotImplementedError):
+        pass
+    return result
+
+
 def batch(packet):
     import tracemalloc
     from threadpoolctl import threadpool_limits
@@ -151,10 +175,11 @@ def batch(packet):
         _, _, phases = choice(policy, x, name, selectors, True)
         allocated = tracemalloc.get_traced_memory()[1]
         tracemalloc.stop()
+    bounds = {"full_step": section_bounds(used, ticks, 2), "selector": section_bounds(selector_cpu, ticks)}
     return dict(policy=policy, forecast=name, arm=arm, iterations=count, bytes=size, cpu=used,
         wall=elapsed, selector_cpu=selector_cpu, selector_wall=selector_wall, peak=peak_bytes,
         selector_traced_peak=allocated, selector_parts_ns=phases, prefault=prefault, tick_ns=ticks,
-        resolved=used >= 10*ticks and selector_cpu >= 10*ticks,
+        resolved=all(value["resolved"] for value in bounds.values()), clock_bounds=bounds,
         read_ns=read_ns, load_ns=load_ns, empty_ns=empty, ranges=m.ranges(len(x)) if policy == "Full" else [],
         read_bytes=min(len(x), 65536) if policy == "Full" else 0,
         bytes_per_second=size*count*1e9/elapsed, decision_bytes=len(decision), transfer_bytes=0)
@@ -228,10 +253,12 @@ def benchmark(phase):
     frozen = phase.summary("prediction-lock")
     fit = v.load(frozen["fit"])
     results = []
+    psutil.cpu_percent()
     for key, calls in groupby(order, key=lambda x: x[0]):
         f, original, forecast, edit = inputs[key]
         selections = read_lock(v, frozen, f.name)[forecast]["choices"]
         samples, cases = {}, []
+        sensors = host_sample()
         for _, number, policy in calls:
             arm = selections.get(policy, policy)
             data = measure_batch(phase, f, original, forecast, edit, policy, arm, frozen["fit"])
@@ -249,7 +276,7 @@ def benchmark(phase):
         r.require(len(cases) == 96 and set(samples) == set(m.POLICIES), "incomplete timing record")
         result = dict(group=f.group, root=f.root, size=f.size, rep=f.rep, forecast=forecast,
                       op=edit["edit"]["op"], policies={p: summarize(vs[1:]) for p, vs in samples.items()})
-        phase.save(key, result, cases)
+        phase.save(key, dict(result, sensors_before=sensors, sensors_after=host_sample()), cases)
         results.append(result)
     main = gates(results, static=fit["static"])
     omissions = {group+"/"+root: gates(results, (group, root), fit["static"])
