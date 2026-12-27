@@ -27,6 +27,7 @@ pub mod jpeg;
 pub mod lighting;
 pub mod look;
 pub mod opus;
+pub mod pack;
 pub mod pixels;
 pub mod predict;
 pub mod prores;
@@ -51,6 +52,14 @@ pub use envelope::{
     ENVELOPE_ID_DOMAIN, ENVELOPE_MAGIC,
 };
 pub use hash::{Hash, HashLengthError, Hasher};
+pub use pack::{
+    compute_index_checksum, compute_pack_checksum, decode_pack_header, decode_record_at,
+    encode_pack, encode_pack_header, rebuild_index_from_pack, scan_recoverable_prefix, PackError,
+    PackIndex, PackIndexEntry, PackRecord, PackRecordHeader, MAX_PACK_ENTRIES, PACK_FOOTER_LEN,
+    PACK_HEADER_LEN, PACK_INDEX_ENTRY_LEN, PACK_INDEX_FOOTER_LEN, PACK_INDEX_HEADER_LEN,
+    PACK_INDEX_MAGIC, PACK_INDEX_PREFIX_LEN, PACK_MAGIC, PACK_RECORD_HEADER_LEN, PACK_RECORD_MAGIC,
+    PACK_VERSION,
+};
 
 #[cfg(feature = "parallel")]
 pub use chunk::{chunk_data_parallel, chunk_data_with_refs_parallel};

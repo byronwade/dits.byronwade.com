@@ -114,3 +114,43 @@ export interface FormatConformanceReport {
     format_configs: number;
   };
 }
+
+export interface PackfileModeResult {
+  mode: string;
+  fsync_calls: number;
+  wall_ms_median: number;
+  mib_per_s: number;
+  disk_bytes: number;
+}
+
+export interface PackfileWorkloadResult {
+  workload: string;
+  chunks: number;
+  chunk_bytes: number;
+  payload_bytes: number;
+  iterations: number;
+  modes: PackfileModeResult[];
+  pack_bytes: number;
+  index_bytes: number;
+  random_read_64_verified_ms: number;
+  index_rebuild_ms: number;
+  speedup_vs_loose_fsync: number;
+}
+
+export interface PackfileDurabilityReport {
+  schema: number;
+  maturity: string;
+  adr: string;
+  meta: {
+    timestamp: string;
+    git_sha: string;
+    node: string;
+    rustc: string;
+    platform: string;
+    release: string;
+    arch: string;
+    cpu: string;
+  };
+  notes: string[];
+  workloads: PackfileWorkloadResult[];
+}

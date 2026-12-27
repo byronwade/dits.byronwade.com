@@ -106,7 +106,7 @@ function FallbackBenchmarkCards() {
 }
 
 function CachedBenchmarkCards() {
-  const { run, comparative, showcase, mediaMatrix, formatReport } = Route.useLoaderData();
+  const { run, comparative, showcase, mediaMatrix, formatReport, packReport } = Route.useLoaderData();
   const byName = new Map((run?.results ?? []).map((r) => [r.name, r]));
   const highlights: BenchmarkEntry[] = [];
   for (const name of highlightNames) {
@@ -231,6 +231,92 @@ function CachedBenchmarkCards() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {packReport && packReport.workloads.length > 0 && (
+        <div className="mt-12">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-2xl font-bold tracking-tight">
+                  Windows NTFS durability &amp; Packfile v1 (DITSPACK)
+                </h2>
+                <StatusPill tone="warning">Experimental</StatusPill>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {packReport.meta.cpu}, {packReport.meta.arch}, {packReport.meta.platform} ·{" "}
+                {packReport.meta.rustc} · commit{" "}
+                <code>{packReport.meta.git_sha.slice(0, 12)}</code> ·{" "}
+                {packReport.meta.timestamp.slice(0, 10)}. Loose objects remain the default store.
+              </p>
+            </div>
+            <a className="text-sm underline" href="/benchmarks/packfile-durability.json" download>
+              Download packfile-durability.json
+            </a>
+          </div>
+          <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Workload</th>
+                  <th className="px-4 py-3">Storage mode</th>
+                  <th className="px-4 py-3 text-right">fsyncs</th>
+                  <th className="px-4 py-3 text-right">Median ms</th>
+                  <th className="px-4 py-3 text-right">MiB/s</th>
+                  <th className="px-4 py-3 text-right">Disk bytes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {packReport.workloads.flatMap((wl) =>
+                  wl.modes.map((m) => (
+                    <tr key={`${wl.workload}:${m.mode}`}>
+                      <td className="px-4 py-2.5 font-medium">
+                        <code>{wl.workload}</code>{" "}
+                        <span className="text-xs font-normal text-muted-foreground">
+                          ({wl.chunks} × {formatBytes(wl.chunk_bytes)})
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-muted-foreground">
+                        <code>{m.mode}</code>
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                        {m.fsync_calls.toLocaleString()}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono">
+                        {m.wall_ms_median.toFixed(2)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-mono">
+                        {m.mib_per_s.toFixed(2)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                        {formatBytes(m.disk_bytes)}
+                      </td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {packReport.workloads.map((wl) => (
+              <Card key={`summary:${wl.workload}`}>
+                <CardContent className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs text-muted-foreground">
+                  <span>
+                    <code>{wl.workload}</code>:{" "}
+                    <strong className="text-foreground">
+                      {wl.speedup_vs_loose_fsync.toFixed(1)}× faster
+                    </strong>{" "}
+                    than per-chunk <code>sync_all()</code>
+                  </span>
+                  <span>
+                    64 random reads: {wl.random_read_64_verified_ms.toFixed(2)} ms ·{" "}
+                    <code>.idx</code> rebuild: {wl.index_rebuild_ms.toFixed(2)} ms
+                  </span>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         </div>
       )}

@@ -84,7 +84,10 @@ repeated full-directory scans.
 
 - [ ] Add deterministic tree objects for sparse traversal and lower write
   amplification.
-- [ ] Introduce immutable versioned packs with independently verifiable records.
+- [ ] Introduce immutable versioned packs with independently verifiable records
+  — Experimental standalone `DITSPACK` v1 / `DITSIDX1` module and Windows NTFS
+  durability study landed ([ADR 0018](docs/adr/0018-experimental-packfile-v1-and-batch-durability.md));
+  `ObjectStore` integration remains open.
 - [ ] Add rebuildable pack indexes and multi-pack lookup
   ([#38](https://github.com/byronwade/dits/issues/38)).
 - [ ] Replace repeated reachability walks with indexed mark/sweep inputs.

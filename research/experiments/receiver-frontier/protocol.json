@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "investigation_id": "DITS-INV-0006",
+  "round_id": "DITS-INV-0006-R01",
+  "draft_id": "DITS-INV-0006-R01-DRAFT-01",
+  "title": "Receiver frontier traversal overhead under partial holdings and interruptions",
+  "status": "awaiting-independent-review",
+  "execution": "disabled",
+  "approval": null,
+  "result": null,
+  "roadmap_question_rank": 5,
+  "question": "When a receiver already holds an arbitrary subset of chunks, recipes, indexes, and commits, how close to the missing information can a synchronization protocol get before round-trip and index discovery overhead dominates?",
+  "predecessors": [
+    "DITS-HISTORY-MEDIA",
+    "DITS-V1-READINESS"
+  ],
+  "matrix": {
+    "graph_count": 24,
+    "topologies": [
+      "deep_linear_commit_chain",
+      "wide_asset_tree",
+      "shared_chunk_multi_cut",
+      "recipe_and_residual_dag"
+    ],
+    "scales_per_topology": 6,
+    "payload_range_bytes": [65536, 16777216],
+    "overlap_fractions": [0.0, 0.25, 0.5, 0.9, 1.0],
+    "interruption_schedules": [
+      "no_interruption",
+      "mid_frontier_abort_50pct",
+      "three_step_flap"
+    ],
+    "total_cells": 360
+  },
+  "accounting": {
+    "floor_formula": "sum(payload_bytes(o) for o in Reach(G) - H)",
+    "wire_formula": "req_headers + req_body + resp_headers + resp_body + retry_bytes",
+    "overhead_formula": "(W_total - Floor) / max(1, Floor)",
+    "transport": "loopback_only_no_external_network"
+  },
+  "thresholds": {
+    "min_missing_floor_for_ratio_gate_bytes": 1048576,
+    "max_median_wire_overhead": 0.10,
+    "max_round_trips_at_full_overlap": 1,
+    "max_extra_retry_overhead_50pct_abort": 0.05,
+    "required_redundant_verified_refetches_after_resume": 0,
+    "required_cold_checkout_exact_match_rate": 1.0
+  },
+  "resource_limits": {
+    "max_core_hours": 4,
+    "max_ram_bytes": 4294967296,
+    "max_scratch_bytes": 8589934592,
+    "api_requests": 0,
+    "external_spend_usd": 0
+  }
+}

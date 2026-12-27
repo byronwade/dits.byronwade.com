@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "maturity": "Experimental",
+  "adr": "docs/adr/0018-experimental-packfile-v1-and-batch-durability.md",
+  "meta": {
+    "timestamp": "2026-12-27T18:48:18.738Z",
+    "git_sha": "486d1a0b73f91b46e1ef8030d86aac1c5994a77a",
+    "node": "v25.9.0",
+    "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
+    "platform": "win32",
+    "release": "10.0.26220",
+    "arch": "x64",
+    "cpu": "AMD Ryzen 9 5950X 16-Core Processor"
+  },
+  "notes": [
+    "Measured on disposable temp directories with default filesystem buffering.",
+    "loose_per_chunk_fsync mirrors Windows atomic::write_out() calling sync_all() per loose file.",
+    "ditspack_v1_single_fsync calls sync_all() once for .pack plus once for atomic .idx publication (2 fsync calls total).",
+    "random_read_64_verified_ms seeks and BLAKE3-verifies 64 pseudo-random chunks via DITSIDX1 binary search."
+  ],
+  "workloads": [
+    {
+      "workload": "media_32mib_512_chunks",
+      "chunks": 512,
+      "chunk_bytes": 65536,
+      "payload_bytes": 33554432,
+      "iterations": 3,
+      "modes": [
+        {
+          "mode": "loose_per_chunk_fsync",
+          "fsync_calls": 512,
+          "wall_ms_median": 6329.47,
+          "mib_per_s": 5.06,
+          "disk_bytes": 33554432
+        },
+        {
+          "mode": "loose_no_fsync",
+          "fsync_calls": 0,
+          "wall_ms_median": 2442.77,
+          "mib_per_s": 13.1,
+          "disk_bytes": 33554432
+        },
+        {
+          "mode": "ditspack_v1_single_fsync",
+          "fsync_calls": 2,
+          "wall_ms_median": 334.63,
+          "mib_per_s": 95.63,
+          "disk_bytes": 33605760
+        }
+      ],
+      "pack_bytes": 33579056,
+      "index_bytes": 26704,
+      "random_read_64_verified_ms": 9.6,
+      "index_rebuild_ms": 70.96,
+      "speedup_vs_loose_fsync": 18.91
+    },
+    {
+      "workload": "many_small_2000_chunks",
+      "chunks": 2000,
+      "chunk_bytes": 8192,
+      "payload_bytes": 16384000,
+      "iterations": 3,
+      "modes": [
+        {
+          "mode": "loose_per_chunk_fsync",
+          "fsync_calls": 2000,
+          "wall_ms_median": 16108.78,
+          "mib_per_s": 0.97,
+          "disk_bytes": 16384000
+        },
+        {
+          "mode": "loose_no_fsync",
+          "fsync_calls": 0,
+          "wall_ms_median": 5146.69,
+          "mib_per_s": 3.04,
+          "disk_bytes": 16384000
+        },
+        {
+          "mode": "ditspack_v1_single_fsync",
+          "fsync_calls": 2,
+          "wall_ms_median": 211.32,
+          "mib_per_s": 73.94,
+          "disk_bytes": 16584128
+        }
+      ],
+      "pack_bytes": 16480048,
+      "index_bytes": 104080,
+      "random_read_64_verified_ms": 5.11,
+      "index_rebuild_ms": 38.3,
+      "speedup_vs_loose_fsync": 76.23
+    }
+  ]
+}

@@ -28,6 +28,7 @@ pub mod movie;
 mod mp4_layout;
 mod objects;
 mod operation;
+pub mod pack;
 mod peer;
 mod range_index;
 mod reachability;

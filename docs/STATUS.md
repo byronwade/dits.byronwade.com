@@ -97,7 +97,12 @@ Named limitations:
   64 MiB and fall back to opaque chunked storage when non-canonical or
   malformed.
 - Loose object storage is not appropriate for very high object counts until
-  packfiles and indexes are implemented.
+  packfiles and indexes are integrated into `ObjectStore`. An **Experimental**
+  standalone `DITSPACK` v1 / `DITSIDX1` container, index rebuilder, and
+  crash-truncated tail recovery module exist in `packages/dits-core/src/pack.rs`
+  and `apps/cli/src/store/pack.rs` ([ADR 0018](adr/0018-experimental-packfile-v1-and-batch-durability.md),
+  [Windows NTFS study](performance/windows-durability-and-packfile-study.md))
+  but are not yet the default repository store.
 - Exact format support is bounded by the generated conformance matrix; no
   universal MP4/MOV/media support claim is valid.
 
