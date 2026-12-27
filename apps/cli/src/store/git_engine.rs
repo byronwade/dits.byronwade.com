@@ -34,6 +34,9 @@ pub enum GitEngineError {
     #[error("Invalid OID: {0}")]
     InvalidOid(String),
 
+    #[error("Blob {oid} is too large: {size} bytes (maximum {max})")]
+    BlobTooLarge { oid: String, size: u64, max: u64 },
+
     #[error("Content is not valid UTF-8")]
     InvalidUtf8,
 }
@@ -174,6 +177,17 @@ impl GitTextEngine {
         Ok(self.repo().blob(content)?)
     }
 
+    /// Return the byte size of a stored blob from its ODB header without
+    /// loading the blob body into memory.
+    pub fn blob_size(&self, oid: Oid) -> GitResult<u64> {
+        let repo = self.repo();
+        let (size, kind) = repo.odb()?.read_header(oid)?;
+        if kind != git2::ObjectType::Blob || size > 32 << 20 {
+            return Err(GitEngineError::InvalidOid(oid.to_string()));
+        }
+        Ok(size as u64)
+    }
+
     /// Read a blob by its OID.
     pub fn read_blob(&self, oid: Oid) -> GitResult<Vec<u8>> {
         let repo = self.repo();
@@ -182,6 +196,36 @@ impl GitTextEngine {
             return Err(GitEngineError::InvalidOid(oid.to_string()));
         }
         let blob = repo.find_blob(oid)?;
+        if git2::Oid::hash_object(git2::ObjectType::Blob, blob.content())? != oid {
+            return Err(GitEngineError::InvalidOid(oid.to_string()));
+        }
+        Ok(blob.content().to_vec())
+    }
+
+    /// Read a blob by its OID, enforcing `max` bytes from the ODB header
+    /// before loading the blob payload into memory.
+    pub fn read_blob_bounded(&self, oid: Oid, max: u64) -> GitResult<Vec<u8>> {
+        let limit = (32u64 << 20).min(max);
+        let repo = self.repo();
+        let (size, kind) = repo.odb()?.read_header(oid)?;
+        if kind != git2::ObjectType::Blob {
+            return Err(GitEngineError::InvalidOid(oid.to_string()));
+        }
+        if size as u64 > limit {
+            return Err(GitEngineError::BlobTooLarge {
+                oid:  oid.to_string(),
+                size: size as u64,
+                max:  limit,
+            });
+        }
+        let blob = repo.find_blob(oid)?;
+        if blob.content().len() as u64 > limit {
+            return Err(GitEngineError::BlobTooLarge {
+                oid:  oid.to_string(),
+                size: blob.content().len() as u64,
+                max:  limit,
+            });
+        }
         if git2::Oid::hash_object(git2::ObjectType::Blob, blob.content())? != oid {
             return Err(GitEngineError::InvalidOid(oid.to_string()));
         }

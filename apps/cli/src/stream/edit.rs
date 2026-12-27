@@ -168,7 +168,7 @@ mod tests {
 
     fn fr(label: &str, pts: i64) -> FrameRef {
         FrameRef {
-            hash: Hash::from_slice(blake3::hash(label.as_bytes()).as_bytes()),
+            hash: Hash::from_bytes(*blake3::hash(label.as_bytes()).as_bytes()),
             pts,
             duration: 1,
         }

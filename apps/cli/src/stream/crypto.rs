@@ -68,7 +68,7 @@ mod tests {
     #[test]
     fn round_trip_and_ciphertext_differs() {
         let pt = b"a fragmented-mp4 segment payload, more than one block long".to_vec();
-        let iv = derive_iv(&Hash::from_slice(blake3::hash(&pt).as_bytes()));
+        let iv = derive_iv(&Hash::from_bytes(*blake3::hash(&pt).as_bytes()));
         let ct = encrypt_segment(&pt, &key(), &iv);
         assert_ne!(ct, pt);
         assert_eq!(ct.len() % 16, 0, "CBC output is block-aligned");
@@ -79,12 +79,12 @@ mod tests {
     fn deterministic_for_reuse() {
         // Same plaintext + key -> identical ciphertext (the reuse guarantee).
         let pt = b"segment bytes".to_vec();
-        let iv = derive_iv(&Hash::from_slice(blake3::hash(&pt).as_bytes()));
+        let iv = derive_iv(&Hash::from_bytes(*blake3::hash(&pt).as_bytes()));
         let a = encrypt_segment(&pt, &key(), &iv);
         let b = encrypt_segment(&pt, &key(), &iv);
         assert_eq!(a, b);
         // derive_iv stable; passphrase stable.
-        let h = Hash::from_slice(blake3::hash(b"x").as_bytes());
+        let h = Hash::from_bytes(*blake3::hash(b"x").as_bytes());
         assert_eq!(derive_iv(&h), derive_iv(&h));
         assert_eq!(key().key, SegmentKey::from_passphrase("demo-secret").key);
     }
@@ -92,7 +92,7 @@ mod tests {
     #[test]
     fn wrong_key_fails() {
         let pt = b"secret".to_vec();
-        let iv = derive_iv(&Hash::from_slice(blake3::hash(&pt).as_bytes()));
+        let iv = derive_iv(&Hash::from_bytes(*blake3::hash(&pt).as_bytes()));
         let ct = encrypt_segment(&pt, &key(), &iv);
         let wrong = SegmentKey::from_passphrase("other");
         // Wrong key usually yields a padding error; if it happens to validate,

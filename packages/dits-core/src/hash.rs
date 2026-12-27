@@ -6,6 +6,25 @@ use std::fmt;
 /// Size of a BLAKE3 hash in bytes (32 bytes = 256 bits).
 pub const HASH_SIZE: usize = 32;
 
+/// Error returned when constructing a [`struct@Hash`] from a byte slice whose
+/// length is not [`HASH_SIZE`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HashLengthError {
+    pub actual: usize,
+}
+
+impl fmt::Display for HashLengthError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            f,
+            "invalid hash length: expected {HASH_SIZE} bytes, got {}",
+            self.actual
+        )
+    }
+}
+
+impl std::error::Error for HashLengthError {}
+
 /// A content-addressable hash using BLAKE3.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub struct Hash([u8; HASH_SIZE]);
@@ -16,20 +35,26 @@ impl Hash {
         Self(bytes)
     }
 
+    /// Create a hash from a byte slice, returning [`HashLengthError`] if its
+    /// length is not [`HASH_SIZE`].
+    pub fn try_from_slice(slice: &[u8]) -> Result<Self, HashLengthError> {
+        let bytes: [u8; HASH_SIZE] = slice.try_into().map_err(|_| HashLengthError {
+            actual: slice.len(),
+        })?;
+        Ok(Self(bytes))
+    }
+
     /// Create a hash from a slice. Panics if wrong length.
+    #[deprecated(note = "use Hash::try_from_slice or Hash::from_bytes instead")]
     pub fn from_slice(slice: &[u8]) -> Self {
-        let mut bytes = [0u8; HASH_SIZE];
-        bytes.copy_from_slice(slice);
-        Self(bytes)
+        Self::try_from_slice(slice).expect("hash slice must be 32 bytes")
     }
 
     /// Parse a hash from a hex string.
     pub fn from_hex(hex: &str) -> Result<Self, hex::FromHexError> {
-        let bytes = hex::decode(hex)?;
-        if bytes.len() != HASH_SIZE {
-            return Err(hex::FromHexError::InvalidStringLength);
-        }
-        Ok(Self::from_slice(&bytes))
+        let mut bytes = [0u8; HASH_SIZE];
+        hex::decode_to_slice(hex, &mut bytes)?;
+        Ok(Self::from_bytes(bytes))
     }
 
     /// Get the raw bytes.
@@ -66,6 +91,14 @@ impl Hash {
 impl Default for Hash {
     fn default() -> Self {
         Self::ZERO
+    }
+}
+
+impl TryFrom<&[u8]> for Hash {
+    type Error = HashLengthError;
+
+    fn try_from(slice: &[u8]) -> Result<Self, Self::Error> {
+        Self::try_from_slice(slice)
     }
 }
 
@@ -157,5 +190,25 @@ mod tests {
         let path = hash.object_path();
         assert!(path.contains('/'));
         assert_eq!(path.len(), 65); // 2 + 1 + 62
+    }
+
+    #[test]
+    fn test_try_from_slice_and_invalid_hex() {
+        let hash = Hasher::hash(b"slice test");
+        assert_eq!(Hash::try_from_slice(hash.as_bytes()), Ok(hash));
+        assert_eq!(Hash::try_from(hash.as_bytes().as_slice()), Ok(hash));
+        assert_eq!(
+            Hash::try_from_slice(&[0u8; 31]),
+            Err(HashLengthError { actual: 31 })
+        );
+        assert_eq!(
+            Hash::try_from_slice(&[0u8; 33]),
+            Err(HashLengthError { actual: 33 })
+        );
+        assert_eq!(
+            Hash::from_hex("abcd"),
+            Err(hex::FromHexError::InvalidStringLength)
+        );
+        assert_eq!(Hash::from_hex("abc"), Err(hex::FromHexError::OddLength));
     }
 }

@@ -149,7 +149,7 @@ mod tests {
         let mut m = ClipManifest::new(64, 48, "png", 1);
         for i in 0..n {
             m.push_frame(FrameRef {
-                hash:     Hash::from_slice(blake3::hash(format!("src-{i}").as_bytes()).as_bytes()),
+                hash:     Hash::from_bytes(*blake3::hash(format!("src-{i}").as_bytes()).as_bytes()),
                 pts:      i as i64,
                 duration: 1,
             });

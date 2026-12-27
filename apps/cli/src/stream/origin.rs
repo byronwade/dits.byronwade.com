@@ -44,7 +44,7 @@ impl SegmentOrigin for LocalDiskOrigin {
     fn get(&self, hash: &Hash) -> io::Result<Vec<u8>> {
         let bytes = fs::read(self.path(hash))?;
         // Integrity: verify the bytes still hash to the requested address.
-        let actual = Hash::from_slice(blake3::hash(&bytes).as_bytes());
+        let actual = Hash::from_bytes(*blake3::hash(&bytes).as_bytes());
         if &actual != hash {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "segment hash mismatch"));
         }
@@ -61,7 +61,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let origin = LocalDiskOrigin::new(dir.path()).unwrap();
         let bytes = b"segment-bytes".to_vec();
-        let hash = Hash::from_slice(blake3::hash(&bytes).as_bytes());
+        let hash = Hash::from_bytes(*blake3::hash(&bytes).as_bytes());
 
         assert!(!origin.has(&hash));
         origin.put(&hash, &bytes).unwrap();
@@ -76,7 +76,7 @@ mod tests {
     fn get_detects_corruption() {
         let dir = tempfile::tempdir().unwrap();
         let origin = LocalDiskOrigin::new(dir.path()).unwrap();
-        let hash = Hash::from_slice(blake3::hash(b"real").as_bytes());
+        let hash = Hash::from_bytes(*blake3::hash(b"real").as_bytes());
         // Write wrong bytes under the hash name.
         std::fs::write(dir.path().join(hash.to_hex()), b"tampered").unwrap();
         assert!(origin.get(&hash).is_err());

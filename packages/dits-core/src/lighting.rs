@@ -212,12 +212,15 @@ impl Lighting {
             (self.keys[self.keys.len() - 1].frame + 1) * self.frame.bytes,
         )
     }
-    fn segment(&self, frame: u64) -> Segment {
+    fn segment(&self, frame: u64) -> Option<Segment> {
         let i = self.keys.partition_point(|key| key.frame <= frame);
-        Segment {
+        if i == 0 || frame > self.keys[self.keys.len() - 1].frame {
+            return None;
+        }
+        Some(Segment {
             left: self.keys[i - 1],
             right: self.keys[i.min(self.keys.len() - 1)],
-        }
+        })
     }
 
     /// Sufficient condition for a stable effect over any whole cycles of
@@ -237,7 +240,7 @@ impl Lighting {
         }
         let first = begin / self.frame.bytes;
         let last = (end - 1) / self.frame.bytes;
-        let segment = self.segment(first);
+        let segment = self.segment(first)?;
         if last > segment.right.frame {
             return None;
         }
@@ -305,7 +308,10 @@ impl Lighting {
             if start_row >= end_row {
                 continue;
             }
-            let (q, dt) = self.segment(t).sample(t);
+            let Some(segment) = self.segment(t) else {
+                continue;
+            };
+            let (q, dt) = segment.sample(t);
             // At most 44 temporal bits and two 16-bit coordinates. All
             // products, even with signed 16-bit code offsets, fit in i128.
             let denominator = dx * dy * dt;
@@ -380,5 +386,37 @@ impl Lighting {
                 *word = (y as u16).to_le_bytes();
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn segment_returns_none_outside_key_range_without_panicking() {
+        let frame = Frame::new("gray8", 2, 2).unwrap();
+        let light = Lighting::new(
+            frame,
+            [0, 0, 2, 2],
+            vec![
+                Key {
+                    frame: 5,
+                    corners: [10; 4],
+                },
+                Key {
+                    frame: 10,
+                    corners: [20; 4],
+                },
+            ],
+        )
+        .unwrap();
+
+        assert!(light.segment(0).is_none());
+        assert!(light.segment(4).is_none());
+        assert!(light.segment(5).is_some());
+        assert!(light.segment(7).is_some());
+        assert!(light.segment(10).is_some());
+        assert!(light.segment(11).is_none());
     }
 }
