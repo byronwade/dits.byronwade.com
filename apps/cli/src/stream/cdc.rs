@@ -51,7 +51,7 @@ fn content_id(frames: &[FrameRef]) -> Hash {
     for f in frames {
         hasher.update(f.hash.as_bytes());
     }
-    Hash::from_slice(hasher.finalize().as_bytes())
+    Hash::from_bytes(*hasher.finalize().as_bytes())
 }
 
 /// Segment a manifest's frame-hash sequence into content-defined segments.
@@ -119,7 +119,7 @@ mod tests {
         let mut m = ClipManifest::new(64, 48, "png", 1);
         for (i, l) in labels.iter().enumerate() {
             m.push_frame(FrameRef {
-                hash:     Hash::from_slice(blake3::hash(l.as_bytes()).as_bytes()),
+                hash:     Hash::from_bytes(*blake3::hash(l.as_bytes()).as_bytes()),
                 pts:      i as i64,
                 duration: 1,
             });
@@ -201,7 +201,7 @@ mod tests {
             v2.insert(30 + k, format!("INSERTED-{k}"));
         }
         let chunk = 8;
-        let h = |s: &str| Hash::from_slice(blake3::hash(s.as_bytes()).as_bytes());
+        let h = |s: &str| Hash::from_bytes(*blake3::hash(s.as_bytes()).as_bytes());
         let fixed_ids = |frames: &[String]| -> Vec<Hash> {
             frames
                 .chunks(chunk)
@@ -210,7 +210,7 @@ mod tests {
                     for f in c {
                         hasher.update(h(f).as_bytes());
                     }
-                    Hash::from_slice(hasher.finalize().as_bytes())
+                    Hash::from_bytes(*hasher.finalize().as_bytes())
                 })
                 .collect()
         };

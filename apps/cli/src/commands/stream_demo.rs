@@ -283,12 +283,12 @@ async fn encrypt_demo(
             .map(|i| store.load_frame(&v1m.frames[i].hash))
             .collect::<std::io::Result<_>>()?;
         let cm = encode_cmaf_segment(&pngs, &v1m.frame_rate, ext, &EncodeProfile::source())?;
-        let pt_hash = crate::core::Hash::from_slice(blake3::hash(&cm.media).as_bytes());
+        let pt_hash = crate::core::Hash::from_bytes(*blake3::hash(&cm.media).as_bytes());
         let iv = derive_iv(&pt_hash);
         let ct = encrypt_segment(&cm.media, &key, &iv);
-        let ct_hash = crate::core::Hash::from_slice(blake3::hash(&ct).as_bytes());
+        let ct_hash = crate::core::Hash::from_bytes(*blake3::hash(&ct).as_bytes());
         let dur_ms = ((range.len() as f64 / layout.fps) * 1000.0).round() as u64;
-        init_hash = crate::core::Hash::from_slice(blake3::hash(&cm.init).as_bytes());
+        init_hash = crate::core::Hash::from_bytes(*blake3::hash(&cm.init).as_bytes());
         total_ct += ct.len() as u64;
         if s == 0 {
             sample = Some((cm.init.clone(), ct.clone(), iv));
@@ -304,9 +304,9 @@ async fn encrypt_demo(
         .map(|i| store.load_frame(&v1m.frames[i].hash))
         .collect::<std::io::Result<_>>()?;
     let cm0 = encode_cmaf_segment(&pngs0, &v1m.frame_rate, ext, &EncodeProfile::source())?;
-    let iv0 = derive_iv(&crate::core::Hash::from_slice(blake3::hash(&cm0.media).as_bytes()));
-    let ct0_hash = crate::core::Hash::from_slice(
-        blake3::hash(&encrypt_segment(&cm0.media, &key, &iv0)).as_bytes(),
+    let iv0 = derive_iv(&crate::core::Hash::from_bytes(*blake3::hash(&cm0.media).as_bytes()));
+    let ct0_hash = crate::core::Hash::from_bytes(
+        *blake3::hash(&encrypt_segment(&cm0.media, &key, &iv0)).as_bytes(),
     );
     let reuse_stable = ct0_hash == first_ct_hash;
 
@@ -485,8 +485,8 @@ async fn cdc_edit_demo(
             .map(|i| store.load_frame(&m.frames[i].hash))
             .collect::<std::io::Result<_>>()?;
         let cm = encode_cmaf_segment(&pngs, &m.frame_rate, ext, &EncodeProfile::source())?;
-        let mh = crate::core::Hash::from_slice(blake3::hash(&cm.media).as_bytes());
-        let ih = crate::core::Hash::from_slice(blake3::hash(&cm.init).as_bytes());
+        let mh = crate::core::Hash::from_bytes(*blake3::hash(&cm.media).as_bytes());
+        let ih = crate::core::Hash::from_bytes(*blake3::hash(&cm.init).as_bytes());
         origin.put(&mh, &cm.media)?;
         origin.put(&ih, &cm.init)?;
         Ok((mh, cm.media.len() as u64))
@@ -549,7 +549,7 @@ async fn cdc_edit_demo(
                     for f in c {
                         h.update(f.hash.as_bytes());
                     }
-                    crate::core::Hash::from_slice(h.finalize().as_bytes())
+                    crate::core::Hash::from_bytes(*h.finalize().as_bytes())
                 })
                 .collect()
         };

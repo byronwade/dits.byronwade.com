@@ -260,7 +260,7 @@ mod tests {
     use crate::stream::origin::LocalDiskOrigin;
 
     fn h(b: &[u8]) -> Hash {
-        Hash::from_slice(blake3::hash(b).as_bytes())
+        Hash::from_bytes(*blake3::hash(b).as_bytes())
     }
 
     const TOKEN: &str = "test-token";

@@ -150,6 +150,19 @@ fn check_object_path(path: &Path) -> io::Result<()> {
     }
 }
 
+fn is_regular_object_file(path: &Path) -> bool {
+    check_object_path(path).is_ok() && fs::symlink_metadata(path).is_ok_and(|info| info.is_file())
+}
+
+fn regular_object_size(path: &Path) -> io::Result<Option<u64>> {
+    check_object_path(path)?;
+    match fs::symlink_metadata(path) {
+        Ok(info) => Ok(Some(info.len())),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
 /// A length check alone misses equal-length corruption. Compare in bounded
 /// windows so a known-good write can also repair a damaged object.
 fn matches_bytes(path: &Path, data: &[u8]) -> io::Result<bool> {
@@ -318,7 +331,7 @@ impl ObjectStore {
 
     /// Whether an object is stored, without checking its content.
     pub fn has(&self, obj_type: ObjectType, hash: &Hash) -> bool {
-        self.object_path(obj_type, hash).is_file()
+        is_regular_object_file(&self.object_path(obj_type, hash))
     }
 
     /// Get the path for an object.
@@ -331,8 +344,17 @@ impl ObjectStore {
     }
 
     fn data(&self, kind: ObjectType, hash: &Hash) -> Result<Vec<u8>, ObjectError> {
+        self.data_bounded(kind, hash, kind.byte_limit())
+    }
+
+    fn data_bounded(
+        &self,
+        kind: ObjectType,
+        hash: &Hash,
+        max: u64,
+    ) -> Result<Vec<u8>, ObjectError> {
         let path = self.object_path(kind, hash);
-        read_object(&path, kind.dir_name(), kind.byte_limit())?
+        read_object(&path, kind.dir_name(), kind.byte_limit().min(max))?
             .ok_or_else(|| ObjectError::NotFound(hash.to_hex()))
     }
 
@@ -445,11 +467,21 @@ impl ObjectStore {
     /// freezing never makes a version unreadable. If encryption is enabled, the
     /// stored payload is decrypted before its plaintext checksum is verified.
     pub fn load_chunk(&self, hash: &Hash) -> Result<Chunk, ObjectError> {
+        self.load_chunk_bounded(hash, MAX_CHUNK_DATA_SIZE)
+    }
+
+    fn load_chunk_bounded(&self, hash: &Hash, max: u64) -> Result<Chunk, ObjectError> {
+        let max_plaintext = max.min(MAX_CHUNK_DATA_SIZE);
+        let stored_limit = if self.encryption.is_some() {
+            MAX_STORED_CHUNK_SIZE
+        } else {
+            max_plaintext
+        };
         let path = self.object_path(ObjectType::Chunk, hash);
-        let stored_data = match read_bounded(&path)? {
+        let stored_data = match read_object(&path, "stored chunk", stored_limit)? {
             Some(data) => data,
             None => self
-                .read_frozen_chunk(hash)?
+                .read_frozen_chunk_bounded(hash, stored_limit)?
                 .ok_or_else(|| ObjectError::NotFound(hash.to_hex()))?,
         };
 
@@ -473,11 +505,11 @@ impl ObjectStore {
             stored_data
         };
 
-        if plaintext_data.len() as u64 > MAX_CHUNK_DATA_SIZE {
+        if plaintext_data.len() as u64 > max_plaintext {
             return Err(ObjectError::ObjectTooLarge {
                 kind: "chunk",
                 size: plaintext_data.len() as u64,
-                max:  MAX_CHUNK_DATA_SIZE,
+                max:  max_plaintext,
             });
         }
 
@@ -501,9 +533,13 @@ impl ObjectStore {
             .join(&hex[2..])
     }
 
-    fn read_frozen_chunk(&self, hash: &Hash) -> Result<Option<Vec<u8>>, ObjectError> {
+    fn read_frozen_chunk_bounded(
+        &self,
+        hash: &Hash,
+        max: u64,
+    ) -> Result<Option<Vec<u8>>, ObjectError> {
         for tier in PLAIN_TIERS {
-            if let Some(data) = read_bounded(&self.frozen_path(tier, hash))? {
+            if let Some(data) = read_object(&self.frozen_path(tier, hash), "stored chunk", max)? {
                 return Ok(Some(data));
             }
         }
@@ -512,24 +548,32 @@ impl ObjectStore {
         };
         let mut data = Vec::new();
         GzDecoder::new(compressed.as_slice())
-            .take(MAX_STORED_CHUNK_SIZE)
+            .take(max.saturating_add(1))
             .read_to_end(&mut data)?;
+        if data.len() as u64 > max {
+            return Err(ObjectError::ObjectTooLarge {
+                kind: "stored chunk",
+                size: data.len() as u64,
+                max,
+            });
+        }
         Ok(Some(data))
     }
 
     /// Check if a chunk exists.
     pub fn has_chunk(&self, hash: &Hash) -> bool {
-        self.object_path(ObjectType::Chunk, hash).exists()
+        is_regular_object_file(&self.object_path(ObjectType::Chunk, hash))
             || PLAIN_TIERS
                 .iter()
                 .chain([&COMPRESSED_TIER])
-                .any(|tier| self.frozen_path(tier, hash).exists())
+                .any(|tier| is_regular_object_file(&self.frozen_path(tier, hash)))
     }
 
     /// Get the size of a stored chunk.
     pub fn chunk_size(&self, hash: &Hash) -> Result<u64, ObjectError> {
         let path = self.object_path(ObjectType::Chunk, hash);
-        let metadata = fs::metadata(&path)?;
+        check_object_path(&path)?;
+        let metadata = fs::symlink_metadata(&path)?;
         Ok(metadata.len())
     }
 
@@ -560,7 +604,7 @@ impl ObjectStore {
 
     /// Check if a blob exists.
     pub fn has_blob(&self, hash: &Hash) -> bool {
-        self.object_path(ObjectType::Blob, hash).exists()
+        self.has(ObjectType::Blob, hash)
     }
 
     // Legacy MP4 methods - now aliases to blob storage.
@@ -674,15 +718,62 @@ impl ObjectStore {
     /// Transport uses plaintext chunks and the original JSON bytes. Never
     /// expose arbitrary filesystem paths or copy an embedded Git database.
     pub(super) fn export(&self, kind: ObjectType, id: &Hash) -> Result<Vec<u8>, ObjectError> {
+        self.export_bounded(kind, id, kind.byte_limit())
+    }
+
+    /// Like [`Self::export`], but enforces an upper byte bound before reading
+    /// or decompressing the object payload into memory.
+    pub(super) fn export_bounded(
+        &self,
+        kind: ObjectType,
+        id: &Hash,
+        max: u64,
+    ) -> Result<Vec<u8>, ObjectError> {
+        let limit = kind.byte_limit().min(max);
         match kind {
-            ObjectType::Chunk => Ok(self.load_chunk(id)?.data),
-            ObjectType::Blob => self.load_blob(id),
+            ObjectType::Chunk => Ok(self.load_chunk_bounded(id, limit)?.data),
             _ => {
-                let data = self.data(kind, id)?;
+                let data = self.data_bounded(kind, id, limit)?;
                 Self::validate_payload(kind, id, &data)?;
                 Ok(data)
             },
         }
+    }
+
+    /// Return the exported byte length of an object without loading its full
+    /// payload into memory.
+    pub(super) fn exported_size(&self, kind: ObjectType, id: &Hash) -> Result<u64, ObjectError> {
+        if kind != ObjectType::Chunk {
+            let path = self.object_path(kind, id);
+            return regular_object_size(&path)?.ok_or_else(|| ObjectError::NotFound(id.to_hex()));
+        }
+        if self.encryption.is_some() {
+            return Ok(self.load_chunk(id)?.data.len() as u64);
+        }
+        let path = self.object_path(ObjectType::Chunk, id);
+        if let Some(size) = regular_object_size(&path)? {
+            return Ok(size);
+        }
+        for tier in PLAIN_TIERS {
+            if let Some(size) = regular_object_size(&self.frozen_path(tier, id))? {
+                return Ok(size);
+            }
+        }
+        let Some(compressed) = read_bounded(&self.frozen_path(COMPRESSED_TIER, id))? else {
+            return Err(ObjectError::NotFound(id.to_hex()));
+        };
+        let size = io::copy(
+            &mut GzDecoder::new(compressed.as_slice()).take(MAX_CHUNK_DATA_SIZE + 1),
+            &mut io::sink(),
+        )?;
+        if size > MAX_CHUNK_DATA_SIZE {
+            return Err(ObjectError::ObjectTooLarge {
+                kind: "stored chunk",
+                size,
+                max: MAX_CHUNK_DATA_SIZE,
+            });
+        }
+        Ok(size)
     }
 
     pub(super) fn validate_payload(
@@ -1029,5 +1120,115 @@ mod tests {
 
         let result = store.load_chunk(&chunk.hash);
         assert!(matches!(result, Err(ObjectError::ChecksumMismatch { .. })));
+    }
+
+    #[test]
+    fn non_regular_object_paths_disagree_with_nothing() {
+        let temp = tempdir().unwrap();
+        let store = ObjectStore::new(temp.path());
+        store.init().unwrap();
+
+        let hash = Hasher::hash(b"directory instead of chunk");
+        let chunk_path = store.object_path(ObjectType::Chunk, &hash);
+        fs::create_dir_all(&chunk_path).unwrap();
+
+        assert!(!store.has(ObjectType::Chunk, &hash));
+        assert!(!store.has_chunk(&hash));
+        assert!(matches!(
+            store.chunk_size(&hash),
+            Err(ObjectError::Io(ref e)) if e.kind() == io::ErrorKind::InvalidData
+        ));
+        assert!(matches!(
+            store.load_chunk(&hash),
+            Err(ObjectError::Io(ref e)) if e.kind() == io::ErrorKind::InvalidData
+        ));
+
+        let blob_hash = Hasher::hash(b"directory instead of blob");
+        fs::create_dir_all(store.object_path(ObjectType::Blob, &blob_hash)).unwrap();
+        assert!(!store.has_blob(&blob_hash));
+    }
+
+    #[test]
+    fn symlinked_chunk_is_not_reported_present_and_fails_chunk_size() {
+        let temp = tempdir().unwrap();
+        let store = ObjectStore::new(temp.path());
+        store.init().unwrap();
+
+        let data = b"external target".to_vec();
+        let hash = Hasher::hash(&data);
+        let outside = temp.path().join("outside.bin");
+        fs::write(&outside, &data).unwrap();
+
+        let chunk_path = store.object_path(ObjectType::Chunk, &hash);
+        fs::create_dir_all(chunk_path.parent().unwrap()).unwrap();
+
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&outside, &chunk_path).unwrap();
+
+        #[cfg(windows)]
+        if let Err(err) = std::os::windows::fs::symlink_file(&outside, &chunk_path) {
+            // Unprivileged Windows environments without Developer Mode cannot
+            // create file symlinks (ERROR_PRIVILEGE_NOT_HELD = 1314).
+            if err.kind() == io::ErrorKind::PermissionDenied || err.raw_os_error() == Some(1314) {
+                return;
+            }
+            panic!("failed to create test symlink: {err}");
+        }
+
+        assert!(!store.has(ObjectType::Chunk, &hash));
+        assert!(!store.has_chunk(&hash));
+        assert!(matches!(
+            store.chunk_size(&hash),
+            Err(ObjectError::Io(ref e)) if e.kind() == io::ErrorKind::InvalidData
+        ));
+        assert!(matches!(
+            store.load_chunk(&hash),
+            Err(ObjectError::Io(ref e)) if e.kind() == io::ErrorKind::InvalidData
+        ));
+    }
+
+    #[test]
+    fn export_bounded_and_exported_size_enforce_limits_and_cover_frozen_tiers() {
+        use flate2::{write::GzEncoder, Compression};
+
+        let temp = tempdir().unwrap();
+        let store = ObjectStore::new(temp.path());
+        store.init().unwrap();
+
+        let chunk = Chunk::new(vec![42u8; 4096]);
+        store.store_chunk(&chunk).unwrap();
+
+        assert_eq!(store.exported_size(ObjectType::Chunk, &chunk.hash).unwrap(), 4096);
+        assert!(matches!(
+            store.export_bounded(ObjectType::Chunk, &chunk.hash, 1024),
+            Err(ObjectError::ObjectTooLarge { size: 4096, max: 1024, .. })
+        ));
+        assert_eq!(
+            store
+                .export_bounded(ObjectType::Chunk, &chunk.hash, 4096)
+                .unwrap(),
+            chunk.data
+        );
+
+        // Move to compressed archive tier and verify both exported_size and
+        // bounded decompression enforcement.
+        fs::remove_file(store.object_path(ObjectType::Chunk, &chunk.hash)).unwrap();
+        let archive_path = store.frozen_path(COMPRESSED_TIER, &chunk.hash);
+        fs::create_dir_all(archive_path.parent().unwrap()).unwrap();
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(&chunk.data).unwrap();
+        fs::write(&archive_path, encoder.finish().unwrap()).unwrap();
+
+        assert_eq!(store.exported_size(ObjectType::Chunk, &chunk.hash).unwrap(), 4096);
+        assert!(matches!(
+            store.export_bounded(ObjectType::Chunk, &chunk.hash, 1024),
+            Err(ObjectError::ObjectTooLarge { max: 1024, .. })
+        ));
+        assert_eq!(
+            store
+                .export_bounded(ObjectType::Chunk, &chunk.hash, 4096)
+                .unwrap(),
+            chunk.data
+        );
     }
 }

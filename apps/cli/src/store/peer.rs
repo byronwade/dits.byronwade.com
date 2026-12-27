@@ -107,13 +107,29 @@ impl Payload {
     }
 
     pub(super) fn read(self, repo: &Repository) -> Result<Vec<u8>> {
+        self.read_bounded(repo, self.limit())
+    }
+
+    pub(super) fn read_bounded(self, repo: &Repository, max: u64) -> Result<Vec<u8>> {
+        ensure!(
+            !repo.objects().encryption_enabled(),
+            "plaintext sync of encrypted repositories is disabled"
+        );
+        let limit = self.limit().min(max);
+        Ok(match self {
+            Self::Cas(kind, id) => repo.objects().export_bounded(kind, &id, limit)?,
+            Self::Text(id) => repo.text_engine()?.read_blob_bounded(id, limit)?,
+        })
+    }
+
+    pub(super) fn size(self, repo: &Repository) -> Result<u64> {
         ensure!(
             !repo.objects().encryption_enabled(),
             "plaintext sync of encrypted repositories is disabled"
         );
         Ok(match self {
-            Self::Cas(kind, id) => repo.objects().export(kind, &id)?,
-            Self::Text(id) => repo.text_engine()?.read_blob(id)?,
+            Self::Cas(kind, id) => repo.objects().exported_size(kind, &id)?,
+            Self::Text(id) => repo.text_engine()?.blob_size(id)?,
         })
     }
 
@@ -199,7 +215,7 @@ impl Peer<'_> {
     pub(super) async fn object(&self, key: Payload, budget: u64) -> Result<Vec<u8>> {
         let max = key.limit().min(budget);
         let bytes = match self {
-            Self::Local(repo) => key.read(repo)?,
+            Self::Local(repo) => key.read_bounded(repo, max)?,
             Self::Http { base, client } => {
                 let url = Self::endpoint(base, &[key.kind(), &key.id()])?;
                 let bytes = bounded(client.get(url), max).await?;
@@ -214,7 +230,7 @@ impl Peer<'_> {
     /// Size of a structural object whose length is not in the manifest.
     pub(super) async fn length(&self, key: Payload) -> Result<u64> {
         let size = match self {
-            Self::Local(repo) => key.read(repo)?.len() as u64,
+            Self::Local(repo) => key.size(repo)?,
             Self::Http { base, client } => {
                 let url = Self::endpoint(base, &[key.kind(), &key.id()])?;
                 let response = client.head(url).send().await?;
@@ -267,5 +283,35 @@ mod tip_compatibility {
             let t = Tip { protocol: PROTOCOL, recipe: generation, head: Hash::ZERO.to_hex() };
             assert_eq!(t.parse().is_ok(), allowed);
         }
+    }
+
+    #[tokio::test]
+    async fn local_peer_enforces_budget_and_reports_lengths_without_unbounded_reads() {
+        let temp = tempfile::tempdir().unwrap();
+        let repo = Repository::init(temp.path()).unwrap();
+
+        let chunk_data = vec![9u8; 2048];
+        let chunk = crate::core::Chunk::new(chunk_data.clone());
+        repo.objects().store_chunk(&chunk).unwrap();
+        let chunk_key = Payload::Cas(ObjectType::Chunk, chunk.hash);
+
+        let text_data = b"hello local peer budget test\n";
+        let oid = repo.text_engine().unwrap().store_blob(text_data).unwrap();
+        let text_key = Payload::Text(oid);
+
+        let peer = Peer::Local(&repo);
+
+        assert_eq!(peer.length(chunk_key).await.unwrap(), chunk_data.len() as u64);
+        assert!(peer.object(chunk_key, 1024).await.is_err());
+        assert_eq!(
+            peer.object(chunk_key, chunk_data.len() as u64)
+                .await
+                .unwrap(),
+            chunk_data
+        );
+
+        assert_eq!(peer.length(text_key).await.unwrap(), text_data.len() as u64);
+        assert!(peer.object(text_key, 4).await.is_err());
+        assert_eq!(peer.object(text_key, text_data.len() as u64).await.unwrap(), text_data);
     }
 }

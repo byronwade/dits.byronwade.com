@@ -45,7 +45,7 @@ pub use chunk::{
     chunk_data, chunk_data_with_refs, stream_chunk_reader, Chunk, ChunkRef, ChunkStreamError,
     ChunkerConfig, StreamChunkSummary,
 };
-pub use hash::{Hash, Hasher};
+pub use hash::{Hash, HashLengthError, Hasher};
 
 #[cfg(feature = "parallel")]
 pub use chunk::{chunk_data_parallel, chunk_data_with_refs_parallel};

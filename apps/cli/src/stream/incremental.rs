@@ -175,8 +175,8 @@ fn encode_and_store(
         .context("media fragment has no default_sample_duration")?;
     let bmdt = range.start as u64 * per_frame as u64;
     crate::stream::encode::set_base_media_decode_time(&mut seg.media, bmdt)?;
-    let media_hash = Hash::from_slice(blake3::hash(&seg.media).as_bytes());
-    let init_hash = Hash::from_slice(blake3::hash(&seg.init).as_bytes());
+    let media_hash = Hash::from_bytes(*blake3::hash(&seg.media).as_bytes());
+    let init_hash = Hash::from_bytes(*blake3::hash(&seg.init).as_bytes());
     origin
         .put(&media_hash, &seg.media)
         .context("put media fragment to origin")?;
@@ -197,7 +197,7 @@ mod tests {
         m.frame_rate = "10/1".to_string();
         for (i, b) in hashes.iter().enumerate() {
             m.push_frame(FrameRef {
-                hash:     Hash::from_slice(blake3::hash(b).as_bytes()),
+                hash:     Hash::from_bytes(*blake3::hash(b).as_bytes()),
                 pts:      i as i64,
                 duration: 1,
             });
@@ -214,7 +214,7 @@ mod tests {
 
         // Change frame 25 only (segment 1).
         let mut v2 = v1.clone();
-        v2.frames[25].hash = Hash::from_slice(blake3::hash(b"changed").as_bytes());
+        v2.frames[25].hash = Hash::from_bytes(*blake3::hash(b"changed").as_bytes());
 
         let layout = SegmentLayout::new("10/1", 2.0);
         let p = plan(&v1, &v2, &layout);
