@@ -190,6 +190,23 @@ class TestRuntime(unittest.TestCase):
         self.assertEqual(other["cap_nano"], 210_000_000)
         self.assertEqual(len(self.calls), 2)
 
+    def test_custom_plan_cannot_replace_the_connectivity_offer(self):
+        from . import __main__ as cli
+        path = self.root/"plan.json"
+        cfg = dict(mode="smoke", round_id="CONNECTIVITY", run="nonstandard",
+                   model="gpt-5.4-2026-03-05", pin=p.identity("openai"),
+                   budget=dict(cli.connectivity("openai")["budget"], investigation=p.USD, request=p.USD),
+                   expires=c.now()+7200, reason="Nonstandard test settings")
+        path.write_text(r.encode(cfg), encoding="ascii")
+        args = cli.parser().parse_args(["plan", str(path)])
+        self.assertRaises(r.Invalid, cli.execute, self.db, args)
+        self.assertFalse(self.db.execute("SELECT 1 FROM proposals").fetchone())
+        cfg.update(mode="audit", round_id=roles.ARCHIVE[2], run="fixture-audit")
+        path.write_text(r.encode(cfg), encoding="ascii")
+        subject = cli.execute(self.db, args)["subject"]
+        self.assertEqual(c.get(self.db, subject)["mode"], "audit")
+        self.assertFalse(c.allowed(self.db, subject) or self.calls)
+
     def test_count_scope_mismatch_blocks_generation(self):
         _, job = self.launch(mode="smoke")
         def wrong(*args):

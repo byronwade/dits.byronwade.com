@@ -223,7 +223,9 @@ python -B -E -m research.assisted inspect $subject
 
 A future, independently requested scientific audit instead uses
 `python -B -E -m research.assisted plan C:\DitsPrivate\plan.json`.
-Capture its `subject`. Require exactly these JSON fields.
+Capture its `subject`. The file loader accepts only an audit or replication.
+Only `check-plan` creates a connectivity proposal. Require exactly these
+JSON fields for the scientific plan.
 
 | Field | Meaning |
 | --- | --- |

@@ -19,7 +19,8 @@ def parser():
     q = sub.add_parser("check-plan", help="Prepare a one-generation proposal only. No network or approval.")
     q.add_argument("provider", choices=list(providers.ADAPTERS))
     q.add_argument("--preview", action="store_true", help="Inspect limits without credentials or ledger access.")
-    sub.add_parser("plan").add_argument("configuration", type=Path)
+    sub.add_parser("plan", help="Propose an audit or replication of registered V1 evidence.").add_argument(
+        "configuration", type=Path)
     sub.add_parser("phase").add_argument("package", type=Path)
     sub.add_parser("dossier").add_argument("phase")
     sub.add_parser("run-phase").add_argument("run")
@@ -89,6 +90,8 @@ def execute(db, args):
         cfg = r.parse(file(args.configuration))
         r.require(set(cfg) == {"mode", "round_id", "run", "model", "pin", "budget", "expires", "reason"},
                   "unknown plan fields")
+        r.require(cfg["mode"] in ("audit", "replicate"),
+                  "custom plans require audit or replicate. Use check-plan for connectivity")
         return {"subject": c.plan(db, **cfg)}
     if cmd == "check-plan":
         provider = args.provider
