@@ -140,6 +140,57 @@ function RoadmapPage() {
         expiring lock leases, version negotiation, and failure injection.
       </p>
 
+      <h2>Technology frontier evaluations (Design)</h2>
+
+      <p>
+        A 2026 primary-source and cross-model adversarial architecture review
+        audited candidate designs across Milestones 1–4 alongside explicitly
+        deferred and rejected options. These evaluations are{" "}
+        <strong>design references, not shipped capabilities</strong>: every
+        persistent-format proposal still requires an accepted ADR, canonical
+        encoding rules, conformance vectors, and benchmark evidence before
+        entering the product.
+      </p>
+
+      <ul>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/recursive-technology-frontier-2026.md">
+            Recursive technology frontier synthesis (2026)
+          </a>{" "}
+          — verified local defects, adversarial gate findings, and the master
+          Adopt / Prototype / Defer / Reject matrix.
+        </li>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/01-chunking-merkle-and-pack-indexes.md">
+            Frontier 01: Chunking, Prolly-Merkle manifests, and multi-pack indexes
+          </a>{" "}
+          — pinned chunk profiles, hierarchical manifests,{" "}
+          <code>(kind, id)</code> pack indexes, durability tiering, and
+          stat-cache design.
+        </li>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/02-sync-reconciliation-and-remote-cas.md">
+            Frontier 02: Receiver frontier, set reconciliation, and remote CAS
+          </a>{" "}
+          — batched framing, commit-delta lists, closure-marker safety rules,
+          and deferred static-bucket object-store design.
+        </li>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/03-media-containers-usd-and-provenance.md">
+            Frontier 03: Media containers, OpenUSD/EXR, C2PA, and encrypted CAS
+          </a>{" "}
+          — container anchors, OTIO rational round-trips, detached C2PA sidecars,
+          and security boundaries.
+        </li>
+        <li>
+          <a href="https://github.com/byronwade/dits.byronwade.com/blob/main/docs/research/frontier/04-cross-platform-vfs-and-wasm-edge.md">
+            Frontier 04: Cross-platform byte-range VFS and browser WebAssembly
+          </a>{" "}
+          — multi-inode VFS caching, OS mount security trade-offs, 64-bit WASM
+          offsets, and bounded-memory Worker streaming.
+        </li>
+      </ul>
+
       <h2>Not near-term priorities</h2>
 
       <ul>

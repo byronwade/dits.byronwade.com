@@ -25,3 +25,25 @@ sets product gates. A scientific result enters engineering through
 A proposal must describe the current limitation, invariants, primary sources,
 alternatives and rejected options, format and protocol impact, threat and
 failure model, measurable acceptance criteria and a safe exit if the trial fails.
+
+## Technology frontier evaluations (2026)
+
+A three-wave, read-only architecture and adversarial evaluation recorded
+design-maturity options for Milestones 1–4. None of these documents change
+[current status](../STATUS.md), repository formats, or shipped capabilities:
+
+- [Recursive technology frontier synthesis (2026)](recursive-technology-frontier-2026.md)
+  — local defects uncovered, Wave-3 adversarial gate corrections, and the master
+  Adopt / Prototype / Defer / Reject matrix.
+- [Frontier 01: Content-defined chunking, Prolly-Merkle manifests, and multi-pack indexes](frontier/01-chunking-merkle-and-pack-indexes.md)
+  — `chunker_profile`, `TreeNodeV2`, `LIMITS_V2`, `(kind, id)` `DITSMIDX-Flat`,
+  OS durability, and `DITSCAC2`.
+- [Frontier 02: Receiver frontier, set reconciliation, and remote CAS protocols](frontier/02-sync-reconciliation-and-remote-cas.md)
+  — batched HTTP framing, commit-delta lists, `store_generation`-bound closure
+  markers, why RIBLT is rejected for fast-forward scope, and S3/R2 pack CAS.
+- [Frontier 03: Media containers, OpenUSD/EXR structure, C2PA provenance, and encrypted CAS](frontier/03-media-containers-usd-and-provenance.md)
+  — container anchors, OTIO rational precision, detached `.c2pa` sidecars,
+  keystore cache removal, and deferred Encrypted CAS v2 design.
+- [Frontier 04: Cross-platform byte-range VFS and browser WebAssembly streaming](frontier/04-cross-platform-vfs-and-wasm-edge.md)
+  — pinned multi-inode `ContentMap` LRU, platform mount trade-offs, `u64`
+  `dits-wasm` fix, and dedicated-worker OPFS streaming.
