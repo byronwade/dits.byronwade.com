@@ -9,4 +9,4 @@ Regenerate after any change to `dits-core` / `dits-wasm`:
 npm run build:wasm   # from apps/web
 ```
 
-This output is committed so `next build` needs no Rust toolchain.
+This output is committed so `vite build` needs no Rust toolchain.

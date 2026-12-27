@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getDocsNav, flattenDocsNav, type DocLink } from "@/lib/docs-nav";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,7 @@ function PagerCard({
   const isNext = direction === "next";
   return (
     <Link
-      href={item.href}
+      to={item.href}
       className={cn(
         "group flex w-full flex-col gap-1 rounded-lg border border-border p-4 transition-colors hover:bg-muted/50",
         isNext && "items-end text-right"
@@ -39,7 +39,7 @@ function PagerCard({
  * (`/docs/*` or `/ai/docs/*`) so pagination stays within the correct tree.
  */
 export function DocsPager() {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const pages = flattenDocsNav(getDocsNav(pathname));
   const index = pages.findIndex((p) => p.href === pathname);
 

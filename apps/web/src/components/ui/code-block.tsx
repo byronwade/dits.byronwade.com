@@ -3,9 +3,6 @@
 import * as React from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
-import hljs from "highlight.js";
-import "highlight.js/styles/github.css";
-import "highlight.js/styles/github-dark.css";
 
 interface CodeBlockProps {
     code: string;
@@ -48,7 +45,7 @@ function escapeHtml(value: string): string {
         .replace(/>/g, "&gt;");
 }
 
-function highlightCode(code: string, language: string): string {
+function highlightCode(hljs: typeof import("highlight.js").default, code: string, language: string): string {
     try {
         const hljsLang = LANG_MAP[language.toLowerCase()] || language.toLowerCase();
         if (hljs.getLanguage(hljsLang)) {
@@ -67,7 +64,25 @@ export function CodeBlock({
     className,
 }: CodeBlockProps) {
     const [copied, setCopied] = React.useState(false);
-    const highlightedCode = highlightCode(code, language);
+    const element = React.useRef<HTMLDivElement>(null);
+    const [highlighted, setHighlighted] = React.useState<{ code: string; language: string; html: string } | null>(null);
+    React.useEffect(() => {
+        let cancelled = false;
+        const highlight = () => {
+            void import("highlight.js/lib/common").then(({ default: hljs }) => {
+                if (!cancelled) setHighlighted({ code, language, html: highlightCode(hljs, code, language) });
+            }).catch(() => { /* Escaped source stays readable if highlighting is unavailable. */ });
+        };
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                observer.disconnect();
+                highlight();
+            }
+        }, { rootMargin: "200px" });
+        if (element.current) observer.observe(element.current);
+        return () => { cancelled = true; observer.disconnect(); };
+    }, [code, language]);
+    const highlightedCode = highlighted?.code === code && highlighted.language === language ? highlighted.html : escapeHtml(code);
 
     const handleCopy = async () => {
         await navigator.clipboard.writeText(code);
@@ -77,6 +92,7 @@ export function CodeBlock({
 
     return (
         <div
+            ref={element}
             className={cn(
                 "not-prose group relative my-0 overflow-x-auto rounded-lg text-sm leading-relaxed",
                 className

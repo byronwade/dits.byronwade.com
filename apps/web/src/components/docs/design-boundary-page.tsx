@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { DocPageHeader } from "@/components/doc-page-header";
 import { Callout } from "@/components/ui/callout";
@@ -64,7 +64,7 @@ export function DesignBoundaryPage({
       <h2>Related status</h2>
       <ul>
         {related.map((item) => (
-          <li key={item.href}><Link href={item.href}>{item.label}</Link></li>
+          <li key={item.href}><Link to={item.href}>{item.label}</Link></li>
         ))}
       </ul>
     </div>

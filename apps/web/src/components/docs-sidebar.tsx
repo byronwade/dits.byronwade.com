@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@tanstack/react-router";
+import { useLocation } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { getDocsNav } from "@/lib/docs-nav";
 
@@ -21,7 +21,7 @@ interface DocsSidebarProps {
  * retints automatically on the AI surface.
  */
 export function DocsSidebar({ onNavigate }: DocsSidebarProps) {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const nav = getDocsNav(pathname);
 
   return (
@@ -39,8 +39,8 @@ export function DocsSidebar({ onNavigate }: DocsSidebarProps) {
             {section.items.map((item) => (
               <li key={item.href} className="relative">
                 <Link
-                  href={item.href}
-                  prefetch={false}
+                  to={item.href}
+                  preload={false}
                   onClick={onNavigate}
                   data-active={pathname === item.href}
                   className={cn(

@@ -1,4 +1,4 @@
-import { Metadata } from "next";
+import type { PageMetadata as Metadata } from "./metadata";
 
 const SITE_URL = "https://dits.byronwade.com";
 const SITE_NAME = "Dits";

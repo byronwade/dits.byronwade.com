@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useLocation } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 interface TocItem {
@@ -21,7 +21,7 @@ function slugify(text: string): string {
 }
 
 export function DocsToc() {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const [headings, setHeadings] = useState<TocItem[]>([]);
   const [activeId, setActiveId] = useState<string>("");
 

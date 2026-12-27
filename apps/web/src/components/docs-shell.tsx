@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { usePathname } from "next/navigation";
+import { useLocation } from "@tanstack/react-router";
 import { Header } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { DocsSidebar } from "@/components/docs-sidebar";
@@ -32,7 +32,7 @@ export function DocsShell({
   label?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const isDesignArchive =
     pathname?.startsWith("/docs/api/") ||
     pathname?.startsWith("/docs/deployment") ||

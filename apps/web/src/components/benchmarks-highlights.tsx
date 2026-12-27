@@ -1,8 +1,4 @@
-import Link from "next/link";
-import {
-  loadBenchmarkHistory,
-  loadLatestBenchmarks,
-} from "@/lib/benchmarks.server";
+import { Link } from "@tanstack/react-router";
 import type { BenchmarkEntry, BenchmarkHistory, BenchmarkRun } from "@/lib/benchmarks-types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -42,15 +38,7 @@ function deltaPercent(
   return ((current.value - previous.value) / previous.value) * 100;
 }
 
-/**
- * Server Component: reads committed benchmark JSON through Cache Components
- * (`use cache` in loaders) so the homepage shell stays prerenderable.
- */
-export async function BenchmarksHighlights() {
-  const [run, history] = await Promise.all([
-    loadLatestBenchmarks(),
-    loadBenchmarkHistory(),
-  ]);
+export function BenchmarksHighlights({ run, history }: { run: BenchmarkRun | null; history: BenchmarkHistory | null }) {
 
   const highlights = [
     pick(run, "FastCDC stream (32 MiB)") ?? pick(run, "FastCDC chunk (32 MiB)"),
@@ -71,7 +59,7 @@ export async function BenchmarksHighlights() {
         <span className="text-xs">
           Latest: {when ?? "—"} ·{" "}
           <Link
-            href="/benchmarks"
+            to="/benchmarks"
             className="underline underline-offset-4 hover:text-foreground"
           >
             View all

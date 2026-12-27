@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { Link } from "@tanstack/react-router";
+
+import { useLocation } from "@tanstack/react-router";
 import { LifeBuoy, Bug } from "lucide-react";
 import { GithubIcon } from "@/components/icons/github-icon";
 import { getProduct } from "@/lib/products";
@@ -47,7 +47,7 @@ const legalLinks = [
  * - MUST: Decorative icons are aria-hidden
  */
 export function Footer() {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const product = getProduct(pathname);
 
   return (
@@ -56,12 +56,12 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           <div className="col-span-2 md:col-span-1">
             <Link
-              href={product.home}
-              prefetch={false}
+              to={product.home}
+              preload={false}
               className="flex w-fit items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               aria-label={`${product.name} - Go to homepage`}
             >
-              <Image
+              <img
                 src="/dits.png"
                 alt="Dits Logo"
                 width={32}
@@ -82,8 +82,8 @@ export function Footer() {
               {product.footer.documentation.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href}
-                    prefetch={false}
+                    to={link.href}
+                    preload={false}
                     className="inline-block rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     {link.title}
@@ -98,8 +98,8 @@ export function Footer() {
               {product.footer.resources.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href}
-                    prefetch={false}
+                    to={link.href}
+                    preload={false}
                     className="inline-block rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     {link.title}
@@ -114,8 +114,8 @@ export function Footer() {
               {communityLinks.map((link) => (
                 <li key={link.href}>
                   <Link
-                    href={link.href}
-                    prefetch={false}
+                    to={link.href}
+                    preload={false}
                     className="inline-flex items-center gap-2 rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -135,8 +135,8 @@ export function Footer() {
             {legalLinks.map((link) => (
               <Link
                 key={link.href}
-                href={link.href}
-                prefetch={false}
+                to={link.href}
+                preload={false}
                 className="rounded px-1 py-1 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
                 {link.title}
