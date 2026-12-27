@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ErrorBoundary } from "@/components/error-boundary";
 import NotFound from "@/components/not-found";
 import { ThemeProvider, themeScript } from "@/components/theme-provider";
+import { ThemeHotkey } from "@/components/theme-toggle";
 import { safeJsonLd } from "@/lib/safe-json-ld";
 import { generateOrganizationSchema, generateSoftwareApplicationSchema, generateSoftwareSourceCodeSchema, generateWebSiteSchema } from "@/lib/seo";
 import "@/styles/fonts.css";
@@ -12,7 +13,7 @@ const schemas = [
   ["organization-schema", generateOrganizationSchema()],
   ["software-application-schema", generateSoftwareApplicationSchema({
     name: "Dits",
-    description: "Open-source, local-first version control for large files, media, video, and binary asset pipelines.",
+    description: "Open-source, local-first version control for cinema, virtual production, game assets, and large binary pipelines.",
     operatingSystem: ["macOS on Apple silicon", "Windows x64"],
   })],
   ["website-schema", generateWebSiteSchema({})],
@@ -31,10 +32,10 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Dits - Version Control for Large Files, Media & Video" },
-      { name: "description", content: "Dits is open-source, local-first version control for large files, media, video, and binary asset pipelines. Try the alpha locally and help shape the open format." },
-      { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#f9f9f6" },
-      { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#131210" },
+      { title: "Dits - Cinematic Local-First Version Control for Media & Assets" },
+      { name: "description", content: "Open-source, local-first version control for cinema, virtual production, game worlds, and large binary pipelines. Exact BLAKE3 + FastCDC history on your machine today; explainable media graphs next." },
+      { name: "theme-color", media: "(prefers-color-scheme: light)", content: "#f7f7f2" },
+      { name: "theme-color", media: "(prefers-color-scheme: dark)", content: "#0a0b08" },
     ],
     links: [
       { rel: "icon", href: "/dits-app-icon.svg", type: "image/svg+xml" },
@@ -50,14 +51,17 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         {schemas.map(([id, schema]) => <script key={id} id={id} type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />)}
       </head>
       <body className="antialiased min-h-screen bg-background">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <ThemeHotkey />
+          {children}
+        </ThemeProvider>
         <Scripts />
       </body>
     </html>

@@ -5,7 +5,7 @@
 Public messaging authority; capability claims remain subordinate to docs/STATUS.md and
 measured evidence.
 
-> Public messaging authority. Last reviewed: 2026-07-18. Product maturity and
+> Public messaging authority. Last reviewed: 2026-12-27. Product maturity and
 > feature availability are governed by [`docs/STATUS.md`](../STATUS.md).
 
 ## Positioning statement
@@ -142,7 +142,7 @@ The appropriate alpha calls to action, in order, are:
 
 Keep GitHub repository settings aligned with this document:
 
-- **About:** `Open-source, local-first version control for large media and binary assets. Exact local history today; explainable media pipelines next.`
+- **About:** `Open-source, local-first version control for cinema, virtual production, game assets, and large binary pipelines. Exact chunked history today; explainable media graphs next.`
 - **Website:** `https://dits.byronwade.com`
 - **Topics:** `rust`, `version-control`, `large-files`, `binary-files`,
   `local-first`, `content-addressable-storage`, `fastcdc`, `blake3`, `media`,

@@ -71,18 +71,18 @@ export function BenchmarksHighlights({ run, history }: { run: BenchmarkRun | nul
         {highlights.map((h) => {
           const d = deltaPercent(history, h);
           return (
-            <Card key={`${h.suite}:${h.name}`} className="bg-background/60">
+            <Card key={`${h.suite}:${h.name}`} className="cinema-bezel rounded-xl bg-card/75">
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">{h.name}</CardTitle>
-                <CardDescription className="text-xs">{h.suite}</CardDescription>
+                <CardDescription className="timecode text-[11px]">{h.suite}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="flex items-baseline gap-2">
-                  <div className="text-lg font-semibold">
+                  <div className="timecode text-xl font-semibold text-foreground">
                     {formatValue(h.unit, h.value)}
                   </div>
                   {d !== null ? (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="timecode text-xs text-brand">
                       ({d > 0 ? "+" : ""}
                       {formatNumber(d)}%)
                     </span>

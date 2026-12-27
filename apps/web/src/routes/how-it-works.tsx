@@ -29,7 +29,7 @@ import { generateMetadata as genMeta } from "@/lib/seo";
 export const metadata: Metadata = genMeta({
   title: "How Dits Works - Objects, History, and Media Graphs",
   description:
-    "How the Dits local alpha chunks and addresses large assets, records exact history, and plans to add reproducible media derivation and verified collaboration.",
+    "How the Dits local alpha slices large media with FastCDC, seals BLAKE3 manifests and commits, and builds toward explainable media derivation and verified sync.",
   canonical: "https://dits.byronwade.com/how-it-works",
 });
 
@@ -65,8 +65,8 @@ function HowItWorksPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main id="main-content" className="pt-16">
-        <section className="border-b border-border">
-          <div className="container py-20 sm:py-28">
+        <section className="cinema-stage cinema-grain border-b border-border/70">
+          <div className="container relative z-10 py-20 sm:py-28">
             <div className="mx-auto max-w-4xl text-center">
               <StatusPill tone="warning">Local alpha</StatusPill>
               <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight sm:text-6xl">
@@ -90,11 +90,13 @@ function HowItWorksPage() {
           <ol className="mx-auto mt-12 grid max-w-6xl gap-4 md:grid-cols-2 xl:grid-cols-4">
             {localFlow.map((step, index) => (
               <li key={step.title} className="list-none">
-                <Card className="h-full">
+                <Card className="cinema-bezel h-full rounded-2xl">
                   <CardHeader>
                     <div className="mb-3 flex items-center justify-between">
                       <step.icon className="size-6 text-brand" aria-hidden="true" />
-                      <Badge variant="outline">Step {index + 1}</Badge>
+                      <Badge variant="outline" className="timecode text-[10px]">
+                        STAGE 0{index + 1}
+                      </Badge>
                     </div>
                     <CardTitle>{step.title}</CardTitle>
                     <CardDescription>{step.description}</CardDescription>

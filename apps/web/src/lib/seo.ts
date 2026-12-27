@@ -3,7 +3,7 @@ import type { PageMetadata as Metadata } from "./metadata";
 const SITE_URL = "https://dits.byronwade.com";
 const SITE_NAME = "Dits";
 const DEFAULT_DESCRIPTION =
-  "Dits is open, local-first version control for large media and asset pipelines.";
+  "Open, local-first version control for cinema, virtual production, game worlds, and large binary pipelines. FastCDC chunking and BLAKE3 history today; explainable media graphs next.";
 const DEFAULT_KEYWORDS = [
   "version control",
   "video",
@@ -14,7 +14,11 @@ const DEFAULT_KEYWORDS = [
   "deduplication",
   "vcs",
   "video production",
+  "virtual production",
+  "VFX pipeline",
+  "game asset version control",
   "content-defined chunking",
+  "FastCDC",
   "BLAKE3",
   "version control system",
   "git for video",

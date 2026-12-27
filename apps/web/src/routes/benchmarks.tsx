@@ -159,7 +159,7 @@ function CachedBenchmarkCards() {
         <a className="underline" href="/benchmarks/latest.json" download>Download latest.json</a>
       </Callout>
 
-      <div className="mt-10 overflow-x-auto rounded-lg border border-border">
+      <div className="mt-10 cinema-bezel overflow-x-auto rounded-xl">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
@@ -376,8 +376,8 @@ function BenchmarksPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main id="main-content" className="pt-16">
-        <section className="border-b border-border">
-          <div className="container py-20 sm:py-28">
+        <section className="cinema-stage cinema-grain border-b border-border/70">
+          <div className="container relative z-10 py-20 sm:py-28">
             <div className="mx-auto max-w-4xl text-center">
               <StatusPill tone="info">Committed benchmark record</StatusPill>
               <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight sm:text-6xl">

@@ -44,9 +44,9 @@ function PlaygroundPage() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main id="main-content" className="flex-1 pt-[104px]" tabIndex={-1}>
+      <main id="main-content" className="cinema-stage cinema-grain flex-1 pt-[104px]" tabIndex={-1}>
         {/* Hero */}
-        <section className="container pt-12 pb-8 md:pt-16" aria-labelledby="playground-heading">
+        <section className="container relative z-10 pt-12 pb-8 md:pt-16" aria-labelledby="playground-heading">
           <div className="mx-auto max-w-4xl text-center">
             <Badge variant="outline" className="mb-4 gap-1.5">
               <Cpu className="size-3.5" aria-hidden="true" />
@@ -65,8 +65,15 @@ function PlaygroundPage() {
         </section>
 
         {/* Interactive playground */}
-        <section className="container pb-16 md:pb-24" aria-label="Interactive chunking playground">
-          <div className="mx-auto max-w-5xl">
+        <section className="container relative z-10 pb-16 md:pb-24" aria-label="Interactive chunking playground">
+          <div className="cinema-bezel mx-auto max-w-5xl overflow-hidden rounded-2xl p-4 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/70 pb-3 text-[11px] timecode text-muted-foreground">
+              <span className="inline-flex items-center gap-2 text-foreground">
+                <span className="inline-block size-2 rounded-full bg-brand" aria-hidden="true" />
+                LOCAL WASM ENGINE · DITS-CORE
+              </span>
+              <span>ZERO NETWORK UPLOAD</span>
+            </div>
             <ClientOnly fallback={<p role="status">Loading the local playground…</p>}>
               <Suspense fallback={<p role="status">Loading the local playground…</p>}>
                 <PlaygroundClient />

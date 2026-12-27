@@ -162,7 +162,7 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
       {/* AGENTS.md: Skip to content link for keyboard users */}
       <SkipLink href="#main-content">Skip to main content</SkipLink>
 
-      <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-border/60 bg-background/70 backdrop-blur supports-[backdrop-filter]:bg-background/55">
+      <header className="fixed inset-x-0 top-0 z-50 h-16 border-b border-border/50 bg-background/75 backdrop-blur-xl supports-[backdrop-filter]:bg-background/60">
         <div className="container grid h-16 grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
           {/* Logo and focused product wordmark. */}
           <div className="flex items-center gap-2.5">
@@ -195,12 +195,23 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
           <div className="flex items-center justify-end gap-1.5">
             <Button
               variant="ghost"
+              size="sm"
+              className="hidden text-muted-foreground hover:text-foreground xl:inline-flex"
+              render={
+                <Link to="/playground" preload={false} aria-label="Launch WebAssembly playground" />
+              }
+            >
+              Playground
+            </Button>
+
+            <Button
+              variant="ghost"
               size="icon"
               className="text-muted-foreground hover:text-foreground"
               aria-label="View Dits on GitHub (opens in new tab)"
               render={
                 <a
-                  href="https://github.com/byronwade/dits"
+                  href="https://github.com/byronwade/dits.byronwade.com"
                   target="_blank"
                   rel="noopener noreferrer"
 
@@ -214,10 +225,10 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
             <ThemeToggle />
 
             <Button
-              className="hidden sm:inline-flex"
+              className="hidden cinema-press sm:inline-flex"
               render={
                 <a
-                  href="https://github.com/byronwade/dits"
+                  href="https://github.com/byronwade/dits.byronwade.com"
                   target="_blank"
                   rel="noopener noreferrer"
                    aria-label="Star on GitHub" />
@@ -280,7 +291,7 @@ export function Header({ inlineNotice = false }: { inlineNotice?: boolean } = {}
                   </div>
 
                   <a
-                    href="https://github.com/byronwade/dits"
+                    href="https://github.com/byronwade/dits.byronwade.com"
                     target="_blank"
                     rel="noopener noreferrer"
 

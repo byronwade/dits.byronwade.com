@@ -10,19 +10,19 @@ import { getProduct } from "@/lib/products";
 const communityLinks = [
   {
     title: "GitHub",
-    href: "https://github.com/byronwade/dits",
+    href: "https://github.com/byronwade/dits.byronwade.com",
     icon: GithubIcon,
     label: "View Dits on GitHub",
   },
   {
     title: "Support",
-    href: "https://github.com/byronwade/dits/blob/main/SUPPORT.md",
+    href: "https://github.com/byronwade/dits.byronwade.com/blob/main/SUPPORT.md",
     icon: LifeBuoy,
     label: "Read the Dits support guide",
   },
   {
     title: "Report Issues",
-    href: "https://github.com/byronwade/dits/issues/new/choose",
+    href: "https://github.com/byronwade/dits.byronwade.com/issues/new/choose",
     icon: Bug,
     label: "Report an issue on GitHub",
   },
@@ -73,11 +73,11 @@ export function Footer() {
             <p className="mt-4 text-sm text-muted-foreground">
               {product.id === "ai"
                 ? "A research track exploring how Dits could version models, datasets, and derived research artifacts. Not a separate shipped product."
-                : "Open, local-first version control for large media and asset pipelines. Local alpha available; collaboration is on the roadmap."}
+                : "Open, local-first version control for cinema, virtual production, game worlds, and large binary pipelines. Local alpha today; collaboration on the roadmap."}
             </p>
             <p className="mt-3 text-sm">
               <a
-                href="https://github.com/byronwade/dits/blob/main/RESEARCH.md"
+                href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
@@ -153,10 +153,8 @@ export function Footer() {
               </Link>
             ))}
           </nav>
-          <p className="text-sm text-muted-foreground">
-            {/* AGENTS.md: Use the ellipsis character, non-breaking space for year */}
-            &copy;&nbsp;{new Date().getFullYear()} Dits. Open source, local-first,
-            and built in public.
+          <p className="text-xs timecode text-muted-foreground">
+            DITS v0.1.5 ALPHA · FORMAT V1 · APACHE-2.0 / MIT · &copy;&nbsp;{new Date().getFullYear()}
           </p>
         </div>
       </div>

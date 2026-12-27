@@ -4,18 +4,18 @@ type Theme = "light" | "dark" | "system";
 type ThemeContextValue = { theme: Theme; resolvedTheme: "light" | "dark"; setTheme: (theme: Theme) => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-/** Runs before hydration to preserve the saved/system theme without a flash. */
-export const themeScript = `(()=>{try{const t=localStorage.getItem('theme');document.documentElement.classList.toggle('dark',t==='dark'||((!t||t==='system')&&matchMedia('(prefers-color-scheme: dark)').matches))}catch{}})()`;
+/** Runs before hydration to default new visits to Darkroom mode without a flash. */
+export const themeScript = `(()=>{try{const t=localStorage.getItem('theme');document.documentElement.classList.toggle('dark',t==='light'?false:t==='system'?matchMedia('(prefers-color-scheme: dark)').matches:true)}catch{document.documentElement.classList.add('dark')}})()`;
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, updateTheme] = useState<Theme>("system");
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
+  const [theme, updateTheme] = useState<Theme>("dark");
+  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
       let saved: string | null = null;
       try { saved = localStorage.getItem("theme"); } catch { /* Storage can be disabled. */ }
-      const value: Theme = saved === "light" || saved === "dark" ? saved : "system";
+      const value: Theme = saved === "light" || saved === "dark" || saved === "system" ? saved : "dark";
       const resolved = value === "system" ? (media.matches ? "dark" : "light") : value;
       updateTheme(value);
       setResolvedTheme(resolved);

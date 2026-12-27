@@ -1,8 +1,8 @@
 export const PRODUCT_POSITIONING = {
-  category: "Open, local-first version control for large media and asset pipelines.",
+  category: "Open, local-first version control for cinema, virtual production, game worlds, and large binary pipelines.",
   tagline: "Version the source. Explain every result.",
   description:
-    "Dits gives mixed code and media projects Git-shaped local history with chunked, content-addressed storage. Structure-aware media versions and trusted one-way receive are experimental. Team services and the full semantic media graph remain design work.",
+    "Exact FastCDC chunking and BLAKE3 content-addressed history run locally on your workstation today. Structure-aware media recipes and trusted one-way receive are experimental; hosted team services and the full semantic graph remain design work.",
   version: "v0.1.5 alpha",
 } as const;
 

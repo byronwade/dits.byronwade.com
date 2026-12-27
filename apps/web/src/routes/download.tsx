@@ -31,8 +31,8 @@ function DownloadPage() {
     <div className="min-h-screen bg-background">
       <Header />
       <main id="main-content" className="pt-16">
-        <section className="border-b border-border">
-          <div className="container py-20 sm:py-28">
+        <section className="cinema-stage cinema-grain border-b border-border/70">
+          <div className="container relative z-10 py-20 sm:py-28">
             <div className="mx-auto max-w-4xl text-center">
               <StatusPill tone="warning">v0.1.5 alpha</StatusPill>
               <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight sm:text-6xl">
@@ -57,7 +57,7 @@ function DownloadPage() {
             </Callout>
 
             <div className="mt-8 grid gap-5 lg:grid-cols-2">
-              <Card className="border-brand/30">
+              <Card className="cinema-bezel rounded-2xl border-brand/35">
                 <CardHeader>
                   <Package className="mb-2 size-6 text-brand" aria-hidden="true" />
                   <div className="flex flex-wrap items-center gap-2">

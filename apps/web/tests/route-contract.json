@@ -776,7 +776,7 @@
     "redirect": null,
     "status": 200,
     "title": "How Dits Works - Objects, History, and Media Graphs",
-    "description": "How the Dits local alpha chunks and addresses large assets, records exact history, and plans to add reproducible media derivation and verified collaboration."
+    "description": "How the Dits local alpha slices large media with FastCDC, seals BLAKE3 manifests and commits, and builds toward explainable media derivation and verified sync."
   },
   {
     "path": "/license",
@@ -789,8 +789,8 @@
     "path": "/",
     "redirect": null,
     "status": 200,
-    "title": "Dits - Local-First Version Control for Media & Assets",
-    "description": "Dits is open, local-first version control for large media and asset pipelines. Evaluate the local alpha and help shape its open format."
+    "title": "Dits - Cinematic Local-First Version Control for Media & Assets",
+    "description": "Open, local-first version control for cinema, virtual production, game worlds, and large binary pipelines. Exact FastCDC + BLAKE3 history locally today; explainable media graphs next."
   },
   {
     "path": "/playground",
