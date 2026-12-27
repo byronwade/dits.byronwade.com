@@ -129,6 +129,8 @@ def exercise(host: Path, cli: Path, home: Path, *, interactive=None):
     dits("add", "fixture.txt", "take.bin")
     dits("commit", "-m", "Revised desktop cut")
     (stage / "fixture.txt").write_bytes(b"Private local change\n")
+    # A copied or stale cache must stay byte-identical during desktop reads.
+    (stage / ".dits/stat-cache").write_bytes(b"stale fixture cache")
     other = home / "separate"
     other.mkdir()
     subprocess.run([cli, "--no-telemetry", "init"], env=env, cwd=other, capture_output=True,

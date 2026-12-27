@@ -153,6 +153,30 @@ test("clean plugin ZIP, enrolled selection, real Dits reads and immutable workin
   assert.deepEqual([inventory(film), inventory(sound)], before);
 });
 
+test("inspections preserve stale cache bytes and refuse to repair a damaged index", async t => {
+  const { call, ok } = await session(t);
+  const cache = join(film, ".dits/stat-cache");
+  const index = join(film, ".dits/index");
+  const saved = [cache, index].map(path => existsSync(path) ? readFileSync(path) : null);
+  try {
+    writeFileSync(cache, "stale fixture cache");
+    const before = inventory(film);
+    assert.match((await ok("status")).result, /notes.txt/);
+    assert.equal((await ok("file_diff", { path: "notes.txt" })).result.addedLines, 1);
+    assert.deepEqual(inventory(film), before);
+    writeFileSync(index, "damaged fixture index");
+    const damaged = inventory(film);
+    assert.equal((await call("status")).isError, true);
+    assert.equal((await call("file_diff", { path: "notes.txt", staged: true })).isError, true);
+    assert.deepEqual(inventory(film), damaged);
+  } finally {
+    for (const [i, path] of [cache, index].entries()) {
+      if (saved[i]) writeFileSync(path, saved[i]);
+      else rmSync(path, { force: true });
+    }
+  }
+});
+
 test("ungranted paths, unsafe arguments, invalid repositories and undeclared commands fail closed", async t => {
   const { client, call } = await session(t);
   for (const path of ["../notes.txt", ".dits/index", ".env", "C:\\notes", "\\\\server\\share", "a:b", "CON", "-h", "/tmp", "a/./b", "x\u0000x"]) {
@@ -283,6 +307,10 @@ test("missing flags, unavailable versions, cancellation, secret filtering and ou
   assert.doesNotMatch(JSON.stringify(hidden), /do-not-return/);
   writeFileSync(join(film, "long"), "test");
   assert.match((await call("status")).content[0].text, /256 KiB/);
+  writeFileSync(join(dir, "refresh-only"), "test");
+  const refreshing = await session(t, { file });
+  assert.deepEqual((await refreshing.ok("capabilities")).operations, []);
+  assert.equal((await refreshing.call("status")).isError, true);
   writeFileSync(join(dir, "old"), "test");
   const old = await session(t, { file });
   assert.deepEqual((await old.ok("capabilities")).operations, []);

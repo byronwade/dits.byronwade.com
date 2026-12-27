@@ -6,9 +6,10 @@ fn main() {
         "--version" => println!("dits 0.0.1"),
         "--help" if Path::new("old").exists() => println!("  status  View changes"),
         "--help" => println!("  status  View changes\n  log  History\n  --no-telemetry"),
-        "status --help" => println!("Usage: dits status"),
+        "status --help" if Path::new("refresh-only").exists() => println!("Usage: dits status"),
+        "status --help" => println!("Usage: dits status [OPTIONS] --no-refresh"),
         "log --help" => println!("Usage: dits log [old syntax]"),
-        "--no-telemetry status" => {
+        "--no-telemetry status --no-refresh" => {
             assert!(env::var_os("DITS_MCP_CONFIG").is_none());
             assert!(env::var_os("DITS_TEST_SECRET").is_none());
             if Path::new("long").exists() {

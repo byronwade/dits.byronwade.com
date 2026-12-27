@@ -27,14 +27,17 @@ const PATIENCE: Duration = Duration::from_secs(3);
 /// Arguments of `dits diff`.
 #[derive(Args, Debug)]
 pub struct DiffArgs {
+    /// Leave the working tree file cache unchanged
+    #[arg(long)]
+    no_refresh: bool,
     /// Show what is staged instead of what is not
     #[arg(long)]
-    staged: bool,
+    staged:     bool,
     /// Compare with this commit, or compare two commits with FROM..TO
     #[arg(short, long)]
-    commit: Option<String>,
+    commit:     Option<String>,
     /// Only these files or folders
-    files:  Vec<String>,
+    files:      Vec<String>,
 }
 
 /// One side of a comparison.
@@ -92,7 +95,7 @@ pub fn diff(args: &DiffArgs) -> Result<()> {
             }
         },
         None => {
-            for path in repo.changed_files(&old)? {
+            for path in repo.changed_files_with_refresh(&old, !args.no_refresh)? {
                 if selected(&path) {
                     found = true;
                     let before = match old.get(&path) {

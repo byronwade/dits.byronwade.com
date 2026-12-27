@@ -111,7 +111,7 @@ function factory() {
     });
   }
 
-  reader("status", "Show working tree and staged status.", {}, () => []);
+  reader("status", "Show working tree and staged status.", {}, () => ["--no-refresh"]);
   reader("history", "Recent commit subjects and abbreviated IDs from HEAD.", { limit },
     a => ["--oneline", "--limit", String(a.limit)]);
   reader("file_history", "Recent commits touching a recorded path.", { path, limit },
@@ -123,7 +123,7 @@ function factory() {
     (a, g) => ["--commit", a.from + ".." + a.to, ...(a.path ? ["--", asset(g.root, a.path)] : [])]);
   reader("file_diff", "Compare a working file with the index, or a staged file with HEAD. Summary only.",
     { path, staged: z.boolean().default(false) },
-    (a, g) => [...(a.staged ? ["--staged"] : []), "--", asset(g.root, a.path)]);
+    (a, g) => ["--no-refresh", ...(a.staged ? ["--staged"] : []), "--", asset(g.root, a.path)]);
   reader("storage", "Snapshot payload accounting. Excludes filesystem overhead.",
     { revision: to }, a => ["--source", a.revision]);
   reader("chunks", "Recorded asset payload and chunk identities. Embedded text may have no chunks.",

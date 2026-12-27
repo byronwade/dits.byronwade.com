@@ -102,7 +102,11 @@ enum Commands {
     },
 
     /// Show repository status
-    Status,
+    Status {
+        /// Leave the file cache unchanged and refuse to repair a damaged index
+        #[arg(long)]
+        no_refresh: bool,
+    },
 
     /// Create a commit from staged changes
     Commit {
@@ -1241,7 +1245,7 @@ async fn main() {
         Commands::Edit(_) => "edit",
         Commands::Cat(_) => "cat",
         Commands::View(_) => "view",
-        Commands::Status => "status",
+        Commands::Status { .. } => "status",
         Commands::Commit { .. } => "commit",
         Commands::Log { .. } => "log",
         Commands::Checkout { .. } => "checkout",
@@ -1363,7 +1367,7 @@ async fn main() {
         Commands::Edit(args) => commands::media_edit::edit(args),
         Commands::Cat(args) => commands::media_edit::cat(args),
         Commands::View(args) => commands::view::view(args).await,
-        Commands::Status => commands::status(),
+        Commands::Status { no_refresh } => commands::status(no_refresh),
         Commands::Commit { message } => commands::commit(message.as_deref()),
         Commands::Log(args) => commands::log(&args),
         Commands::Checkout { target, mode, force } => commands::checkout(&target, mode, force),

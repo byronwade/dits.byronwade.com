@@ -20,7 +20,9 @@ cargo install --locked --path apps/cli --root C:\Tools\Dits
 & C:\Tools\Dits\bin\dits.exe --help
 ```
 
-Check for `--no-telemetry`. The version string alone cannot distinguish an
+Check for `--no-telemetry`. Run `dits status --help` and `dits diff --help`
+to confirm `--no-refresh`. This flag prevents optional file cache writes
+and status index repair. The version string alone cannot distinguish an
 older build. A JavaScript launcher, command shim or untrusted executable is
 unsuitable. Skip the build if you have the compatible native executable.
 
@@ -75,15 +77,18 @@ Consult the negotiated tool schemas, the returned operation set and
 [implementation status](../../docs/STATUS.md). Discovery checks the pinned
 binary and probes help flags. Advertised operations can differ on older
 installations. Each adapter invokes a fixed subcommand and arguments with
-`--no-telemetry`. There is no passthrough.
+`--no-telemetry`. There is no passthrough. If a CLI lacks `--no-refresh`
+on a command, the matching status or file comparison tool is unavailable.
+An unreadable index fails inspection. Keep the original files for local
+diagnosis before using an ordinary CLI command that can recover the index.
 
 | Tool after `dits_` | Native operation | Bounds |
 | --- | --- | --- |
-| `status` | `status` | Staged and working tree summary |
+| `status` | `status --no-refresh` | Staged and working tree summary without index repair |
 | `history`, `file_history` | `log --oneline --limit` | 1–50 entries, optional specific recorded file |
 | `branches`, `tags` | `branch`, `tag` | Ref listings |
 | `compare` | `diff --commit FROM..TO` | Optional path, changed files and line counts |
-| `file_diff` | `diff` or `diff --staged` | Index or working comparison, no text patch |
+| `file_diff` | `diff --no-refresh` with optional `--staged` | Index or working comparison, no text patch |
 | `storage` | `repo-stats --source` | Snapshot payload, excludes filesystem overhead |
 | `chunks` | `inspect-file --source --chunks` | Recorded chunk metadata, some paths have none |
 | `compare_asset` | `inspect-file --source --compare` | Missing payload relative to an earlier revision |

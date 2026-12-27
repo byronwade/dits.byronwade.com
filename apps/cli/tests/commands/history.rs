@@ -68,6 +68,50 @@ fn a_reader_that_stops_early_is_not_an_error() {
 }
 
 #[test]
+fn show_preserves_foreign_and_missing_embedded_git_stores() {
+    let project = Project::new();
+    project.commit_file("notes.txt", "first\n", "original");
+    // A bare store from Linux has no fsyncobjectfiles setting. Opening
+    // for writes on Windows or macOS would silently add it.
+    let config = ".dits/objects/git/config";
+    let linux = "[core]\n\tbare = true\n\trepositoryformatversion = 0\n\tfilemode = true\n";
+    project.write(config, linux);
+    assert!(project.ok(&["show", "HEAD"]).contains("original"));
+    assert_eq!(project.read(config), linux);
+
+    // Looking at the commit only needs the manifest, even in an older
+    // repository without an embedded Git object store.
+    let store = ".dits/objects/git";
+    std::fs::rename(project.path(store), project.path("saved-git")).unwrap();
+    assert!(project.ok(&["show", "--stat"]).contains("notes.txt"));
+    project.fails(&["show", "not-a-revision"]);
+    assert!(!project.exists(store));
+}
+
+#[test]
+fn no_refresh_preserves_cold_cache_and_damaged_index() {
+    let project = Project::new();
+    project.commit_file("notes.txt", "first\n", "original");
+    project.write("notes.txt", "modified text\n");
+    let cache = ".dits/stat-cache";
+    let index = ".dits/index";
+    project.write(cache, "stale");
+    assert!(project
+        .ok(&["status", "--no-refresh"])
+        .contains("notes.txt"));
+    assert!(project
+        .ok(&["diff", "--no-refresh", "--", "notes.txt"])
+        .contains("+modified text"));
+    assert_eq!(project.read(cache), "stale");
+
+    project.write(index, "damaged");
+    project.fails(&["status", "--no-refresh"]);
+    project.fails(&["diff", "--no-refresh", "--staged"]);
+    assert_eq!(project.read(index), "damaged");
+    assert_eq!(project.read(cache), "stale");
+}
+
+#[test]
 fn show_describes_each_kind_of_change() {
     let project = Project::new();
     project.write("kept.txt", "kept\n");

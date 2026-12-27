@@ -19,7 +19,7 @@ pub fn show(
     name_status: bool,
     no_patch: bool,
 ) -> Result<()> {
-    let repo = Workspace::open()?.repo;
+    let repo = Workspace::open_read_only()?.repo;
     let commit = repo.load_commit(&repo.find_revision(object)?)?;
 
     println!("{} {}", style("commit").yellow(), style(commit.hash.to_hex()).yellow());

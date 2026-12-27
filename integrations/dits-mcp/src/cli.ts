@@ -59,13 +59,13 @@ function run(c: Config, cwd: string, argv: string[], signal: AbortSignal) {
 // This table is a closed set of adapters. Neither the model nor help text can
 // supply an executable, a new subcommand, an environment variable or flags.
 const requirements = {
-  status: ["status"],
+  status: ["status", "--no-refresh"],
   history: ["log", "--oneline", "--limit"],
   file_history: ["log", "--oneline", "--limit", "[PATHS]"],
   branches: ["branch", "[NAME]"],
   tags: ["tag", "[NAME]"],
   compare: ["diff", "--commit", "FROM..TO"],
-  file_diff: ["diff", "--staged", "[FILES]"],
+  file_diff: ["diff", "--staged", "--no-refresh", "[FILES]"],
   storage: ["repo-stats", "--source"],
   chunks: ["inspect-file", "--source", "--chunks"],
   compare_asset: ["inspect-file", "--source", "--compare"],

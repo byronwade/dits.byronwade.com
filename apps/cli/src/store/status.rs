@@ -23,7 +23,17 @@ impl Repository {
     /// hashed are not read, so the cost follows the number of files and the
     /// size of recent changes, not the size of the media.
     pub fn status(&self) -> Result<Status, RepoError> {
-        let index = self.load_index()?;
+        self.status_with_refresh(true)
+    }
+
+    /// When refresh is disabled, surface index damage and keep cache updates in
+    /// memory.
+    pub fn status_with_refresh(&self, refresh: bool) -> Result<Status, RepoError> {
+        let index = if refresh {
+            self.load_index()?
+        } else {
+            self.load_index_read_only()?
+        };
         let head = self.head_tree()?;
         let mut cache = StatCache::load(self.state_dir());
 
@@ -40,8 +50,10 @@ impl Repository {
         self.staged_changes(&index, &head, &mut status);
         self.unstaged_changes(&index, untracked, &mut cache, &mut status)?;
 
-        cache.retain(|path| index.get(path).is_some());
-        cache.save();
+        if refresh {
+            cache.retain(|path| index.get(path).is_some());
+            cache.save();
+        }
         Ok(status)
     }
 
@@ -57,6 +69,15 @@ impl Repository {
     /// Tracked paths whose files differ from the versions in `tree`. That
     /// includes missing files and tracked files that `tree` does not contain.
     pub fn changed_files(&self, tree: &Manifest) -> Result<Vec<String>, RepoError> {
+        self.changed_files_with_refresh(tree, true)
+    }
+
+    /// Compare working files with optional write-back of derived file hashes.
+    pub fn changed_files_with_refresh(
+        &self,
+        tree: &Manifest,
+        refresh: bool,
+    ) -> Result<Vec<String>, RepoError> {
         let index = self.load_index_read_only()?;
         let mut cache = StatCache::load(self.state_dir());
         let mut paths: BTreeSet<&String> = tree.entries.keys().collect();
@@ -83,7 +104,9 @@ impl Repository {
                 changed.push(path.clone());
             }
         }
-        cache.save();
+        if refresh {
+            cache.save();
+        }
         Ok(changed)
     }
 

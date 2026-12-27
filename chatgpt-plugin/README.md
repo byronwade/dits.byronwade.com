@@ -1,6 +1,6 @@
 # Dits for ChatGPT desktop 0.1.0
 
-Use a local, trusted Dits repository on a local disk. This package includes the stdio MCP server and its JavaScript dependencies. It requires a trusted Node.js 20.9+ runtime on the desktop host and the native Dits CLI with the `--no-telemetry` option. Older builds with the same version number may lack it. No API key, HTTP service or account connection is required by Dits.
+Use a local, trusted Dits repository on a local disk. This package includes the stdio MCP server and its JavaScript dependencies. It requires a trusted Node.js 20.9+ runtime on the desktop host and the native Dits CLI with the `--no-telemetry` option. For repository status and working or staged file comparisons the CLI must also list `--no-refresh` in `status --help` and `diff --help`. The adapter withholds these operations on older builds missing the safety flag. It leaves the file cache unchanged and reports damaged indexes without repairing them. No API key, HTTP service or account connection is required by Dits.
 
 ## Windows setup
 
