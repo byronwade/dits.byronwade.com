@@ -499,3 +499,22 @@ The candidate still reported review required, four registrations, no
 enrolled operator, no jobs and zero provider entries. No historical
 index row or decision changed. Record any future independent dispositions
 as new events under the [permanent record policy](../../../research/RECORDS.md).
+
+### DITS-INV-0004-R01-HANDOFF-01 · 2026-12-27 UTC
+
+**Custodian only until both first opinions are preserved.** The
+[handoff and operational assessment](handoff-0004-r01/README.md) follows
+`DITS-INV-0004-R01-REVIEW-PREP-01` at `ab15d96c`. It is an engineering
+preparation event. No human decision or scientific result was recorded.
+The subject remains `24d9113e`. All six registration files, engine code,
+previous records and the original private packet remain unchanged.
+
+The [diagnostic plan](handoff-0004-r01/verification-plan.md) at `050d8c0b`,
+first discrepancy at `57d97a22` and [portable engineering checks](../../../scripts/review_0004/test_offline.py)
+at `63204ff2` are preserved separately. The [verification record](handoff-0004-r01/evidence.md)
+includes the Windows controls, original failures, 18 focused software tests,
+two 40-case host screens, four candidate metadata tests and a backup-only
+readback of the excluded rehearsal. Keep the three conditioning discrepancies,
+calibration lineage, CPU resolution, schedule fit, physical recovery and
+offline evidence open for independent disposition. No provider calls,
+registered dataset, launch, policy change or signed decision.
