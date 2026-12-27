@@ -124,11 +124,18 @@ fn derivative(data: &[u8], lag: usize) -> Vec<u8> {
     bytes
 }
 
+/// Per-slice sampling length used by `select()` across three windows.
+pub const SAMPLE_SLICE: usize = 8192;
+
+/// Minimum contiguous input length covering all three non-overlapping
+/// `select()` slices (`3 * 8 KiB = 24 KiB`).
+pub const SAMPLE_WINDOW: usize = SAMPLE_SLICE * 3;
+
 /// Collision count estimates concentration on three small contiguous
 /// windows. Retain the direct signal if the improvement is marginal.
 /// A bad choice can cost space. It cannot weaken the final hash check.
 fn select(data: &[u8]) -> (usize, u64, u64) {
-    let n = data.len().min(8192);
+    let n = data.len().min(SAMPLE_SLICE);
     let mut best = (0, 0);
     let mut direct = 0;
     for lag in LAGS.into_iter().filter(|&lag| lag < n) {
@@ -233,7 +240,7 @@ pub fn encode(data: &[u8]) -> Result<Option<Vec<u8>>> {
     Ok(Some(out))
 }
 
-fn unans(data: &[u8], n: usize, lag: usize) -> Result<Vec<u8>> {
+fn unans(data: &[u8], n: usize, lag: usize, lookup: &mut [u8; 65536]) -> Result<Vec<u8>> {
     let (&count, rest) = data.split_first().ok_or("missing alphabet")?;
     let symbols = count as usize + 1;
     let (table, body) = rest
@@ -259,7 +266,6 @@ fn unans(data: &[u8], n: usize, lag: usize) -> Result<Vec<u8>> {
     if !(L..L * 256).contains(&state) {
         return Err("invalid initial entropy state");
     }
-    let mut lookup = vec![0; TOTAL as usize];
     for (i, &f) in freq.iter().enumerate() {
         lookup[cdf[i] as usize..(cdf[i] + f) as usize].fill(i as u8);
     }
@@ -293,6 +299,16 @@ fn unans(data: &[u8], n: usize, lag: usize) -> Result<Vec<u8>> {
 /// The object store separately verifies the encoded bytes against the
 /// directory hash. The caller verifies the complete reconstructed target.
 pub fn decode(bytes: &[u8], n: usize) -> Result<Vec<u8>> {
+    let mut scratch = vec![0u8; 65536].into_boxed_slice();
+    let lookup: &mut [u8; 65536] = (&mut *scratch)
+        .try_into()
+        .expect("fixed 65536-byte lookup table");
+    decode_with_scratch(bytes, n, lookup)
+}
+
+/// Same as [`decode`], reusing a caller-owned `64 KiB` rANS lookup buffer to
+/// avoid per-block heap allocations.
+pub fn decode_with_scratch(bytes: &[u8], n: usize, lookup: &mut [u8; 65536]) -> Result<Vec<u8>> {
     if !(1..=MAX_BLOCK_SIZE as usize).contains(&n)
         || bytes.len() <= HEADER
         || bytes.len() > n + HEADER
@@ -320,7 +336,7 @@ pub fn decode(bytes: &[u8], n: usize) -> Result<Vec<u8>> {
         if !LAGS.contains(&lag) || lag >= n || data.len() >= n {
             return Err("invalid residual method");
         }
-        unans(data, n, lag)?
+        unans(data, n, lag, lookup)?
     };
     if result.iter().all(|&v| v == 0) {
         return Err("redundant zero residual");

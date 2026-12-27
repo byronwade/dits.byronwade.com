@@ -2,7 +2,7 @@
 
 use std::{
     fs::{self, File},
-    io::{self, BufReader, BufWriter, Read, Write},
+    io::{self, BufReader, Read, Write},
     path::{Path, PathBuf},
 };
 
@@ -13,7 +13,13 @@ use super::{
     tier::StorageTier,
     tracker::{AccessStats, AccessTracker},
 };
-use crate::core::Hash;
+use crate::{
+    core::{Hash, Hasher},
+    store::{
+        atomic::{replace_file, sync_directory, temporary_path_in},
+        objects::MAX_CHUNK_DATA_SIZE,
+    },
+};
 
 /// Lifecycle manager handles freeze/thaw operations.
 pub struct LifecycleManager {
@@ -49,12 +55,11 @@ impl LifecycleManager {
         }
     }
 
-    /// Save policy to config file.
+    /// Save policy to config file atomically.
     pub fn save_policy(&self) -> io::Result<()> {
         let policy_path = self.dits_dir.join("lifecycle-policy.json");
-        let file = File::create(&policy_path)?;
-        let writer = BufWriter::new(file);
-        serde_json::to_writer_pretty(writer, &self.policy).map_err(io::Error::other)
+        let bytes = serde_json::to_vec_pretty(&self.policy).map_err(io::Error::other)?;
+        replace_file(&self.dits_dir, &policy_path, &bytes)
     }
 
     /// Get access statistics.
@@ -124,9 +129,15 @@ impl LifecycleManager {
                 continue;
             }
 
-            // Move chunk to tiered storage
-            let src_chunk_path = chunk_path(&objects_dir, hash);
-            if !src_chunk_path.exists() {
+            // Resolve source from its currently tracked tier so promotions
+            // (e.g. warm -> cold -> archive) work without losing objects.
+            let src_dir = self.tier_dir(tier);
+            let src_chunk_path = if tier == StorageTier::Hot {
+                chunk_path(&objects_dir, hash)
+            } else {
+                tier_chunk_path(&src_dir, hash)
+            };
+            if !fs::symlink_metadata(&src_chunk_path).is_ok_and(|m| m.is_file()) {
                 result.not_found.push(*hash);
                 continue;
             }
@@ -137,14 +148,15 @@ impl LifecycleManager {
             let dest_path = tier_chunk_path(&tier_dir, hash);
             fs::create_dir_all(dest_path.parent().unwrap())?;
 
-            // Move or copy based on tier
+            // Move atomically with BLAKE3 verification before removing source.
             if target_tier == StorageTier::Archive {
-                // For archive, compress the chunk
-                compress_chunk(&src_chunk_path, &dest_path)?;
-                fs::remove_file(&src_chunk_path)?;
+                compress_chunk(&src_chunk_path, &dest_path, hash)?;
             } else {
-                // For other tiers, just move
-                fs::rename(&src_chunk_path, &dest_path)?;
+                copy_verified_chunk(&src_chunk_path, &dest_path, hash)?;
+            }
+            fs::remove_file(&src_chunk_path)?;
+            if let Some(src_parent) = src_chunk_path.parent() {
+                sync_directory(src_parent);
             }
 
             // Update tracker
@@ -182,23 +194,21 @@ impl LifecycleManager {
             let tier_dir = self.tier_dir(tier);
             let tier_path = tier_chunk_path(&tier_dir, hash);
 
-            if !tier_path.exists() {
+            if !fs::symlink_metadata(&tier_path).is_ok_and(|m| m.is_file()) {
                 result.not_found.push(*hash);
                 continue;
             }
 
-            // For archive tier, check if thaw is pending/required
+            let dest_path = chunk_path(&objects_dir, hash);
+            fs::create_dir_all(dest_path.parent().unwrap())?;
             if tier == StorageTier::Archive {
-                // Decompress and restore
-                let dest_path = chunk_path(&objects_dir, hash);
-                fs::create_dir_all(dest_path.parent().unwrap())?;
-                decompress_chunk(&tier_path, &dest_path)?;
-                fs::remove_file(&tier_path)?;
+                decompress_chunk(&tier_path, &dest_path, hash)?;
             } else {
-                // For other tiers, just move back
-                let dest_path = chunk_path(&objects_dir, hash);
-                fs::create_dir_all(dest_path.parent().unwrap())?;
-                fs::rename(&tier_path, &dest_path)?;
+                copy_verified_chunk(&tier_path, &dest_path, hash)?;
+            }
+            fs::remove_file(&tier_path)?;
+            if let Some(src_parent) = tier_path.parent() {
+                sync_directory(src_parent);
             }
 
             // Update tracker
@@ -425,7 +435,19 @@ impl ThawQueue {
         if path.exists() {
             let file = File::open(&path)?;
             let reader = BufReader::new(file);
-            Ok(serde_json::from_reader(reader).unwrap_or_default())
+            match serde_json::from_reader(reader) {
+                Ok(queue) => Ok(queue),
+                Err(err) => {
+                    let quarantined = quarantine_corrupt_file(&path);
+                    Err(io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        format!(
+                            "corrupt thaw-queue.json ({err}); quarantined at {}",
+                            quarantined.display()
+                        ),
+                    ))
+                },
+            }
         } else {
             Ok(Self::default())
         }
@@ -433,9 +455,8 @@ impl ThawQueue {
 
     fn save(&self, dits_dir: &Path) -> io::Result<()> {
         let path = dits_dir.join("thaw-queue.json");
-        let file = File::create(&path)?;
-        let writer = BufWriter::new(file);
-        serde_json::to_writer_pretty(writer, self).map_err(io::Error::other)
+        let bytes = serde_json::to_vec_pretty(self).map_err(io::Error::other)?;
+        replace_file(dits_dir, &path, &bytes)
     }
 
     fn add(&mut self, hash: Hash, size: u64) {
@@ -513,33 +534,183 @@ fn tier_colder_or_equal(a: StorageTier, b: StorageTier) -> bool {
     order(a) >= order(b)
 }
 
-fn compress_chunk(src: &Path, dest: &Path) -> io::Result<()> {
-    use flate2::{write::GzEncoder, Compression};
+pub(super) fn quarantine_corrupt_file(path: &Path) -> PathBuf {
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("state.json");
+    let target = path.with_file_name(format!("{file_name}.corrupt.{ts}"));
+    let _ = fs::rename(path, &target);
+    target
+}
 
-    let mut input = File::open(src)?;
-    let output = File::create(dest)?;
-    let mut encoder = GzEncoder::new(output, Compression::default());
-
-    let mut buffer = Vec::new();
-    input.read_to_end(&mut buffer)?;
-    encoder.write_all(&buffer)?;
-    encoder.finish()?;
-
+fn ensure_regular_file(path: &Path) -> io::Result<()> {
+    let meta = fs::symlink_metadata(path)?;
+    if !meta.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("refusing non-regular lifecycle object: {}", path.display()),
+        ));
+    }
     Ok(())
 }
 
-fn decompress_chunk(src: &Path, dest: &Path) -> io::Result<()> {
+fn copy_verified_chunk(src: &Path, dest: &Path, expected: &Hash) -> io::Result<()> {
+    ensure_regular_file(src)?;
+    let parent = dest.parent().ok_or_else(|| {
+        io::Error::new(io::ErrorKind::InvalidInput, "destination missing parent dir")
+    })?;
+    let temp = temporary_path_in(parent);
+    let res = (|| -> io::Result<()> {
+        let mut input = BufReader::new(File::open(src)?);
+        let mut out_file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)?;
+        let mut hasher = Hasher::new();
+        let mut buf = [0u8; 64 * 1024];
+        let mut total = 0u64;
+        loop {
+            let n = input.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            total = total.saturating_add(n as u64);
+            if total > MAX_CHUNK_DATA_SIZE {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "chunk exceeds maximum allowed size",
+                ));
+            }
+            hasher.update(&buf[..n]);
+            out_file.write_all(&buf[..n])?;
+        }
+        let actual = hasher.finalize();
+        if actual != *expected {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("chunk checksum mismatch: expected {expected}, got {actual}"),
+            ));
+        }
+        out_file.sync_all()?;
+        drop(out_file);
+        fs::rename(&temp, dest)?;
+        sync_directory(parent);
+        Ok(())
+    })();
+    if res.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    res
+}
+
+fn compress_chunk(src: &Path, dest: &Path, expected: &Hash) -> io::Result<()> {
+    use flate2::{write::GzEncoder, Compression};
+
+    ensure_regular_file(src)?;
+    let parent = dest.parent().ok_or_else(|| {
+        io::Error::new(io::ErrorKind::InvalidInput, "destination missing parent dir")
+    })?;
+    let temp = temporary_path_in(parent);
+    let res = (|| -> io::Result<()> {
+        let mut input = BufReader::new(File::open(src)?);
+        let out_file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)?;
+        let mut encoder = GzEncoder::new(out_file, Compression::default());
+        let mut hasher = Hasher::new();
+        let mut buf = [0u8; 64 * 1024];
+        let mut total = 0u64;
+        loop {
+            let n = input.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            total = total.saturating_add(n as u64);
+            if total > MAX_CHUNK_DATA_SIZE {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "chunk exceeds maximum allowed size",
+                ));
+            }
+            hasher.update(&buf[..n]);
+            encoder.write_all(&buf[..n])?;
+        }
+        let actual = hasher.finalize();
+        if actual != *expected {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("chunk checksum mismatch: expected {expected}, got {actual}"),
+            ));
+        }
+        let out_file = encoder.finish()?;
+        out_file.sync_all()?;
+        drop(out_file);
+        fs::rename(&temp, dest)?;
+        sync_directory(parent);
+        Ok(())
+    })();
+    if res.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    res
+}
+
+fn decompress_chunk(src: &Path, dest: &Path, expected: &Hash) -> io::Result<()> {
     use flate2::read::GzDecoder;
 
-    let input = File::open(src)?;
-    let mut decoder = GzDecoder::new(input);
-    let mut output = File::create(dest)?;
-
-    let mut buffer = Vec::new();
-    decoder.read_to_end(&mut buffer)?;
-    output.write_all(&buffer)?;
-
-    Ok(())
+    ensure_regular_file(src)?;
+    let parent = dest.parent().ok_or_else(|| {
+        io::Error::new(io::ErrorKind::InvalidInput, "destination missing parent dir")
+    })?;
+    let temp = temporary_path_in(parent);
+    let res = (|| -> io::Result<()> {
+        let input = BufReader::new(File::open(src)?);
+        let mut decoder = GzDecoder::new(input).take(MAX_CHUNK_DATA_SIZE.saturating_add(1));
+        let mut out_file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp)?;
+        let mut hasher = Hasher::new();
+        let mut buf = [0u8; 64 * 1024];
+        let mut total = 0u64;
+        loop {
+            let n = decoder.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            total = total.saturating_add(n as u64);
+            if total > MAX_CHUNK_DATA_SIZE {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "decompressed archive chunk exceeds maximum allowed size",
+                ));
+            }
+            hasher.update(&buf[..n]);
+            out_file.write_all(&buf[..n])?;
+        }
+        let actual = hasher.finalize();
+        if actual != *expected {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("decompressed chunk checksum mismatch: expected {expected}, got {actual}"),
+            ));
+        }
+        out_file.sync_all()?;
+        drop(out_file);
+        fs::rename(&temp, dest)?;
+        sync_directory(parent);
+        Ok(())
+    })();
+    if res.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    res
 }
 
 #[cfg(test)]
@@ -552,5 +723,62 @@ mod tests {
         assert!(tier_colder_or_equal(StorageTier::Cold, StorageTier::Warm));
         assert!(tier_colder_or_equal(StorageTier::Hot, StorageTier::Hot));
         assert!(!tier_colder_or_equal(StorageTier::Hot, StorageTier::Warm));
+    }
+
+    #[test]
+    fn freeze_supports_warm_to_cold_to_archive_and_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let payload = b"lifecycle warm-cold-archive payload".to_vec();
+        let hash = Hasher::hash(&payload);
+        let hot = chunk_path(&dir.path().join("objects"), &hash);
+        fs::create_dir_all(hot.parent().unwrap()).unwrap();
+        fs::write(&hot, &payload).unwrap();
+
+        let mut mgr = LifecycleManager::open(dir.path()).unwrap();
+        mgr.record_access(&hash, payload.len() as u64);
+
+        assert_eq!(mgr.freeze(&[hash], StorageTier::Warm).unwrap().frozen, vec![hash]);
+        assert!(!hot.exists());
+        assert_eq!(mgr.freeze(&[hash], StorageTier::Cold).unwrap().frozen, vec![hash]);
+        assert_eq!(mgr.freeze(&[hash], StorageTier::Archive).unwrap().frozen, vec![hash]);
+        assert_eq!(mgr.thaw(&[hash]).unwrap().thawed, vec![hash]);
+        assert_eq!(fs::read(&hot).unwrap(), payload);
+    }
+
+    #[test]
+    fn decompress_rejects_oversized_gzip_and_checksum_mismatch_without_touching_dest() {
+        use flate2::{write::GzEncoder, Compression};
+
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("bomb.gz");
+        let dest = dir.path().join("out");
+        let mut enc = GzEncoder::new(File::create(&src).unwrap(), Compression::fast());
+        let zeros = vec![0u8; 1024 * 1024];
+        for _ in 0..65 {
+            enc.write_all(&zeros).unwrap();
+        }
+        enc.finish().unwrap();
+
+        let dummy_hash = Hasher::hash(b"expected");
+        let err = decompress_chunk(&src, &dest, &dummy_hash).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+        assert!(!dest.exists());
+
+        let small = dir.path().join("small.gz");
+        let mut enc = GzEncoder::new(File::create(&small).unwrap(), Compression::fast());
+        enc.write_all(b"tampered").unwrap();
+        enc.finish().unwrap();
+        let err = decompress_chunk(&small, &dest, &dummy_hash).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+        assert!(!dest.exists());
+    }
+
+    #[test]
+    fn corrupt_thaw_queue_is_quarantined() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("thaw-queue.json"), b"{bad json").unwrap();
+        let err = LifecycleManager::open(dir.path()).err().unwrap();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+        assert!(!dir.path().join("thaw-queue.json").exists());
     }
 }

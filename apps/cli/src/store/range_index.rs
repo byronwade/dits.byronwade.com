@@ -198,6 +198,80 @@ impl Proof {
         Ok(Self { size: entry.size, parent: entry.content_hash, plan, siblings, compact })
     }
 
+    /// Open the local cache, read each affected old leaf once (`1× L(U)`),
+    /// authenticate the old root, and apply `edit` in RAM to evaluate the new
+    /// root without a second `ObjectStore` read pass.
+    pub(super) fn open_and_eval(
+        repo: &Repository,
+        entry: &ManifestEntry,
+        edit: &Edit,
+    ) -> Result<(Self, Hash), RepoError> {
+        let plan = Plan::new(entry.size, edit).map_err(invalid)?;
+        let aligned = dits_core::combine::Aligned::new(edit, entry.size).map_err(invalid)?;
+        let mut cache = Cached::open(&directory(repo, false)?, entry.content_hash, entry.size)?;
+        let mut siblings = BTreeMap::new();
+        let mut new_leaves = BTreeMap::new();
+        let map = repo.content_map(entry)?;
+        let mut bytes = vec![0; WIDTH as usize];
+        let old = plan.evaluate(|need| match need {
+            Need::Sibling(slot) => {
+                let value = cache.get(slot)?;
+                siblings.insert(slot, value);
+                Ok(value)
+            },
+            Need::Bytes { offset, length } => {
+                let end = offset + length as u64;
+                let widened = match &edit.transform {
+                    dits_core::recipe::Transform::Strided(s) if s.light().frame().bits() > 8 => {
+                        let (from, to) = s.cover(offset, end).map_err(invalid)?;
+                        ((from, to) != (offset, end)).then_some((from, to))
+                    },
+                    _ => None,
+                };
+                let (old_leaf, new_leaf) = if let Some((from, to)) = widened {
+                    let mut span = vec![0u8; (to - from) as usize];
+                    if map.read_at(repo.objects(), from, &mut span)? != span.len() {
+                        return Err(invalid("short verification block"));
+                    }
+                    let skip = (offset - from) as usize;
+                    let old_leaf = hash_leaf(entry.size, offset, &span[skip..skip + length])
+                        .map_err(invalid)?;
+                    aligned.apply(from, &mut span).map_err(invalid)?;
+                    let new_leaf = hash_leaf(entry.size, offset, &span[skip..skip + length])
+                        .map_err(invalid)?;
+                    (old_leaf, new_leaf)
+                } else {
+                    let window = &mut bytes[..length];
+                    if map.read_at(repo.objects(), offset, window)? != length {
+                        return Err(invalid("short verification block"));
+                    }
+                    let old_leaf = hash_leaf(entry.size, offset, window).map_err(invalid)?;
+                    aligned.apply(offset, window).map_err(invalid)?;
+                    let new_leaf = hash_leaf(entry.size, offset, window).map_err(invalid)?;
+                    (old_leaf, new_leaf)
+                };
+                new_leaves.insert(offset, new_leaf);
+                Ok(old_leaf)
+            },
+        })?;
+        if old.hash != entry.content_hash {
+            return Err(invalid(REBUILD));
+        }
+        let updated = plan.evaluate(|need| match need {
+            Need::Sibling(slot) => siblings.get(&slot).copied().ok_or_else(|| invalid(REBUILD)),
+            Need::Bytes { offset, .. } => new_leaves
+                .get(&offset)
+                .copied()
+                .ok_or_else(|| invalid(REBUILD)),
+        })?;
+        let compact =
+            (cache.depth >= ROLL_UP || cache.overlays.len() >= MAX_NODES).then_some(cache);
+        Ok((
+            Self { size: entry.size, parent: entry.content_hash, plan, siblings, compact },
+            updated.hash,
+        ))
+    }
+
     pub(super) fn compute(&self, repo: &Repository, map: &ContentMap) -> Result<Update, RepoError> {
         if map.size() != self.size {
             return Err(invalid("indexed edit changed the file length"));

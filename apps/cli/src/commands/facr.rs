@@ -56,8 +56,9 @@ pub fn facr_add(
     // Default to WebP-lossless (smaller than PNG, still lossless +
     // deterministic).
     let codec = match frame_codec {
-        Some(name) => crate::facr::FrameImageCodec::from_name(name)
-            .with_context(|| format!("unknown frame codec '{name}' (use: png, webp)"))?,
+        Some(name) => crate::facr::FrameImageCodec::from_name(name).with_context(|| {
+            format!("unknown frame codec '{name}' (use: png, webp, webp-vl, jxl-d1, jxl-lossless)")
+        })?,
         None => crate::facr::FrameImageCodec::Webp,
     };
 

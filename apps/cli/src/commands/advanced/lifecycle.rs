@@ -191,13 +191,15 @@ pub fn thaw(files: &[String], all: bool) -> Result<()> {
     let mut manager = LifecycleManager::open(repo.dits_dir())?;
 
     if all {
-        // Thaw all archived/cold chunks
+        // Thaw all warm/cold/archived chunks
         println!("{} Thawing all frozen chunks...", style("→").blue());
 
+        let warm_chunks = manager.chunks_by_tier(StorageTier::Warm);
         let cold_chunks = manager.chunks_by_tier(StorageTier::Cold);
         let archive_chunks = manager.chunks_by_tier(StorageTier::Archive);
 
-        let mut all_chunks = cold_chunks;
+        let mut all_chunks = warm_chunks;
+        all_chunks.extend(cold_chunks);
         all_chunks.extend(archive_chunks);
 
         if all_chunks.is_empty() {
@@ -381,6 +383,7 @@ fn print_stats(stats: &AccessStats) {
 }
 
 fn get_file_chunks(repo: &Repository, files: &[String]) -> Result<Vec<dits::core::Hash>> {
+    let mut seen = std::collections::HashSet::new();
     let mut hashes = Vec::new();
 
     // Get manifest from HEAD
@@ -391,8 +394,10 @@ fn get_file_chunks(repo: &Repository, files: &[String]) -> Result<Vec<dits::core
     for file in files {
         let normalized = file.replace('\\', "/");
         if let Some(entry) = manifest.entries.get(&normalized) {
-            for chunk_ref in &entry.chunks {
-                hashes.push(chunk_ref.hash);
+            for hash in repo.entry_chunk_hashes(entry)? {
+                if seen.insert(hash) {
+                    hashes.push(hash);
+                }
             }
         }
     }

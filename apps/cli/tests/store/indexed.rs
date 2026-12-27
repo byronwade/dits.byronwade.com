@@ -204,3 +204,49 @@ fn fused_histories_keep_direct_inputs_and_apply_overlapping_words_and_patches_in
     assert_eq!(f.head(), first);
     assert_eq!(f.read("m.raw"), tile);
 }
+
+#[test]
+fn indexed_open_and_eval_handles_split_strided_word_across_leaf_boundary() {
+    use dits_core::{
+        lighting::{Frame, Key, Lighting},
+        strided::Strided,
+    };
+
+    let f = Fixture::new();
+    let base = media(23, WIDTH as usize + 16);
+    let first = f.commit_file("s.raw", &base);
+    let entry = f.repo.head_tree().unwrap().remove("s.raw").unwrap();
+    f.repo.build_verification_index(&entry).unwrap();
+
+    // Start at WIDTH - 3 so pixel 1 (bytes WIDTH - 1..WIDTH + 1) straddles the
+    // 4 MiB leaf boundary.
+    let start = WIDTH - 3;
+    let frame = Frame::new("gray16le", 4, 1).unwrap();
+    let light =
+        Lighting::new(frame, [0, 0, 4, 1], vec![Key { frame: 0, corners: [17; 4] }]).unwrap();
+    let strided = Strided::new(light, start, 8, 8).unwrap();
+    assert!(!strided.aligned());
+
+    let mut edit = source_for(&f.repo, first, "s.raw");
+    edit.transform = Transform::Strided(strided);
+
+    let mut expected = base.clone();
+    for i in 0..4usize {
+        let at = start as usize + i * 2;
+        let word = u16::from_le_bytes([expected[at], expected[at + 1]]).saturating_add(17);
+        expected[at..at + 2].copy_from_slice(&word.to_le_bytes());
+    }
+
+    let (_, updated) = f
+        .repo
+        .commit_indexed_edit(first, "split-word", edit, "split word strided")
+        .unwrap();
+    assert_eq!(updated.content_hash, Hasher::hash(&expected));
+    assert!(f.repo.reconstruct_entry_bytes(&updated).unwrap() == expected);
+}
+
+fn source_for(repo: &Repository, base: Hash, name: &str) -> Edit {
+    let id = repo.load_commit(&base).unwrap().manifest;
+    let size = repo.load_manifest(&id).unwrap().get(name).unwrap().size;
+    Edit::source(id, name.into(), size)
+}

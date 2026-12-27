@@ -102,24 +102,31 @@ impl FileClassifier {
         Self {}
     }
 
+    /// Classify using only deterministic extension and filename rules (no
+    /// content inspection or fallback).
+    pub fn classify_known(&self, path: &Path) -> Option<StorageStrategy> {
+        if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
+            if let Some(strategy) = Self::classify_by_extension(ext) {
+                return Some(strategy);
+            }
+        }
+        if let Some(filename) = path.file_name().and_then(|f| f.to_str()) {
+            if let Some(strategy) = Self::classify_by_filename(filename) {
+                return Some(strategy);
+            }
+        }
+        None
+    }
+
     /// Classify a file and determine its storage strategy.
     ///
     /// # Arguments
     /// * `path` - File path (for extension-based detection)
     /// * `content` - Optional file content (for content-based detection)
     pub fn classify(&self, path: &Path, content: Option<&[u8]>) -> StorageStrategy {
-        // 1. Check extension first (most common case)
-        if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-            if let Some(strategy) = Self::classify_by_extension(ext) {
-                return strategy;
-            }
-        }
-
-        // 2. Check by filename (for dotfiles like .gitignore)
-        if let Some(filename) = path.file_name().and_then(|f| f.to_str()) {
-            if let Some(strategy) = Self::classify_by_filename(filename) {
-                return strategy;
-            }
+        // 1-2. Extension and filename rules
+        if let Some(strategy) = self.classify_known(path) {
+            return strategy;
         }
 
         // 3. Analyze content if available
@@ -291,7 +298,8 @@ impl FileClassifier {
             // NLE project files (XML/JSON metadata + binary references)
             "prproj" => Some(StorageStrategy::Hybrid), // Adobe Premiere Pro
             "aep" => Some(StorageStrategy::Hybrid),    // Adobe After Effects
-            "drp" => Some(StorageStrategy::Hybrid),    // DaVinci Resolve (SQLite-based)
+            "drp" => Some(StorageStrategy::Hybrid),    // DaVinci Resolve (ZIP archive
+            // containing XML)
             "fcpxml" => Some(StorageStrategy::Hybrid), // Final Cut Pro XML
             "otio" => Some(StorageStrategy::Hybrid),   // OpenTimelineIO
 
@@ -367,8 +375,17 @@ impl FileClassifier {
             return StorageStrategy::DitsChunk;
         }
 
-        // Try to parse as UTF-8
-        if let Ok(text) = std::str::from_utf8(content) {
+        // Trim any trailing incomplete multi-byte UTF-8 scalar created by the
+        // 8 KiB prefix cut so valid UTF-8 files are not misclassified as binary.
+        let utf8_sample = match std::str::from_utf8(sample) {
+            Ok(text) => Some(text),
+            Err(err) if err.error_len().is_none() => {
+                std::str::from_utf8(&sample[..err.valid_up_to()]).ok()
+            },
+            Err(_) => None,
+        };
+
+        if let Some(text) = utf8_sample {
             // Check for reasonable line lengths (text heuristic)
             let lines: Vec<&str> = text.lines().collect();
             if !lines.is_empty() {
@@ -473,5 +490,22 @@ mod tests {
         assert!(StorageStrategy::Hybrid.supports_line_diff());
         assert!(!StorageStrategy::Hybrid.supports_text_merge());
         assert!(!StorageStrategy::Hybrid.supports_blame());
+    }
+
+    #[test]
+    fn content_classification_handles_utf8_boundary_split_and_unknown_exts() {
+        let classifier = FileClassifier::new();
+        assert_eq!(classifier.classify_known(Path::new("shader.wgsl")), None);
+        assert_eq!(classifier.classify_known(Path::new("post.mdx")), None);
+
+        // Build an 8192-byte prefix with normal line lengths whose final byte
+        // cuts a 4-byte UTF-8 emoji.
+        let mut buf = b"let x = 1;\n".repeat(745);
+        buf.truncate(8191);
+        buf.extend_from_slice("😀".as_bytes());
+        assert_eq!(
+            classifier.classify(Path::new("shader.wgsl"), Some(&buf[..8192])),
+            StorageStrategy::GitText
+        );
     }
 }

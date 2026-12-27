@@ -165,6 +165,9 @@ integers bounded by 16 TiB. Each length is positive. Limit the output to
 | 1 | Length and that many literal bytes. |
 | 2 | Value (u8), length. Repeat that byte. |
 | 3 | [A frame-addressable ProRes DC operation](0010-prores-dc.md). |
+| 4 | [A record-field column operation](0011-record-fields.md) (generation 8). |
+| 5 | [An escaped bit-prefix splice operation](0013-escaped-prefix.md) (generation 9). |
+| 6 | [A record-reversal operation](0014-record-reversal.md) (generation 10). |
 
 Reject adjacent literal pieces, adjacent identical fills, contiguous copies
 which could be one range, and out-of-bounds references. The bounded inference

@@ -18,3 +18,7 @@ edition = "2021"
 rust-version = "1.89"
 license = "Apache-2.0 OR MIT"
 repository = "https://github.com/byronwade/dits"
+
+[profile.release]
+lto = true
+strip = true

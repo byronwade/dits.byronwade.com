@@ -1,6 +1,6 @@
 # ADR 0002: Exact CAS Below a Semantic Media Graph
 
-**Maturity:** Current
+**Maturity:** Design
 
 Accepted ADRs govern new work, but they do not by themselves prove that every consequence
 is implemented; implementation status remains authoritative.

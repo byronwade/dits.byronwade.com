@@ -9,7 +9,7 @@ use crate::store::locks::{Lock, LockStore};
 /// Lock a file.
 pub fn lock(path: &str, reason: Option<&str>, ttl_hours: Option<u64>, force: bool) -> Result<()> {
     let dits_dir = find_dits_dir()?;
-    let mut store = LockStore::new(&dits_dir);
+    let mut store = LockStore::open(&dits_dir)?;
 
     let owner = get_current_user()?;
     let ttl_secs = ttl_hours.map(|h| h * 3600);
@@ -36,7 +36,7 @@ pub fn lock(path: &str, reason: Option<&str>, ttl_hours: Option<u64>, force: boo
 /// Unlock a file.
 pub fn unlock(path: &str, force: bool) -> Result<()> {
     let dits_dir = find_dits_dir()?;
-    let mut store = LockStore::new(&dits_dir);
+    let mut store = LockStore::open(&dits_dir)?;
 
     let owner = get_current_user()?;
 
@@ -58,7 +58,7 @@ pub fn unlock(path: &str, force: bool) -> Result<()> {
 /// List all locks.
 pub fn locks(owner_filter: Option<&str>, verbose: bool) -> Result<()> {
     let dits_dir = find_dits_dir()?;
-    let store = LockStore::new(&dits_dir);
+    let store = LockStore::open(&dits_dir)?;
 
     let lock_list: Vec<&Lock> = if let Some(owner) = owner_filter {
         store.list_by_owner(owner)

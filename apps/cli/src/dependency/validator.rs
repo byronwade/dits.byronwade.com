@@ -12,7 +12,9 @@ use thiserror::Error;
 
 use super::{
     graph::{DependencyGraph, DependencyNode, EdgeType},
-    parser::{parse_project, ParsedProject, ProjectType},
+    parser::{
+        is_unc_or_network_path, lexically_normalize, parse_project, ParsedProject, ProjectType,
+    },
 };
 
 /// Validation errors.
@@ -112,6 +114,9 @@ impl DependencyValidator {
         let mut external = Vec::new();
         let mut satisfied = Vec::new();
 
+        let norm_root = lexically_normalize(&self.repo_root);
+        let canon_root = std::fs::canonicalize(&self.repo_root).ok();
+
         // Add the project file itself as a node
         let project_rel_path = self.relative_path(&parsed.project_path);
         graph.add_node(
@@ -121,12 +126,38 @@ impl DependencyValidator {
                 .as_exists(),
         );
 
+        let check_contained = |orig: &str, normalized: &Path| -> (PathBuf, bool, bool) {
+            let norm_ref = lexically_normalize(normalized);
+            if is_unc_or_network_path(orig) || !norm_ref.starts_with(&norm_root) {
+                return (norm_ref, false, false);
+            }
+            let exists = if let Ok(meta) = std::fs::symlink_metadata(&norm_ref) {
+                if meta.file_type().is_symlink() {
+                    let escapes = match (std::fs::canonicalize(&norm_ref), &canon_root) {
+                        (Ok(target), Some(root)) => !target.starts_with(root),
+                        _ => true,
+                    };
+                    if escapes {
+                        return (norm_ref, false, false);
+                    }
+                    norm_ref.exists()
+                } else {
+                    true
+                }
+            } else {
+                false
+            };
+            (norm_ref, true, exists)
+        };
+
         // Process all media references
         for reference in &parsed.references {
-            let rel_path = self.relative_path(&reference.normalized_path);
+            let (norm_ref, contained, exists) =
+                check_contained(&reference.original_path, &reference.normalized_path);
+            let rel_path = self.relative_path(&norm_ref);
 
-            // Check if outside repo
-            if !reference.normalized_path.starts_with(&self.repo_root) {
+            // Check if outside repo (including `..`, UNC, or escaping symlink)
+            if !contained {
                 external.push(reference.original_path.clone());
                 graph.add_node(DependencyNode::new(&rel_path));
                 graph.add_edge(&project_rel_path, &rel_path, EdgeType::Media);
@@ -135,7 +166,6 @@ impl DependencyValidator {
 
             // Check if tracked
             let is_tracked = self.is_tracked(&rel_path);
-            let exists = reference.exists;
 
             let mut node = DependencyNode::new(&rel_path);
             if is_tracked {
@@ -152,24 +182,33 @@ impl DependencyValidator {
             graph.add_edge(&project_rel_path, &rel_path, EdgeType::Media);
         }
 
-        // Process nested projects recursively
+        // Process nested projects recursively only if safely contained
         for nested in &parsed.nested_projects {
-            let rel_path = self.relative_path(&nested.normalized_path);
+            let (norm_ref, contained, exists) =
+                check_contained(&nested.original_path, &nested.normalized_path);
+            let rel_path = self.relative_path(&norm_ref);
+
+            if !contained {
+                external.push(nested.original_path.clone());
+                graph.add_node(DependencyNode::new(&rel_path).as_project());
+                graph.add_edge(&project_rel_path, &rel_path, EdgeType::NestedProject);
+                continue;
+            }
 
             let mut node = DependencyNode::new(&rel_path).as_project();
             if self.is_tracked(&rel_path) {
                 node = node.as_tracked();
             }
-            if nested.exists {
+            if exists {
                 node = node.as_exists();
             }
 
             graph.add_node(node);
             graph.add_edge(&project_rel_path, &rel_path, EdgeType::NestedProject);
 
-            // Recursively validate nested project if it exists
-            if nested.exists {
-                if let Ok(nested_result) = self.validate_project(&nested.normalized_path) {
+            // Recursively validate nested project if it exists inside repo
+            if exists {
+                if let Ok(nested_result) = self.validate_project(&norm_ref) {
                     // Merge nested graph
                     graph.merge(nested_result.graph);
                     missing.extend(nested_result.missing);
@@ -274,5 +313,45 @@ mod tests {
         assert!(is_project_file(Path::new("project.aep")));
         assert!(!is_project_file(Path::new("video.mp4")));
         assert!(!is_project_file(Path::new("README.md")));
+    }
+
+    #[test]
+    fn test_traversal_and_unc_references_are_marked_external() {
+        use super::super::parser::{MediaReference, MediaType};
+
+        let dir = tempfile::tempdir().unwrap();
+        let validator = DependencyValidator::new(dir.path());
+        let parsed = ParsedProject {
+            project_path:    dir.path().join("edit").join("cut.fcpxml"),
+            project_type:    ProjectType::FinalCutPro,
+            references:      vec![
+                MediaReference {
+                    original_path:   "../../outside.mov".to_string(),
+                    normalized_path: dir.path().join("edit").join("../../outside.mov"),
+                    is_absolute:     false,
+                    exists:          false,
+                    media_type:      MediaType::Video,
+                },
+                MediaReference {
+                    original_path:   r"\\attacker.tld\share\clip.mov".to_string(),
+                    normalized_path: PathBuf::from("//attacker.tld/share/clip.mov"),
+                    is_absolute:     true,
+                    exists:          false,
+                    media_type:      MediaType::Video,
+                },
+            ],
+            nested_projects: vec![MediaReference {
+                original_path:   "../../evil.fcpxml".to_string(),
+                normalized_path: dir.path().join("edit").join("../../evil.fcpxml"),
+                is_absolute:     false,
+                exists:          true,
+                media_type:      MediaType::Project,
+            }],
+        };
+
+        let res = validator.validate_parsed_project(&parsed).unwrap();
+        assert!(!res.is_valid);
+        assert_eq!(res.external.len(), 3);
+        assert!(res.missing.is_empty());
     }
 }

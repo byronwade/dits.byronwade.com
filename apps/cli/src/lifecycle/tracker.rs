@@ -3,15 +3,15 @@
 use std::{
     collections::HashMap,
     fs::{self, File},
-    io::{BufReader, BufWriter},
+    io::BufReader,
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
 
-use super::tier::StorageTier;
-use crate::core::Hash;
+use super::{manager::quarantine_corrupt_file, tier::StorageTier};
+use crate::{core::Hash, store::atomic::replace_file};
 
 /// Access record for a chunk.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -94,8 +94,18 @@ impl AccessTracker {
         let records = if db_path.exists() {
             let file = File::open(&db_path)?;
             let reader = BufReader::new(file);
-            // Deserialize as Vec<AccessRecord> and convert to HashMap
-            let vec: Vec<AccessRecord> = serde_json::from_reader(reader).unwrap_or_default();
+            // Deserialize as Vec<AccessRecord> and convert to HashMap; never
+            // silently discard corrupt tier metadata.
+            let vec: Vec<AccessRecord> = serde_json::from_reader(reader).map_err(|err| {
+                let quarantined = quarantine_corrupt_file(&db_path);
+                std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!(
+                        "corrupt access.json ({err}); quarantined at {}",
+                        quarantined.display()
+                    ),
+                )
+            })?;
             vec.into_iter().map(|r| (r.hash, r)).collect()
         } else {
             HashMap::new()
@@ -226,16 +236,17 @@ impl AccessTracker {
         }
 
         // Ensure parent directory exists
-        if let Some(parent) = self.db_path.parent() {
-            fs::create_dir_all(parent)?;
-        }
+        let parent = self
+            .db_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        fs::create_dir_all(parent)?;
 
         // Serialize as Vec<AccessRecord> for JSON compatibility
         let vec: Vec<&AccessRecord> = self.records.values().collect();
-
-        let file = File::create(&self.db_path)?;
-        let writer = BufWriter::new(file);
-        serde_json::to_writer_pretty(writer, &vec).map_err(std::io::Error::other)?;
+        let bytes = serde_json::to_vec_pretty(&vec).map_err(std::io::Error::other)?;
+        replace_file(parent, &self.db_path, &bytes)?;
 
         self.dirty = false;
         Ok(())
@@ -445,5 +456,14 @@ mod tests {
         // Mark as proxy
         tracker.mark_as_proxy(&hash);
         assert!(tracker.get(&hash).unwrap().is_protected());
+    }
+
+    #[test]
+    fn corrupt_access_json_is_quarantined_and_fails_closed() {
+        let dir = tempdir().unwrap();
+        fs::write(dir.path().join("access.json"), b"not-json").unwrap();
+        let err = AccessTracker::open(dir.path()).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::InvalidData);
+        assert!(!dir.path().join("access.json").exists());
     }
 }

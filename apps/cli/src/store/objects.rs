@@ -355,8 +355,13 @@ impl ObjectStore {
     }
 
     /// Whether an object is stored, without checking its content.
+    /// For chunks, checks hot and frozen tiers without following symlinks.
     pub fn has(&self, obj_type: ObjectType, hash: &Hash) -> bool {
-        is_regular_object_file(&self.object_path(obj_type, hash))
+        if obj_type == ObjectType::Chunk {
+            self.has_chunk(hash)
+        } else {
+            is_regular_object_file(&self.object_path(obj_type, hash))
+        }
     }
 
     /// Get the path for an object.
@@ -602,12 +607,67 @@ impl ObjectStore {
                 .any(|tier| is_regular_object_file(&self.frozen_path(tier, hash)))
     }
 
-    /// Get the size of a stored chunk.
+    /// Get the stored size of a chunk across hot and frozen tiers without
+    /// following symlinks.
     pub fn chunk_size(&self, hash: &Hash) -> Result<u64, ObjectError> {
-        let path = self.object_path(ObjectType::Chunk, hash);
-        check_object_path(&path)?;
-        let metadata = fs::symlink_metadata(&path)?;
-        Ok(metadata.len())
+        let hot = self.object_path(ObjectType::Chunk, hash);
+        check_object_path(&hot)?;
+        match fs::symlink_metadata(&hot) {
+            Ok(metadata) => return Ok(metadata.len()),
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {},
+            Err(err) => return Err(err.into()),
+        }
+        for tier in PLAIN_TIERS.iter().chain([&COMPRESSED_TIER]) {
+            let path = self.frozen_path(tier, hash);
+            check_object_path(&path)?;
+            match fs::symlink_metadata(&path) {
+                Ok(metadata) => return Ok(metadata.len()),
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {},
+                Err(err) => return Err(err.into()),
+            }
+        }
+        Err(io::Error::from(io::ErrorKind::NotFound).into())
+    }
+
+    /// List chunk hashes, stored byte lengths, and tier labels across hot and
+    /// frozen directories. Symlinks and non-object files are skipped.
+    pub fn list_all_chunks_with_tier(&self) -> io::Result<Vec<(Hash, u64, &'static str)>> {
+        let mut results = Vec::new();
+        for (hash, size) in self.list(ObjectType::Chunk)? {
+            results.push((hash, size, "hot"));
+        }
+        for tier in PLAIN_TIERS.into_iter().chain([COMPRESSED_TIER]) {
+            let tier_root = self.root.with_file_name(tier);
+            let fanouts = match fs::read_dir(&tier_root) {
+                Ok(entries) => entries,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error),
+            };
+            for fanout in fanouts {
+                let fanout = fanout?;
+                if !fanout.file_type()?.is_dir() {
+                    continue;
+                }
+                let prefix = fanout.file_name();
+                for object in fs::read_dir(fanout.path())? {
+                    let object = object?;
+                    if !object.file_type()?.is_file() {
+                        continue;
+                    }
+                    let name = object.file_name();
+                    let hash = match (prefix.to_str(), name.to_str()) {
+                        (Some(prefix), Some(name)) if prefix.len() == 2 => {
+                            Hash::from_hex(&format!("{prefix}{name}")).ok()
+                        },
+                        _ => None,
+                    };
+                    if let Some(hash) = hash {
+                        results.push((hash, object.metadata()?.len(), tier));
+                    }
+                }
+            }
+        }
+        Ok(results)
     }
 
     // ========== Blob Operations ==========
@@ -873,13 +933,30 @@ impl ObjectStore {
         ))
     }
 
-    /// Calculate total storage size.
+    /// Calculate total storage size across hot objects and frozen tiers.
     pub fn total_size(&self) -> io::Result<u64> {
+        self.total_size_all_tiers()
+    }
+
+    /// Calculate total stored bytes across `objects/`, `warm/`, `cold/`, and
+    /// `archive/`, skipping symlinks.
+    pub fn total_size_all_tiers(&self) -> io::Result<u64> {
         let mut total = 0;
-        for entry in walkdir::WalkDir::new(&self.root) {
-            let entry = entry?;
-            if entry.file_type().is_file() {
-                total += entry.metadata()?.len();
+        let roots = std::iter::once(self.root.clone()).chain(
+            PLAIN_TIERS
+                .iter()
+                .chain([&COMPRESSED_TIER])
+                .map(|tier| self.root.with_file_name(tier)),
+        );
+        for root in roots {
+            if !fs::symlink_metadata(&root).is_ok_and(|m| m.is_dir()) {
+                continue;
+            }
+            for entry in walkdir::WalkDir::new(&root).follow_links(false) {
+                let entry = entry?;
+                if entry.file_type().is_file() {
+                    total += entry.metadata()?.len();
+                }
             }
         }
         Ok(total)
@@ -1293,5 +1370,27 @@ mod tests {
         store.flush_failed.store(true, Ordering::Release);
         assert!(store.flush().is_err());
         assert!(store.flush().is_err());
+    }
+
+    #[test]
+    fn has_chunk_size_listing_and_total_size_include_frozen_tiers() {
+        let temp = tempdir().unwrap();
+        let store = ObjectStore::new(temp.path());
+        store.init().unwrap();
+
+        let chunk = Chunk::new(vec![7u8; 2048]);
+        store.store_chunk(&chunk).unwrap();
+        fs::remove_file(store.object_path(ObjectType::Chunk, &chunk.hash)).unwrap();
+        let cold_path = store.frozen_path("cold", &chunk.hash);
+        fs::create_dir_all(cold_path.parent().unwrap()).unwrap();
+        fs::write(&cold_path, &chunk.data).unwrap();
+
+        assert!(store.has(ObjectType::Chunk, &chunk.hash));
+        assert!(store.has_chunk(&chunk.hash));
+        assert_eq!(store.chunk_size(&chunk.hash).unwrap(), 2048);
+        let listed = store.list_all_chunks_with_tier().unwrap();
+        assert_eq!(listed, vec![(chunk.hash, 2048, "cold")]);
+        assert_eq!(store.total_size_all_tiers().unwrap(), 2048);
+        assert_eq!(store.total_size().unwrap(), 2048);
     }
 }

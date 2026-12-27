@@ -133,7 +133,9 @@ impl FrameImageCodec {
             "png" => Some(Self::Png),
             "webp" => Some(Self::Webp),
             "webp-vl" | "webp_vl" => Some(Self::WebpVl),
-            "jxl" | "jpeg-xl" | "jpegxl" => Some(Self::Jxl),
+            // Require explicit lossy vs. lossless tags so manifests never
+            // conflate derived renditions with lossless frames.
+            "jxl-d1" | "jxl_d1" => Some(Self::Jxl),
             "jxl-lossless" | "jxl_lossless" => Some(Self::JxlLossless),
             _ => None,
         }
@@ -144,8 +146,8 @@ impl FrameImageCodec {
             Self::Png => "png",
             Self::Webp => "webp",
             Self::WebpVl => "webp-vl",
-            Self::Jxl => "jxl",
-            Self::JxlLossless => "jxl",
+            Self::Jxl => "jxl-d1",
+            Self::JxlLossless => "jxl-lossless",
         }
     }
     /// On-disk frame file extension (WebpVl frames are still `.webp` files).
@@ -206,6 +208,7 @@ pub fn frame_ext(codec: &str) -> &str {
     match codec {
         "" | "png" => "png",
         "webp" | "webp-vl" => "webp",
+        "jxl" | "jxl-d1" | "jxl-lossless" => "jxl",
         other => other,
     }
 }
@@ -523,5 +526,17 @@ mod tests {
         reconstruct_video(&manifest, &store, &out, OutputCodec::H264).unwrap();
 
         assert!(has_audio_stream(&out), "FACR reconstruction must preserve the audio track");
+    }
+
+    #[test]
+    fn jxl_lossy_and_lossless_codec_names_do_not_collide() {
+        assert_eq!(FrameImageCodec::Jxl.name(), "jxl-d1");
+        assert_eq!(FrameImageCodec::JxlLossless.name(), "jxl-lossless");
+        assert_eq!(FrameImageCodec::from_name("jxl-d1"), Some(FrameImageCodec::Jxl));
+        assert_eq!(FrameImageCodec::from_name("jxl-lossless"), Some(FrameImageCodec::JxlLossless));
+        assert_eq!(FrameImageCodec::from_name("jxl"), None);
+        assert_eq!(frame_ext("jxl"), "jxl");
+        assert_eq!(frame_ext("jxl-d1"), "jxl");
+        assert_eq!(frame_ext("jxl-lossless"), "jxl");
     }
 }

@@ -957,8 +957,7 @@ impl Repository {
         let hash = match (check, &recipe) {
             (Check::Fields(reader), Recipe::Assembly(op)) => reader.target(source, op.clone())?,
             (Check::Indexed, Recipe::Edit(edit)) => {
-                let index = super::range_index::Proof::open(self, source, edit)?;
-                let hash = index.compute(self, &map)?.hash;
+                let (index, hash) = super::range_index::Proof::open_and_eval(self, source, edit)?;
                 proof = Some(index);
                 hash
             },

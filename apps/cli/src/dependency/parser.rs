@@ -10,7 +10,7 @@ use std::{
     collections::HashSet,
     fs::File,
     io::{BufReader, Read},
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 use flate2::read::GzDecoder;
@@ -21,6 +21,13 @@ use quick_xml::{
 use regex::Regex;
 use thiserror::Error;
 use zip::ZipArchive;
+
+/// Maximum decompressed XML bytes accepted from `.prproj`, `.drp`, or `.fcpxml`
+/// project files (matches `MAX_BLOB_PAYLOAD` = 64 MiB).
+pub const MAX_XML_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Maximum binary bytes accepted when scanning `.aep` project files (64 MiB).
+pub const MAX_AEP_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Parser errors.
 #[derive(Debug, Error)]
@@ -39,6 +46,78 @@ pub enum ParseError {
 
     #[error("Invalid project file: {0}")]
     InvalidProject(String),
+
+    #[error("Project payload exceeds limit of {limit} bytes")]
+    TooLarge { limit: u64 },
+}
+
+fn read_bounded_bytes(reader: impl Read, limit: u64) -> Result<Vec<u8>, ParseError> {
+    let mut buf = Vec::new();
+    reader.take(limit.saturating_add(1)).read_to_end(&mut buf)?;
+    if buf.len() as u64 > limit {
+        return Err(ParseError::TooLarge { limit });
+    }
+    Ok(buf)
+}
+
+fn read_bounded_string(reader: impl Read, limit: u64) -> Result<String, ParseError> {
+    let bytes = read_bounded_bytes(reader, limit)?;
+    String::from_utf8(bytes).map_err(|e| ParseError::InvalidProject(format!("invalid UTF-8: {e}")))
+}
+
+/// Return true if a raw path string uses a Windows UNC prefix (`\\server\...`),
+/// network slash prefix (`//server/...`), or a non-localhost `file://` host.
+pub(crate) fn is_unc_or_network_path(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    if trimmed.starts_with(r"\\") || trimmed.starts_with("//") {
+        // Guard against `file://` (checked below) and plain POSIX double-slash
+        // network paths.
+        if !trimmed.starts_with("file://") {
+            return true;
+        }
+    }
+    if let Some(rest) = trimmed
+        .strip_prefix("file://")
+        .or_else(|| trimmed.strip_prefix("FILE://"))
+    {
+        if rest.starts_with('/') {
+            return false;
+        }
+        let authority = rest.split('/').next().unwrap_or("");
+        return !authority.is_empty() && !authority.eq_ignore_ascii_case("localhost");
+    }
+    false
+}
+
+/// Resolve `.` and `..` components purely lexically without touching the
+/// filesystem, preventing `..` traversal bypasses before containment checks.
+pub(crate) fn lexically_normalize(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    let mut has_root_or_prefix = false;
+    for comp in path.components() {
+        match comp {
+            Component::Prefix(p) => {
+                has_root_or_prefix = true;
+                out.push(p.as_os_str());
+            },
+            Component::RootDir => {
+                has_root_or_prefix = true;
+                out.push(comp.as_os_str());
+            },
+            Component::CurDir => {},
+            Component::ParentDir => {
+                if !out.pop() {
+                    if !has_root_or_prefix {
+                        out.push(comp.as_os_str());
+                    }
+                } else if has_root_or_prefix && out.as_os_str().is_empty() {
+                    out.push(Component::RootDir.as_os_str());
+                }
+            },
+            Component::Normal(name) => out.push(name),
+        }
+    }
+    out
 }
 
 /// Type of NLE project file.
@@ -158,9 +237,13 @@ impl ParsedProject {
 
     /// Get paths outside a given root directory.
     pub fn paths_outside_root(&self, root: &Path) -> Vec<&MediaReference> {
+        let norm_root = lexically_normalize(root);
         self.references
             .iter()
-            .filter(|r| !r.normalized_path.starts_with(root))
+            .filter(|r| {
+                is_unc_or_network_path(&r.original_path)
+                    || !lexically_normalize(&r.normalized_path).starts_with(&norm_root)
+            })
             .collect()
     }
 }
@@ -206,9 +289,7 @@ impl ProjectParser for PremiereParser {
 
         // Premiere Pro files are gzip compressed
         let decoder = GzDecoder::new(reader);
-        let mut xml_content = String::new();
-        let mut buf_reader = BufReader::new(decoder);
-        buf_reader.read_to_string(&mut xml_content)?;
+        let xml_content = read_bounded_string(BufReader::new(decoder), MAX_XML_BYTES)?;
 
         let project_dir = path.parent().unwrap_or(Path::new("."));
         let references = parse_premiere_xml(&xml_content, project_dir)?;
@@ -346,20 +427,29 @@ fn find_and_read_xml_in_zip(
     let xml_names = ["project.xml", "Project.xml", "timeline.xml"];
 
     for name in &xml_names {
-        if let Ok(mut file) = archive.by_name(name) {
-            let mut content = String::new();
-            file.read_to_string(&mut content)?;
-            return Ok(content);
+        if let Ok(file) = archive.by_name(name) {
+            if file.size() > MAX_XML_BYTES {
+                return Err(ParseError::TooLarge { limit: MAX_XML_BYTES });
+            }
+            return read_bounded_string(file, MAX_XML_BYTES);
         }
     }
 
-    // Fall back to finding any XML file
+    // Fall back to finding any XML file (bounding cumulative bytes read).
+    let mut cumulative: u64 = 0;
     for i in 0..archive.len() {
-        let mut file = archive.by_index(i)?;
+        let file = archive.by_index(i)?;
         if file.name()?.ends_with(".xml") {
-            let mut content = String::new();
-            file.read_to_string(&mut content)?;
-            return Ok(content);
+            let declared = file.size();
+            if declared > MAX_XML_BYTES || cumulative.saturating_add(declared) > MAX_XML_BYTES {
+                return Err(ParseError::TooLarge { limit: MAX_XML_BYTES });
+            }
+            let remaining = MAX_XML_BYTES.saturating_sub(cumulative);
+            return read_bounded_string(file, remaining);
+        }
+        cumulative = cumulative.saturating_add(file.size());
+        if cumulative > MAX_XML_BYTES {
+            return Err(ParseError::TooLarge { limit: MAX_XML_BYTES });
         }
     }
 
@@ -461,9 +551,8 @@ pub struct FcpParser;
 impl ProjectParser for FcpParser {
     fn parse(&self, path: &Path) -> Result<ParsedProject, ParseError> {
         let file = File::open(path)?;
-        let mut reader = BufReader::new(file);
-        let mut xml_content = String::new();
-        reader.read_to_string(&mut xml_content)?;
+        let reader = BufReader::new(file);
+        let xml_content = read_bounded_string(reader, MAX_XML_BYTES)?;
 
         let project_dir = path.parent().unwrap_or(Path::new("."));
         let references = parse_fcpxml(&xml_content, project_dir)?;
@@ -576,9 +665,8 @@ pub struct AfterEffectsParser;
 impl ProjectParser for AfterEffectsParser {
     fn parse(&self, path: &Path) -> Result<ParsedProject, ParseError> {
         let file = File::open(path)?;
-        let mut reader = BufReader::new(file);
-        let mut data = Vec::new();
-        reader.read_to_end(&mut data)?;
+        let reader = BufReader::new(file);
+        let data = read_bounded_bytes(reader, MAX_AEP_BYTES)?;
 
         let project_dir = path.parent().unwrap_or(Path::new("."));
         let references = parse_aep_binary(&data, project_dir)?;
@@ -638,12 +726,28 @@ fn parse_aep_binary(data: &[u8], project_dir: &Path) -> Result<Vec<MediaReferenc
 // ============================================================================
 
 /// Create a MediaReference from a path string.
+///
+/// Never calls `.exists()` on UNC/network paths or paths outside
+/// `project_dir`, preventing Windows SMB/NTLM outbound auth and off-repo
+/// existence oracles during parsing.
 fn create_media_reference(path_str: &str, project_dir: &Path) -> MediaReference {
-    let normalized = normalize_path(path_str, project_dir);
-    let is_absolute = Path::new(path_str).is_absolute()
-        || path_str.starts_with('/')
-        || (path_str.len() > 2 && &path_str[1..2] == ":");
-    let exists = normalized.exists();
+    let network = is_unc_or_network_path(path_str);
+    let decoded = if path_str.starts_with("file://") {
+        decode_file_url(path_str)
+    } else {
+        path_str.to_string()
+    };
+    let normalized = lexically_normalize(&normalize_path(path_str, project_dir));
+    let norm_dir = lexically_normalize(project_dir);
+    let is_absolute = network
+        || Path::new(&decoded).is_absolute()
+        || decoded.starts_with('/')
+        || (decoded.len() > 2 && &decoded[1..2] == ":");
+    let exists = if network || !normalized.starts_with(&norm_dir) {
+        false
+    } else {
+        normalized.exists()
+    };
     let media_type = MediaType::from_path(&normalized);
 
     MediaReference {
@@ -664,7 +768,7 @@ fn normalize_path(path_str: &str, project_dir: &Path) -> PathBuf {
         path_str.to_string()
     };
 
-    // Normalize separators
+    // Normalize separators (preserve leading `\\` as `//` for UNC detection)
     let path_str = path_str.replace('\\', "/");
 
     let path = Path::new(&path_str);
@@ -676,27 +780,39 @@ fn normalize_path(path_str: &str, project_dir: &Path) -> PathBuf {
     }
 }
 
-/// Decode a file:// URL to a path.
+/// Decode a file:// URL to a UTF-8 path, preserving multi-byte UTF-8 sequences
+/// and invalid `%` escapes instead of casting raw bytes as Latin-1 chars.
 fn decode_file_url(url: &str) -> String {
     let path = url
         .strip_prefix("file://localhost")
         .or_else(|| url.strip_prefix("file://"))
         .unwrap_or(url);
 
-    // URL decode
-    let mut result = String::new();
+    let mut bytes = Vec::with_capacity(path.len());
     let mut chars = path.chars().peekable();
     while let Some(c) = chars.next() {
         if c == '%' {
-            let hex: String = chars.by_ref().take(2).collect();
-            if let Ok(byte) = u8::from_str_radix(&hex, 16) {
-                result.push(byte as char);
+            let mut look = chars.clone();
+            let h1 = look.next();
+            let h2 = look.next();
+            if let (Some(a), Some(b)) = (h1, h2) {
+                let mut hex = String::with_capacity(2);
+                hex.push(a);
+                hex.push(b);
+                if let Ok(byte) = u8::from_str_radix(&hex, 16) {
+                    bytes.push(byte);
+                    chars.next();
+                    chars.next();
+                    continue;
+                }
             }
+            bytes.push(b'%');
         } else {
-            result.push(c);
+            let mut enc = [0u8; 4];
+            bytes.extend_from_slice(c.encode_utf8(&mut enc).as_bytes());
         }
     }
-    result
+    String::from_utf8(bytes).unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
 }
 
 /// Check if a string looks like a file path.
@@ -813,5 +929,55 @@ mod tests {
 
         assert_eq!(references.len(), 1);
         assert_eq!(references[0].original_path, "C:/Media/A&B.mov");
+    }
+
+    #[test]
+    fn test_file_url_decode_preserves_utf8_and_bad_escapes() {
+        assert_eq!(
+            decode_file_url("file:///Users/test/caf%C3%A9%20100%ZZ.mp4"),
+            "/Users/test/café 100%ZZ.mp4"
+        );
+    }
+
+    #[test]
+    fn test_unc_and_network_paths_are_rejected_without_stat() {
+        assert!(is_unc_or_network_path(r"\\attacker.tld\share\clip.mov"));
+        assert!(is_unc_or_network_path("//attacker.tld/share/clip.mov"));
+        assert!(is_unc_or_network_path("file://attacker.tld/share/clip.mov"));
+        assert!(!is_unc_or_network_path("file:///Users/test/clip.mov"));
+        assert!(!is_unc_or_network_path("file://localhost/Users/test/clip.mov"));
+
+        let r = create_media_reference(r"\\attacker.tld\share\clip.mov", Path::new("/repo"));
+        assert!(r.is_absolute);
+        assert!(!r.exists);
+        let r2 = create_media_reference("file://attacker.tld/share/clip.mov", Path::new("/repo"));
+        assert!(r2.is_absolute);
+        assert!(!r2.exists);
+    }
+
+    #[test]
+    fn test_lexically_normalize_resolves_parent_traversal() {
+        assert_eq!(
+            lexically_normalize(Path::new("/repo/sub/../../outside.mov")),
+            PathBuf::from("/outside.mov")
+        );
+        assert_eq!(
+            lexically_normalize(Path::new("/repo/sub/../media/clip.mov")),
+            PathBuf::from("/repo/media/clip.mov")
+        );
+    }
+
+    #[test]
+    fn test_bounded_reads_reject_oversized_payloads() {
+        let data = vec![b'x'; 128];
+        assert!(matches!(
+            read_bounded_bytes(data.as_slice(), 64),
+            Err(ParseError::TooLarge { limit: 64 })
+        ));
+        assert!(matches!(
+            read_bounded_string(data.as_slice(), 64),
+            Err(ParseError::TooLarge { limit: 64 })
+        ));
+        assert_eq!(read_bounded_bytes(data.as_slice(), 128).unwrap().len(), 128);
     }
 }

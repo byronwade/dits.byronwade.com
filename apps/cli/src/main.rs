@@ -381,8 +381,9 @@ enum Commands {
         /// Where to write the clip manifest (default: <input>.facr.json)
         #[arg(long)]
         manifest:    Option<String>,
-        /// Per-frame codec: png, webp (lossless), or webp-vl
-        /// (visually-lossless, ~85% smaller). Default: webp
+        /// Per-frame codec: png, webp (lossless), webp-vl (lossy q90),
+        /// jxl-d1 (lossy distance 1), or jxl-lossless (distance 0).
+        /// Default: webp
         #[arg(long = "frame-codec")]
         frame_codec: Option<String>,
     },

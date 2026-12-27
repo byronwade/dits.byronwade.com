@@ -717,14 +717,15 @@ impl Repository {
         }
 
         // Extension/filename classification avoids reading whole files just to
-        // choose a storage engine. Unknown paths peek a small prefix.
+        // choose a storage engine. Unrecognized extensions and text candidates
+        // peek a small prefix.
         let classifier = self.file_classifier();
-        let mut strategy = classifier.classify(full_path, None);
-        let is_unknown = full_path.extension().is_none();
-        if metadata.len() > 0 && (strategy == StorageStrategy::GitText || is_unknown) {
+        let known = classifier.classify_known(full_path);
+        let mut strategy = known.unwrap_or(StorageStrategy::DitsChunk);
+        if metadata.len() > 0 && (known.is_none() || known == Some(StorageStrategy::GitText)) {
             let mut sample = Vec::with_capacity(8192);
             File::open(full_path)?.take(8192).read_to_end(&mut sample)?;
-            if strategy == StorageStrategy::DitsChunk {
+            if known.is_none() {
                 strategy = classifier.classify(full_path, Some(&sample));
             }
             // Some names are used for text and for media: `.ts` is TypeScript

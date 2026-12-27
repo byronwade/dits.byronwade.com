@@ -1,6 +1,6 @@
 use dits_core::{
     recipe::{Edit, Recipe, MAX_BLOCK_SIZE},
-    residual::{block_width, decode, encode, Part, Residual},
+    residual::{block_width, decode, decode_with_scratch, encode, Part, Residual, SAMPLE_WINDOW},
     Hash,
 };
 
@@ -143,4 +143,23 @@ fn directory_golden_and_malformed_predictors() {
     m.parts.pop();
     m.predictor.start = 1;
     assert!(m.output_size().is_err());
+}
+
+#[test]
+fn decode_with_scratch_matches_decode_across_reused_buffer() {
+    assert_eq!(SAMPLE_WINDOW, 24 * 1024);
+    let mut scratch = vec![0u8; 65536].into_boxed_slice();
+    let lookup: &mut [u8; 65536] = (&mut *scratch).try_into().unwrap();
+    let first = vec![201u8; 512];
+    let second: Vec<u8> = (0..1024)
+        .map(|i| if i % 4 == 0 { 15 } else { 16 })
+        .collect();
+    for data in [&first, &second, &first] {
+        let wire = encode(data).unwrap().unwrap();
+        assert_eq!(
+            decode_with_scratch(&wire, data.len(), lookup).unwrap(),
+            *data
+        );
+        assert_eq!(decode(&wire, data.len()).unwrap(), *data);
+    }
 }

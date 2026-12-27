@@ -177,3 +177,33 @@ fn typed_lookup_prevents_cross_kind_namespace_collision() {
         Err(PackStoreError::NotFound(_))
     ));
 }
+
+#[test]
+fn open_rejects_oversized_pack_index_before_reading() {
+    use dits_core::pack::{
+        PackError, MAX_PACK_ENTRIES, PACK_INDEX_ENTRY_LEN, PACK_INDEX_FOOTER_LEN,
+        PACK_INDEX_PREFIX_LEN,
+    };
+
+    let dir = TempDir::new().unwrap();
+    let pack_path = dir.path().join("sparse.pack");
+    let idx_path = dir.path().join("sparse.idx");
+
+    let mut writer = PackWriter::create(&pack_path, &idx_path).unwrap();
+    writer
+        .append(ObjectKind::Chunk, ObjectEncoding::Raw, 0, b"payload")
+        .unwrap();
+    writer.finish().unwrap();
+
+    let max_idx_bytes = PACK_INDEX_PREFIX_LEN as u64
+        + MAX_PACK_ENTRIES as u64 * PACK_INDEX_ENTRY_LEN as u64
+        + PACK_INDEX_FOOTER_LEN as u64;
+    let oversized = fs::OpenOptions::new().write(true).open(&idx_path).unwrap();
+    oversized.set_len(max_idx_bytes + 1).unwrap();
+    drop(oversized);
+
+    assert!(matches!(
+        PackReader::open(&pack_path, &idx_path),
+        Err(PackStoreError::Format(PackError::TooManyEntries(_)))
+    ));
+}

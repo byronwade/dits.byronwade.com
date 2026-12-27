@@ -304,3 +304,54 @@ pub fn hash_leaf(size: u64, offset: u64, data: &[u8]) -> Result<Value> {
         .update(data)
         .finalize_non_root())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        lighting::{Frame, Key, Lighting},
+        recipe::Edit,
+        strided::Strided,
+        Hash,
+    };
+
+    #[test]
+    fn local_aligned_and_unaligned_strided_lighting_build_indexed_plans() {
+        let frame = Frame::new("gray16le", 4, 2).unwrap();
+        let keys = vec![Key {
+            frame: 0,
+            corners: [1, 1, 1, 1],
+        }];
+        let light = Lighting::new(frame, [0, 0, 4, 2], keys).unwrap();
+        let unaligned = Strided::new(light.clone(), 1, 8, 16).unwrap();
+        assert!(!unaligned.aligned());
+        let mut edit = Edit::source(Hash::ZERO, "m.raw".into(), WIDTH * 2);
+        edit.transform = Transform::Strided(unaligned);
+        assert!(Plan::new(WIDTH * 2, &edit).is_ok());
+
+        let aligned = Strided::new(light, 0, 8, 16).unwrap();
+        assert!(aligned.aligned());
+        let mut edit = Edit::source(Hash::ZERO, "m.raw".into(), WIDTH * 2);
+        edit.transform = Transform::Strided(aligned);
+        assert!(Plan::new(WIDTH * 2, &edit).is_ok());
+
+        let full = Strided::new(
+            Lighting::new(
+                Frame::new("gray16le", 4, 2).unwrap(),
+                [0, 0, 4, 2],
+                vec![Key {
+                    frame: 0,
+                    corners: [1, 1, 1, 1],
+                }],
+            )
+            .unwrap(),
+            0,
+            8,
+            16,
+        )
+        .unwrap();
+        let mut global = Edit::source(Hash::ZERO, "m.raw".into(), 16);
+        global.transform = Transform::Strided(full);
+        assert!(Plan::new(16, &global).is_err());
+    }
+}

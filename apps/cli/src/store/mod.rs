@@ -8,7 +8,7 @@
 //!
 //! Files are routed to the appropriate engine based on `StorageStrategy`.
 
-mod atomic;
+pub(crate) mod atomic;
 mod bisect;
 mod capture;
 mod clean;
@@ -26,7 +26,7 @@ mod long_cuts;
 mod materialize;
 pub mod movie;
 mod mp4_layout;
-mod objects;
+pub(crate) mod objects;
 mod operation;
 pub mod pack;
 mod peer;

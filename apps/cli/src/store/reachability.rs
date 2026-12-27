@@ -111,6 +111,27 @@ impl Reachable {
 }
 
 impl Repository {
+    /// Collect every chunk hash referenced directly or through `RecipeV1`
+    /// chains and predictor manifests for a single manifest entry.
+    pub fn entry_chunk_hashes(&self, entry: &ManifestEntry) -> Result<Vec<Hash>, RepoError> {
+        let mut reachable = Reachable::default();
+        let mut trees = Vec::new();
+        let mut visited = HashSet::new();
+        reachable.include_entry(self, entry, &mut trees);
+        while let Some(tree_hash) = trees.pop() {
+            if !visited.insert(tree_hash) {
+                continue;
+            }
+            if let Ok(tree) = self.load_manifest(&tree_hash) {
+                reachable.include_tree(self, &tree, &mut trees);
+            }
+        }
+        if let Some(first) = reachable.problems.into_iter().next() {
+            return Err(RepoError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, first)));
+        }
+        Ok(reachable.chunks.into_iter().collect())
+    }
+
     /// Everything that must be kept.
     pub fn reachable(&self) -> Result<Reachable, RepoError> {
         let mut found = Reachable::default();

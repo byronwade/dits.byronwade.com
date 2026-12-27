@@ -30,11 +30,24 @@ struct Cached {
     data:  Arc<[u8]>,
 }
 
+struct ResidualCache {
+    last:    Option<Cached>,
+    scratch: Box<[u8; 65536]>,
+}
+
+impl std::fmt::Debug for ResidualCache {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ResidualCache")
+            .field("last", &self.last)
+            .finish_non_exhaustive()
+    }
+}
+
 #[derive(Debug)]
 pub(super) struct Residuals {
     size:  u64,
     parts: Vec<Part>,
-    last:  Mutex<Option<Cached>>,
+    cache: Mutex<ResidualCache>,
 }
 
 fn bad(s: &'static str) -> ObjectError {
@@ -43,7 +56,11 @@ fn bad(s: &'static str) -> ObjectError {
 
 impl Residuals {
     pub(super) fn new(size: u64, parts: Vec<Part>) -> Self {
-        Self { size, parts, last: Mutex::new(None) }
+        let scratch = vec![0u8; 65536]
+            .into_boxed_slice()
+            .try_into()
+            .expect("fixed 65536-byte scratch buffer");
+        Self { size, parts, cache: Mutex::new(ResidualCache { last: None, scratch }) }
     }
 
     pub(super) fn check_available(&self, objects: &ObjectStore) -> Result<(), ObjectError> {
@@ -64,10 +81,10 @@ impl Residuals {
         n: usize,
     ) -> Result<Arc<[u8]>, ObjectError> {
         let mut guard = self
-            .last
+            .cache
             .lock()
             .map_err(|_| bad("residual cache failure"))?;
-        if let Some(hit) = guard.as_ref().filter(|v| v.hash == part.hash) {
+        if let Some(hit) = guard.last.as_ref().filter(|v| v.hash == part.hash) {
             if hit.data.len() != n || hit.bytes != part.bytes {
                 return Err(bad("inconsistent residual extent"));
             }
@@ -77,8 +94,10 @@ impl Residuals {
         if chunk.size() != part.bytes as usize {
             return Err(bad("incorrect residual size"));
         }
-        let data: Arc<[u8]> = residual::decode(&chunk.data, n).map_err(bad)?.into();
-        *guard = Some(Cached { hash: part.hash, bytes: part.bytes, data: data.clone() });
+        let data: Arc<[u8]> = residual::decode_with_scratch(&chunk.data, n, &mut guard.scratch)
+            .map_err(bad)?
+            .into();
+        guard.last = Some(Cached { hash: part.hash, bytes: part.bytes, data: data.clone() });
         Ok(data)
     }
 
@@ -136,7 +155,7 @@ impl Trial<'_> {
     }
 
     fn worthwhile(&mut self, file: &mut File, size: u64) -> Result<bool, RepoError> {
-        let n = size.min(32 << 10);
+        let n = size.min(residual::SAMPLE_WINDOW as u64);
         let mut changed = false;
         let mut related = false;
         for at in [0, (size - n) / 2, size - n] {

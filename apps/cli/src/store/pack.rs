@@ -18,12 +18,15 @@ use dits_core::{
     envelope::{ObjectEncoding, ObjectKind},
     hash::{Hash, Hasher},
     pack::{
-        compute_pack_checksum, decode_pack_header, encode_pack_header, rebuild_index_from_pack,
-        scan_recoverable_prefix, PackError, PackIndex, PackIndexEntry, PackRecordHeader,
-        MAX_PACK_ENTRIES, PACK_CHECKSUM_DOMAIN, PACK_FOOTER_LEN, PACK_HEADER_LEN,
-        PACK_RECORD_HEADER_LEN,
+        decode_pack_header, encode_pack_header, PackError, PackIndex, PackIndexEntry,
+        PackRecordHeader, MAX_PACK_ENTRIES, PACK_CHECKSUM_DOMAIN, PACK_FOOTER_LEN, PACK_HEADER_LEN,
+        PACK_INDEX_ENTRY_LEN, PACK_INDEX_FOOTER_LEN, PACK_INDEX_PREFIX_LEN, PACK_RECORD_HEADER_LEN,
     },
 };
+
+const MAX_PACK_INDEX_BYTES: u64 = PACK_INDEX_PREFIX_LEN as u64
+    + MAX_PACK_ENTRIES as u64 * PACK_INDEX_ENTRY_LEN as u64
+    + PACK_INDEX_FOOTER_LEN as u64;
 
 use super::atomic::{self, temporary_path_in};
 
@@ -190,6 +193,62 @@ impl PackWriter {
         Ok((hash, true))
     }
 
+    /// Stream one record from `reader` if `expected_hash` is not already
+    /// present, verifying BLAKE3 without buffering the full payload in RAM.
+    ///
+    /// On duplicate hashes, returns `Ok(false)` without consuming `reader`.
+    pub fn append_from_reader(
+        &mut self,
+        kind: ObjectKind,
+        encoding: ObjectEncoding,
+        flags: u16,
+        payload_len: u64,
+        expected_hash: Hash,
+        reader: &mut impl Read,
+    ) -> Result<bool, PackStoreError> {
+        if !self.seen.insert(expected_hash) {
+            return Ok(false);
+        }
+        if self.entries.len() >= MAX_PACK_ENTRIES as usize {
+            return Err(PackError::TooManyEntries(MAX_PACK_ENTRIES).into());
+        }
+        let header = PackRecordHeader { kind, encoding, flags, payload_len, hash: expected_hash };
+        header.validate()?;
+        let encoded_hdr = header.encode();
+        let writer = self.writer.as_mut().expect("pack writer active");
+        writer.write_all(&encoded_hdr)?;
+
+        let mut hasher = Hasher::new();
+        let mut buf = [0u8; 64 * 1024];
+        let mut remaining = payload_len;
+        while remaining > 0 {
+            let want = remaining.min(buf.len() as u64) as usize;
+            reader.read_exact(&mut buf[..want])?;
+            hasher.update(&buf[..want]);
+            writer.write_all(&buf[..want])?;
+            remaining -= want as u64;
+        }
+        let actual = hasher.finalize();
+        if actual != expected_hash {
+            return Err(PackStoreError::DigestMismatch { expected: expected_hash, actual });
+        }
+
+        let offset = self.cursor;
+        self.cursor = self
+            .cursor
+            .checked_add(PACK_RECORD_HEADER_LEN as u64 + payload_len)
+            .ok_or(PackError::InvalidOffset)?;
+        self.entries.push(PackIndexEntry {
+            hash: expected_hash,
+            offset,
+            payload_len,
+            kind,
+            encoding,
+            flags,
+        });
+        Ok(true)
+    }
+
     /// Seal the header, append footer digest, sync once, and publish `.idx`.
     pub fn finish(mut self) -> Result<SealedPack, PackStoreError> {
         let entry_count: u32 = self
@@ -270,7 +329,18 @@ impl PackReader {
         index_path: impl AsRef<Path>,
     ) -> Result<Self, PackStoreError> {
         let pack_path = pack_path.into();
-        let idx_bytes = fs::read(index_path.as_ref())?;
+        let index_path = index_path.as_ref();
+        let meta = fs::symlink_metadata(index_path)?;
+        if !meta.is_file() {
+            return Err(PackStoreError::Io(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "pack index must be a regular file",
+            )));
+        }
+        if meta.len() > MAX_PACK_INDEX_BYTES {
+            return Err(PackError::TooManyEntries(MAX_PACK_ENTRIES).into());
+        }
+        let idx_bytes = fs::read(index_path)?;
         let index = PackIndex::decode(&idx_bytes)?;
         let footer = read_pack_footer(&pack_path)?;
         if footer != index.pack_checksum {
@@ -363,13 +433,88 @@ pub fn read_pack_footer(pack_path: &Path) -> Result<Hash, PackStoreError> {
     Ok(Hash::from_bytes(bytes))
 }
 
-/// Rebuild `index_path` by validating every record in `pack_path`.
+/// Rebuild `index_path` by streaming and validating every record in `pack_path`
+/// using constant buffer memory (no full-pack `fs::read`).
 pub fn rebuild_pack_index_file(
     pack_path: &Path,
     index_path: &Path,
 ) -> Result<PackIndex, PackStoreError> {
-    let raw = fs::read(pack_path)?;
-    let index = rebuild_index_from_pack(&raw)?;
+    let mut file = File::open(pack_path)?;
+    let len = file.metadata()?.len();
+    if len < (PACK_HEADER_LEN + PACK_FOOTER_LEN) as u64 {
+        return Err(PackError::Truncated.into());
+    }
+    let body_end = len - PACK_FOOTER_LEN as u64;
+
+    let mut hdr = [0u8; PACK_HEADER_LEN];
+    file.read_exact(&mut hdr)?;
+    let header_count = decode_pack_header(&hdr)?;
+
+    let mut body_hasher = Hasher::new();
+    body_hasher.update(PACK_CHECKSUM_DOMAIN);
+    body_hasher.update(&hdr);
+
+    let mut entries = Vec::with_capacity((header_count as usize).min(1024));
+    let mut buf = [0u8; 64 * 1024];
+    let mut cursor = PACK_HEADER_LEN as u64;
+
+    while cursor < body_end {
+        if body_end - cursor < PACK_RECORD_HEADER_LEN as u64 {
+            return Err(PackError::Truncated.into());
+        }
+        let mut raw_rec_hdr = [0u8; PACK_RECORD_HEADER_LEN];
+        file.read_exact(&mut raw_rec_hdr)?;
+        let rec_hdr = PackRecordHeader::decode(&raw_rec_hdr)?;
+        let next_cursor = cursor
+            .checked_add(PACK_RECORD_HEADER_LEN as u64)
+            .and_then(|v| v.checked_add(rec_hdr.payload_len))
+            .ok_or(PackError::InvalidOffset)?;
+        if next_cursor > body_end {
+            return Err(PackError::Truncated.into());
+        }
+        body_hasher.update(&raw_rec_hdr);
+
+        let mut rec_hasher = Hasher::new();
+        let mut remaining = rec_hdr.payload_len;
+        while remaining > 0 {
+            let want = remaining.min(buf.len() as u64) as usize;
+            file.read_exact(&mut buf[..want])?;
+            body_hasher.update(&buf[..want]);
+            rec_hasher.update(&buf[..want]);
+            remaining -= want as u64;
+        }
+        let actual = rec_hasher.finalize();
+        if actual != rec_hdr.hash {
+            return Err(PackStoreError::DigestMismatch { expected: rec_hdr.hash, actual });
+        }
+        entries.push(PackIndexEntry {
+            hash:        rec_hdr.hash,
+            offset:      cursor,
+            payload_len: rec_hdr.payload_len,
+            kind:        rec_hdr.kind,
+            encoding:    rec_hdr.encoding,
+            flags:       rec_hdr.flags,
+        });
+        cursor = next_cursor;
+    }
+
+    if entries.len() != header_count as usize {
+        return Err(PackError::EntryCountMismatch {
+            header: header_count,
+            actual: entries.len() as u32,
+        }
+        .into());
+    }
+
+    let mut footer_bytes = [0u8; PACK_FOOTER_LEN];
+    file.read_exact(&mut footer_bytes)?;
+    let footer = Hash::from_bytes(footer_bytes);
+    let computed = body_hasher.finalize();
+    if computed != footer {
+        return Err(PackError::PackChecksumMismatch.into());
+    }
+
+    let index = PackIndex::from_entries(footer, entries)?;
     let idx_bytes = index.encode()?;
     let staging_dir = index_path
         .parent()
@@ -381,29 +526,82 @@ pub fn rebuild_pack_index_file(
 }
 
 /// Recover every complete BLAKE3-verified record from a truncated or unsealed
-/// `.pack` file and publish a clean sealed `.pack` + `.idx` pair.
+/// `.pack` file via streaming I/O and publish a clean sealed `.pack` + `.idx`.
 pub fn recover_truncated_pack_file(
     corrupt_pack_path: &Path,
     out_pack_path: &Path,
     out_index_path: &Path,
 ) -> Result<RecoveryReport, PackStoreError> {
-    let raw = fs::read(corrupt_pack_path)?;
-    let original_bytes = raw.len() as u64;
-    let _ = decode_pack_header(&raw)?;
-    let (records, valid_end_offset) = scan_recoverable_prefix(&raw)?;
+    let mut input = File::open(corrupt_pack_path)?;
+    let original_bytes = input.metadata()?.len();
+    if original_bytes < PACK_HEADER_LEN as u64 {
+        return Err(PackError::Truncated.into());
+    }
+    let mut hdr = [0u8; PACK_HEADER_LEN];
+    input.read_exact(&mut hdr)?;
+    let _ = decode_pack_header(&hdr)?;
+
+    let mut valid_records: Vec<(u64, PackRecordHeader)> = Vec::new();
+    let mut buf = [0u8; 64 * 1024];
+    let mut cursor = PACK_HEADER_LEN as u64;
+
+    while cursor < original_bytes {
+        if original_bytes - cursor < PACK_RECORD_HEADER_LEN as u64 {
+            break;
+        }
+        let mut raw_rec_hdr = [0u8; PACK_RECORD_HEADER_LEN];
+        if input.read_exact(&mut raw_rec_hdr).is_err() {
+            break;
+        }
+        let Ok(rec_hdr) = PackRecordHeader::decode(&raw_rec_hdr) else {
+            break;
+        };
+        let Some(next_cursor) = cursor
+            .checked_add(PACK_RECORD_HEADER_LEN as u64)
+            .and_then(|v| v.checked_add(rec_hdr.payload_len))
+        else {
+            break;
+        };
+        if next_cursor > original_bytes {
+            break;
+        }
+
+        let mut rec_hasher = Hasher::new();
+        let mut remaining = rec_hdr.payload_len;
+        let mut ok = true;
+        while remaining > 0 {
+            let want = remaining.min(buf.len() as u64) as usize;
+            if input.read_exact(&mut buf[..want]).is_err() {
+                ok = false;
+                break;
+            }
+            rec_hasher.update(&buf[..want]);
+            remaining -= want as u64;
+        }
+        if !ok || rec_hasher.finalize() != rec_hdr.hash {
+            break;
+        }
+        valid_records.push((cursor, rec_hdr));
+        cursor = next_cursor;
+    }
+
+    let valid_end_offset = cursor;
     let discarded_bytes = original_bytes.saturating_sub(valid_end_offset);
 
     let mut writer = PackWriter::create(out_pack_path, out_index_path)?;
-    for rec in &records {
-        writer.append(rec.header.kind, rec.header.encoding, rec.header.flags, &rec.payload)?;
+    for (offset, rec_hdr) in &valid_records {
+        input.seek(SeekFrom::Start(offset + PACK_RECORD_HEADER_LEN as u64))?;
+        writer.append_from_reader(
+            rec_hdr.kind,
+            rec_hdr.encoding,
+            rec_hdr.flags,
+            rec_hdr.payload_len,
+            rec_hdr.hash,
+            &mut input,
+        )?;
     }
     let sealed = writer.finish()?;
-    debug_assert_eq!(
-        compute_pack_checksum(
-            &fs::read(&sealed.pack_path)?[..sealed.pack_bytes as usize - PACK_FOOTER_LEN]
-        ),
-        sealed.pack_checksum
-    );
+    debug_assert_eq!(read_pack_footer(&sealed.pack_path)?, sealed.pack_checksum);
 
     Ok(RecoveryReport {
         recovered_entries: sealed.entry_count,

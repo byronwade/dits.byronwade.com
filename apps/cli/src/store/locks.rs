@@ -4,13 +4,15 @@
 
 use std::{
     collections::HashMap,
-    fs::File,
-    io::{BufReader, BufWriter},
+    fs::{self, File},
+    io::BufReader,
     path::{Path, PathBuf},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use serde::{Deserialize, Serialize};
+
+use super::atomic::replace_file;
 
 /// Default lock TTL (8 hours).
 const DEFAULT_TTL_SECS: u64 = 8 * 60 * 60;
@@ -91,28 +93,53 @@ pub struct LockStore {
 }
 
 impl LockStore {
+    /// Open or create a lock store in the given .dits directory, failing
+    /// closed (and quarantining) if `locks.json` is corrupt.
+    pub fn open(dits_dir: &Path) -> Result<Self, LockError> {
+        let locks_path = dits_dir.join("locks.json");
+        let locks = Self::load(&locks_path)?;
+        Ok(Self { locks_path, locks })
+    }
+
     /// Open or create a lock store in the given .dits directory.
+    /// Quarantines corrupt `locks.json` rather than silently overwriting it.
     pub fn new(dits_dir: &Path) -> Self {
         let locks_path = dits_dir.join("locks.json");
         let locks = Self::load(&locks_path).unwrap_or_default();
         Self { locks_path, locks }
     }
 
-    /// Load locks from disk.
-    fn load(path: &Path) -> Option<HashMap<String, Lock>> {
+    /// Load locks from disk, quarantining corrupt JSON.
+    fn load(path: &Path) -> Result<HashMap<String, Lock>, LockError> {
         if !path.exists() {
-            return None;
+            return Ok(HashMap::new());
         }
-        let file = File::open(path).ok()?;
+        let file = File::open(path)?;
         let reader = BufReader::new(file);
-        serde_json::from_reader(reader).ok()
+        match serde_json::from_reader(reader) {
+            Ok(map) => Ok(map),
+            Err(err) => {
+                let ts = current_timestamp();
+                let quarantined = path.with_file_name(format!("locks.json.corrupt.{ts}"));
+                let _ = fs::rename(path, &quarantined);
+                Err(LockError::CorruptStore(format!(
+                    "{err}; quarantined at {}",
+                    quarantined.display()
+                )))
+            },
+        }
     }
 
-    /// Save locks to disk.
+    /// Save locks to disk atomically.
     pub fn save(&self) -> std::io::Result<()> {
-        let file = File::create(&self.locks_path)?;
-        let writer = BufWriter::new(file);
-        serde_json::to_writer_pretty(writer, &self.locks).map_err(std::io::Error::other)
+        let parent = self
+            .locks_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or_else(|| Path::new("."));
+        fs::create_dir_all(parent)?;
+        let bytes = serde_json::to_vec_pretty(&self.locks).map_err(std::io::Error::other)?;
+        replace_file(parent, &self.locks_path, &bytes)
     }
 
     /// Acquire a lock on a file.
@@ -125,7 +152,7 @@ impl LockStore {
         force: bool,
     ) -> Result<Lock, LockError> {
         // Clean up expired locks first
-        self.cleanup_expired();
+        self.cleanup_expired()?;
 
         // Check if already locked
         if let Some(existing) = self.locks.get(path) {
@@ -191,8 +218,8 @@ impl LockStore {
         self.get(path).is_some()
     }
 
-    /// Clean up expired locks.
-    pub fn cleanup_expired(&mut self) {
+    /// Clean up expired locks, persisting even when the final lock expires.
+    pub fn cleanup_expired(&mut self) -> std::io::Result<usize> {
         let expired: Vec<String> = self
             .locks
             .iter()
@@ -200,13 +227,15 @@ impl LockStore {
             .map(|(p, _)| p.clone())
             .collect();
 
+        let removed = expired.len();
         for path in expired {
             self.locks.remove(&path);
         }
 
-        if !self.locks.is_empty() {
-            let _ = self.save();
+        if removed > 0 {
+            self.save()?;
         }
+        Ok(removed)
     }
 
     /// Release all locks owned by a user.
@@ -239,6 +268,9 @@ pub enum LockError {
 
     #[error("Cannot unlock '{path}': owned by {owner}")]
     NotOwner { path: String, owner: String },
+
+    #[error("Corrupt lock store: {0}")]
+    CorruptStore(String),
 
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
@@ -340,10 +372,39 @@ mod tests {
 
         // Load and verify
         {
-            let store = LockStore::new(dir.path());
+            let store = LockStore::open(dir.path()).unwrap();
             let lock = store.get("test.mov").unwrap();
             assert_eq!(lock.owner, "user@example.com");
             assert_eq!(lock.reason, Some("Editing".to_string()));
         }
+    }
+
+    #[test]
+    fn expiring_final_lock_persists_empty_store() {
+        let dir = tempdir().unwrap();
+        let mut store = LockStore::open(dir.path()).unwrap();
+        let expired = Lock {
+            path:        "only.mov".to_string(),
+            owner:       "user@example.com".to_string(),
+            acquired_at: 0,
+            expires_at:  1,
+            reason:      None,
+        };
+        store.locks.insert(expired.path.clone(), expired);
+        store.save().unwrap();
+
+        assert_eq!(store.cleanup_expired().unwrap(), 1);
+        let reloaded = LockStore::open(dir.path()).unwrap();
+        assert!(reloaded.list().is_empty());
+        let raw = fs::read_to_string(dir.path().join("locks.json")).unwrap();
+        assert_eq!(raw.trim(), "{}");
+    }
+
+    #[test]
+    fn corrupt_locks_json_is_quarantined_and_fails_closed() {
+        let dir = tempdir().unwrap();
+        fs::write(dir.path().join("locks.json"), b"{corrupt").unwrap();
+        assert!(matches!(LockStore::open(dir.path()), Err(LockError::CorruptStore(_))));
+        assert!(!dir.path().join("locks.json").exists());
     }
 }
