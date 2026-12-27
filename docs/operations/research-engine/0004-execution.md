@@ -9,6 +9,10 @@ and its five companions are preserved at
 `9eef2d70628dfb9e20697a27f6422641ff2ac70a`. This engineering record adds
 no scientific observation and supersedes no historical finding.
 
+See the [final excluded regression](#final-excluded-regression) for
+the measured resources, verification results, evidence locations
+and remaining conditions for independent approval.
+
 ## Implementation record
 
 - Baseline `b66b471b9b7d38b3aa9614dde09e508aca1d5768` had a separate
@@ -132,8 +136,8 @@ numerical discrepancy was 6.11 × 10⁻¹⁵. Both timing schedules completed.
 The timing gate was inconclusive.
 
 This rehearsal exposed short CPU intervals, asymmetric work in the
-fixed reader and unnecessary diagnostics in the timed section. Those
-engineering changes require another complete excluded run. Two added
+fixed reader and unnecessary diagnostics in the timed section. The next
+rehearsal checked the resulting engineering changes. Two added
 unit tests initially lacked their synthetic parent inventory or boundary
 records. Supplying those test inputs retained strict checks. All 57
 assisted tests subsequently passed. The isolated Rust check passed 108
@@ -192,4 +196,176 @@ completed earlier profiles, the failed profile and independent-reader
 disagreements before the attempt is quarantined. It checks a declared
 record count before accepting any variable-length reply. All 17 custody
 tests passed after this change. The operator now uses singular counts for
-a single unit or case. A final full regression is required on this revision.
+a single unit or case. The full regression below exercises this revision.
+
+### Final excluded regression
+
+Engineering verification on Windows, 2026-12-27.
+
+**Decision** Ready for independent scientific and implementation review.
+Keep execution locked. The repository registration remains a proposal
+awaiting those decisions. The software tests supply no scientific finding.
+
+The tested code is `e712df674e6fc12069093edf1efe7ddfd8517837` on
+`integration/dits-bounded-research`. A documentation-only follow-up records
+these checks. Reviewers must bind later decisions to the exact clean
+checkout and its current dossier. Preserve this tested revision for replay.
+
+- Excluded software ID `32b8a8c191604a262be456e46939bc96`
+- Summary SHA-256 `2184e9604fcf91f9f4d06e3eac17c9b5de5d6a5efbeea0170f5eadd57ca7fc58`
+- 163 verified units, 4,269 work log entries, 11 job checkpoints and
+  55 disposable test decisions across 12 sealed attempts
+- 11,736 case rows including 4 intentionally failed controls
+- No live enrollment, human approval, provider requests, spending,
+  automatic next job, publication or product promotion
+
+| Software attempt | Disposition | Rows | Tree CPU (s) | Charged core (s) | Plan SHA-256 prefix | Outcome SHA-256 prefix |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| inventory-A1 | interrupted | 0 | 2.125 | 5 | `b1a1e52fb407` | `de3578cc0446` |
+| inventory-A2 | complete | 0 | 19.125 | 38 | `72f970ef1a87` | `af60e0db1850` |
+| controls-A1 | complete | 16 | 2.656 | 5 | `cbd1abd49c6a` | `4da4219f4c75` |
+| development-A1 | complete | 2,676 | 18.688 | 32 | `1b65727b483c` | `70d6d10f36a3` |
+| prediction-lock-A1 | complete | 1,776 | 6.484 | 10 | `63879c289665` | `0d9e23cf1626` |
+| test-A1 | complete | 4,128 | 42.422 | 79 | `a4ffdf8733aa` | `cead12df2593` |
+| transfer-A1 | complete | 2,676 | 22.641 | 40 | `9e5ec6b99147` | `c913282842a5` |
+| tail-A1 | complete | 80 | 5.953 | 11 | `37db405b017a` | `505eb554e37d` |
+| timing-A1 | complete | 192 | 199.906 | 241 | `459b824d4812` | `4ab44fb2b424` |
+| verification-A1 | complete | 0 | 41.641 | 46 | `e1ef8c674e47` | `69f01efa7f8f` |
+| replication-A1 | complete | 192 | 139.766 | 160 | `33d757101b3e` | `790b9d014b9c` |
+| adjudication-A1 | complete | 0 | 2.375 | 3 | `ce0a0e006a3d` | `ab09217c0350` |
+
+The ID prefix `excluded-` is omitted above. Full, immutable plan and
+outcome digests are in `result.json`. Inventory has no scored case.
+Verification and adjudication preserve tables and decisions in their
+unit records without duplicating primary observations. The interrupted inventory
+attempt contains one verified unit and unfinished work on the next input.
+Its linked successor reused the complete unit. The four expected control
+failures were a changed digest, removed payload, truncated length and
+shifted offset. No incomplete measurement entered a successful checkpoint.
+
+The second reader recomputed 830 paired observations and 1,776
+pre-outcome decisions. It matched all required discrete choices and
+classifications. The largest absolute numerical discrepancy was 6.106e-15
+against the frozen tolerance of `1e-9`. A separate inspection verified
+the signature order, predecessor chronology, original-only input slots,
+the two copies of every inspected timing record, absence of active policy
+after emergency stop and a clean SQLite integrity check. No one has
+attested to scientific results.
+
+#### Measured resources and interpretation
+
+| Quantity | Excluded run on Windows |
+| --- | ---: |
+| Elapsed time of the walkthrough including control and audit work | 840.562 s |
+| CPU across supervised worker trees | 503.78125 s |
+| Conservative charge across all attempts including the repeat | 670 core s and 670 wall s |
+| Maximum job committed memory | 153,968,640 bytes |
+| Maximum observed tree RSS | 121,405,440 bytes |
+| Storage charged by the supervisor | 59,899,904 bytes |
+
+Each of the two fixture schedules used 16 policies on two scenarios
+with 32 warm-ups and 160 measured batches. The independent clock
+checker validated 192 records per schedule. The measured CPU increment
+was 15.625 ms. At least one section fell below ten ticks in 159 of
+160 measured batches on the first pass and all 160 on the repeat. Both checks
+classified F as **inconclusive**. No unmeasurable duration was counted
+as a successful zero-cost decision.
+
+Median batch setup and exit took 0.830 s and 0.526 s respectively.
+These are software-test counters on a shared Windows host. The test
+used small off-design inputs and same-volume test mirrors. Other
+engineering checks ran concurrently. The registered timing schedule
+alone would have at most 86,400 / 65,280 ≈ 1.32 charged seconds per
+launch if it consumed the entire pass. The full matrix, real storage
+growth, physical backup isolation and host capacity have not been tested.
+Before authorizing work, assess a quiet isolated host, independent
+backup, disk quota, elapsed review windows and timing resolution.
+Keep the cap and all scientific thresholds. Stop without a conclusion
+when evidence or resources are insufficient.
+
+#### Verification gates
+
+| Check | Outcome |
+| --- | --- |
+| Offline assisted suite | 62 passed, including 17 custody, 3 resource, 4 allocation, 8 independent numerical and timing, 6 laboratory, 20 runtime and 4 server tests. Provider responses were mocked. |
+| Windows controls | A two-process fixture confirmed CPU and memory tracking and no remaining child. The kernel rejected a 96 MiB allocation under a 64 MiB job cap. Clock regression, interruption, accounting, shutdown, expired authority and retry checks passed. |
+| Operator in Windows Edge | Two Playwright tests passed at 390 and 1,360 px. Authenticated review and implementation challenges matched the signed bytes. Start remained disabled with the other permissions absent. The read-only fixture view matched the saved timing digest, attempts and resources. Locking cleared the session with no stored browser token. |
+| Rust | 737 workspace tests passed, 6 opt-in benchmarks ignored. The focused core and adaptive example run passed 108 tests with overlap. Both examples built with the reviewed serial flags. Workspace formatting, default-feature Clippy and the isolated example Clippy check passed. |
+| Known Windows limitation | All-feature Clippy stopped in the existing `fuser 0.16.0` build because the system `fuse.pc` was unavailable. The isolated runner has no FUSE dependency. |
+| Website and documentation | TypeScript, ESLint and local Next.js build passed. Five existing console warnings remain outside the operator. CLI checks covered 110 commands. Product truth and relative-link checks passed. |
+| Isolation | The public-build scan checked 1,739 generated files and the three separate operator assets. No tested credential pattern or private operator entry point appeared in the public output. This was a targeted scan. |
+| Historical integrity | All nine files from archive receipt `a1e6cbb7d45dca0f3d6f4416f525c89c2c13d71a778d3fd75fdaac5450e811e0` matched. Five SQLite quick checks passed with 14 historical jobs and 134 checkpoints. Predecessor evidence and the rejected suffix finding verified. The registration, production chunking, original V1 worker, research index and main checkout are untouched. |
+
+Repeat the software checks on a provisioned test host. The UI tests
+require local Playwright 1.57.0 for Python and Edge. The offline suite uses
+disposable signers and temporary files. The tested checkout loads that library from
+`target/edge-tools`. Use only a trusted, pre-provisioned copy.
+Keep the Windows system environment, particularly `PROGRAMDATA`. The read-only verifier needs
+the retained fixture archive, its Git objects and the pinned environment.
+
+```powershell
+$fixture = '32b8a8c191604a262be456e46939bc96'
+python -B -E -m research.assisted.fixtures.walkthrough --verify $fixture
+if ($LASTEXITCODE) { throw 'Fixture verification failed' }
+python -B -E -m unittest research.assisted.test_custody research.assisted.test_resources `
+    research.assisted.test_allocation research.assisted.test_recheck research.assisted.test_lab `
+    research.assisted.test_runtime research.assisted.test_server -v
+if ($LASTEXITCODE) { throw 'Assisted checks failed' }
+npm.cmd --workspace apps/web run operator:build
+if ($LASTEXITCODE) { throw 'Operator build failed' }
+$previousFixture = $env:DITS_EXCLUDED_FIXTURE_ID
+try {
+    $env:DITS_EXCLUDED_FIXTURE_ID = $fixture
+    @'
+import sys
+import unittest
+sys.path.insert(0, "target/edge-tools")
+unittest.main(module="research.assisted.ui_check")
+'@ | python -B -E - -v
+    if ($LASTEXITCODE) { throw 'Browser checks failed' }
+} finally {
+    $env:DITS_EXCLUDED_FIXTURE_ID = $previousFixture
+}
+```
+
+#### Local recovery
+
+The original software fixtures remain under `target/excluded-inv0004`.
+Git-ignored recovery copies are stored under
+`research/artifacts/excluded-0004` in the integration checkout. The
+archive member lists and receipts bind each local copy to its checksum
+and size. These are private software records and must never enter a
+research intake, public report or publication queue. The Windows
+permissions check on the fixture root, recovery directory and tested
+source folder found no broad access grants to Everyone, Authenticated
+Users or Users.
+
+| Artifact relative to the private recovery directory | SHA-256 |
+| --- | --- |
+| `e712df67-source/source.bundle` | `10ea0259358664d5bb8ebaa4522d28b6a879a8ad5bc1f52646de98d451761239` |
+| `e712df67-32b8a8c191604a262be456e46939bc96/excluded-software.zip` | `25dc5779ecc01a1fb7e7045575881622e3abacffa6d988841efb7b5a33908c99` |
+| `e712df67-32b8a8c191604a262be456e46939bc96/receipt.json` | `cb1c87f3f09bafddea09c682a223fbb105848aeb742f709bac1b6b877e991a47` |
+
+For an offline restore, check these digests, initialize a **new empty**
+Git directory, unbundle the source, verify its objects and check out the
+tested commit detached. Verify the ZIP entries against `members.json`
+and extract only under the new checkout's previously absent
+`target/excluded-inv0004/32b8a8c191604a262be456e46939bc96`.
+Run the `--verify` command above from the new checkout. This restore
+was tested with 11,544 validated members, no remotes and no
+operational ledger. The original protected copies were left in place.
+A same-machine recovery exercise does not certify an independent
+physical backup.
+
+A local `review-<short-commit>` directory alongside the recovery folders
+holds the unsigned inventory dossier, registration files, read-only
+preflight, offline source bundle and test evidence. Check `contents.json`
+before reading the packet. It contains no signing keys or authority.
+The review snapshot and engineering archives stay out of Git and the
+public site.
+
+Before any real work, follow the [first execution checklist](investigation-0004-checklist.md).
+An independent human reviewer may reject the study. Implementation
+approval, budget authorization, operator permission and post-phase
+verification remain distinct. No approval, custody declaration, host
+clearance or execution is implied by this record.
