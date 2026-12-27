@@ -140,3 +140,56 @@ assisted tests subsequently passed. The isolated Rust check passed 108
 tests, Clippy and formatting. The Windows browser checks used loopback,
 temporary signers and synthetic evidence only. No variant of this test
 is a scientific observation.
+
+### Rechecked implementation
+
+The second walkthrough on `7cca2f9d256d5bc711ae447575a427a42e2b9762`
+used excluded ID `5c9850f9943283a28f085ce0bee05a50`.
+Its `result.json` digest is
+`d12dd1bb7e27e0088fe23bff1dcb6f7026b6c1804db5e1e28ba47ad6ee0cc4b4`.
+All 11 phases completed in 12 attempts. The checker reproduced 830 pairs
+and 1,776 locked decisions. The maximum discrepancy was 6.11 × 10⁻¹⁵.
+The two 192-batch schedules each contained 32 warm-ups. The elapsed
+software test took 1,146.062 s. The worker trees used 580.390625 CPU s,
+155,234,304 peak committed bytes and 121,581,568 sampled peak resident
+bytes. The ledger charged 933 core seconds, 933 wall seconds and
+59,944,960 bytes of storage. The timing gate stayed inconclusive.
+
+The two Windows release examples had these SHA-256 digests.
+
+| Example | SHA-256 |
+| --- | --- |
+| `adaptive_probe` | `f03e3079f921993a727a3998aa48101f672665a37d6815ed09983d7718e3ef80` |
+| `research_probe` | `c9c907416df2412465db2494c3fe13a389dbf00800a449e0488a9a0c81ee5f5f` |
+
+The first recovery trial restored all files from the private archive and
+then failed at signature validation. The temporary script had discarded
+`PROGRAMDATA`. On this Windows host the same disposable signature verified
+with normal paths, failed without `PROGRAMDATA` and verified again after
+restoration. Removing `SYSTEMDRIVE` alone did not reproduce the failure.
+The production verifier already passes both. Use a normal Windows session
+for verification. Never bypass the signature check.
+
+With that correction a fresh, disconnected checkout assembled from the
+verified source bundle reopened all 12 earlier outcome manifests and the
+original summary digest. A read-only fault test rejected stale authority
+after emergency shutdown, a changed mirror digest, an incorrect implementer
+or verifier identity, an altered terminal charge and a duplicate case.
+It then verified the original 16 control rows with no database writes.
+
+Five additional fault tests distinguish a stopped original cut, a partial
+revision reply and a disagreement after a completed profile. In each case
+the affected family stays outside the verified checkpoints. Retain available
+cuts, the offending profile and any bounded reply bytes privately. An
+original-only failure has no paired row. A partial group records only the
+profiles for which measurement succeeded and the failed profile. Never
+assign a score to an unreached arm.
+
+The first in-memory invocation lacked the Python package context. With
+that corrected, all five checks exposed missing records or behavior on the
+previous revision. The harness now preserves incomplete binary replies,
+completed earlier profiles, the failed profile and independent-reader
+disagreements before the attempt is quarantined. It checks a declared
+record count before accepting any variable-length reply. All 17 custody
+tests passed after this change. The operator now uses singular counts for
+a single unit or case. A final full regression is required on this revision.

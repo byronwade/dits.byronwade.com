@@ -202,10 +202,9 @@ class TestCustody(unittest.TestCase):
         self.assertEqual(self.db.execute("SELECT status FROM outcomes").fetchone()[0], "interrupted")
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM checkpoints").fetchone()[0], 0)
 
-    def test_failed_arm_partial_output_survives_terminal_record(self):
+    def fault_pair(self):
         from dataclasses import asdict
         from types import SimpleNamespace
-        from .lab import stages
         v, body = self.v, self.fixture_plan()
         inventory_record = v.seal(dict(manifest_id="toy-inventory-A1-OUT",
                                          result={"decisions": body["inputs"]["catalog"]}), "Inert input index")
@@ -222,6 +221,13 @@ class TestCustody(unittest.TestCase):
         edit = inventory.encode_edit(v, f, x, original, e, x)
         self.assertEqual(asdict(e), edit["edit"])
         fake = dict(blake3="2"*64, cuts=[[0, len(x), "3"*64]])
+        return phase, item, f, x, original, edit, fake
+
+    def test_failed_arm_partial_output_survives_terminal_record(self):
+        from types import SimpleNamespace
+        from .lab import stages
+        phase, item, f, x, original, edit, fake = self.fault_pair()
+        v = self.v
         probe = SimpleNamespace(cut=lambda a, b: fake)
         with patch.object(stages.alt, "verify", side_effect=r.Invalid("injected disagreement")):
             self.assertRaises(r.Invalid, stages.pair, phase, probe, f, dict(original=original), x,
@@ -234,6 +240,102 @@ class TestCustody(unittest.TestCase):
         self.assertEqual(v.load(row["raw"][0])["metrics"]["R"], len(x))
         self.assertEqual(v.load(saved["raw"][-1])[-1]["stage"], "invalid pair")
         self.assertFalse(self.db.execute("SELECT 1 FROM units").fetchone())
+
+    def short_probe(self, x, suffix):
+        from io import BytesIO
+        from struct import pack
+        from types import SimpleNamespace
+        from .lab.measure import Probe
+        first = pack("<32sIII32s", b"\x22"*32, 1, 0, len(x), b"\x33"*32)
+        probe = Probe(None)
+        probe.child = SimpleNamespace(stdin=BytesIO(), stdout=BytesIO(first+suffix))
+        return probe
+
+    def failed_output(self, item):
+        ref = ad.outcome(self.db, 8, item, self.v, "failed", ad.usage_record(1, 1, 2000), "probe fault", False)
+        saved = self.v.load(ref)["result"]
+        self.assertFalse(self.db.execute("SELECT 1 FROM units").fetchone())
+        return self.v.load(saved["raw"][-1])[-1], list(self.v.cases(saved["case_catalogs"][0]))
+
+    def test_original_cut_fault_does_not_invent_a_paired_case(self):
+        from .lab import stages
+        phase, item, f, x, original, _, fake = self.fault_pair()
+        with self.assertRaisesRegex(r.Invalid, "incomplete numerical response"):
+            stages.original_cuts(phase, self.short_probe(x, b"short"), f, {"original": original},
+                                 x, ("F4", "F8"))
+        event, rows = self.failed_output(item)
+        self.assertEqual(rows, [])
+        self.assertEqual((event["stage"], event["arm"]), ("original cut failed", "F8"))
+        self.assertEqual(self.v.load(event["cuts"]), {"F4": fake})
+        self.assertEqual(self.v.read(event["rejected_reply"]), b"short")
+
+    def test_truncated_revision_reply_preserves_earlier_traces(self):
+        from struct import pack
+        from .lab import stages
+        phase, item, f, x, original, edit, fake = self.fault_pair()
+        short = pack("<32sI", b"\x22"*32, 1)+b"incomplete"
+        with self.assertRaisesRegex(r.Invalid, "missing cut record"):
+            stages.pair(phase, self.short_probe(x, short), f, {"original": original}, x, edit, 0,
+                        {"F4": fake, "F8": fake, "F16": fake})
+        event, rows = self.failed_output(item)
+        self.assertEqual(event["stage"], "revision cut failed")
+        row, = rows
+        self.assertEqual((row["arm"], row["status"], row["processed"]), ("F8", "failed", []))
+        saved = self.v.load(row["raw"][0])
+        self.assertEqual(self.v.read(saved["rejected_reply"]), short)
+        self.assertEqual(self.v.load(saved["cuts"])["y"], {"F4": fake})
+
+    def test_control_rejects_oversize_header_before_reading_records(self):
+        from struct import pack
+        from .lab import stages
+        phase, item, _, x, _, _, fake = self.fault_pair()
+        invalid = pack("<32sI", b"\x22"*32, 0xffffffff)
+        probe = self.short_probe(x, invalid+b"not part of header")
+        with self.assertRaisesRegex(r.Invalid, "unexpected cut count"):
+            stages.control_store(phase, probe, "toy-control", x, x, "F4", corpus.Edit("U", 0, 0))
+        event, rows = self.failed_output(item)
+        row, = rows
+        self.assertTrue(row["control"])
+        self.assertEqual((event["stage"], event["input"], row["status"]), ("control cut failed", "y", "failed"))
+        raw = self.v.load(row["raw"][0])
+        self.assertEqual(self.v.read(raw["rejected_reply"]), invalid)
+        self.assertEqual(raw["x"], fake)
+        self.assertEqual(probe.child.stdout.read(), b"not part of header")
+
+    def test_independent_reader_retains_first_disagreement_without_acceptance(self):
+        from types import SimpleNamespace
+        from .lab import stages
+        phase, item, f, x, original, edit, fake = self.fault_pair()
+        unit = dict(original=original, edits=[edit])
+        with patch.object(phase, "mark"):
+            ok = SimpleNamespace(cut=lambda arm, data, alternate=False: fake)
+            rows, e, _, _ = stages.pair(phase, ok, f, unit, x, edit, 0, {"F4": fake, "F8": fake})
+        probe = SimpleNamespace(cut=lambda arm, data, alternate=False: fake if arm == "F4" else {})
+        record = dict(cases=self.v.catalog(rows))
+        with (patch.object(reviewer.alt, "source_bytes", return_value=x), patch.object(reviewer, "ORDER", ("F4", "F8")),
+              patch.object(reviewer, "edits", return_value=[e]), self.assertRaisesRegex(r.Invalid, "trace disagreement")):
+            phase.media, phase.catalog = None, {}
+            list(reviewer.raw_cases(phase, probe, f, unit, record))
+        event, rows = self.failed_output(item)
+        self.assertFalse(rows)
+        self.assertEqual((event["stage"], event["arm"]), ("independent reader failed", "F8"))
+        self.assertEqual(set(self.v.load(event["evidence"])["checked"]), {"F4"})
+
+    def test_no_scores_for_unreached_arms_in_failed_group(self):
+        from types import SimpleNamespace
+        from .lab import stages
+        phase, item, f, x, original, edit, fake = self.fault_pair()
+        def reply(arm, _, alternate=False):
+            return dict(fake, blake3="4"*64) if alternate and arm == "F8" else fake
+        with self.assertRaisesRegex(r.Invalid, "trace disagreement"):
+            stages.pair(phase, SimpleNamespace(cut=reply), f, {"original": original}, x, edit, 0,
+                        {"F4": fake, "F8": fake, "F16": fake})
+        event, rows = self.failed_output(item)
+        self.assertEqual(event["stage"], "invalid pair")
+        self.assertEqual([(row["arm"], row["status"]) for row in rows],
+                         [("F4", "complete"), ("F8", "failed")])
+        self.assertEqual(set(self.v.load(rows[0]["processed"][0])), {"F4"})
+        self.assertFalse(rows[1]["processed"])
 
     def test_incomplete_source_bundle_rejected(self):
         bundle = self.v.root/"test.bundle"

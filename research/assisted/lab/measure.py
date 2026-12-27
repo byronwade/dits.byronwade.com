@@ -7,12 +7,19 @@ import struct
 import subprocess
 import sys
 
-from publication.records import require
+from publication.records import Invalid, require
 from .corpus import MAX_BYTES, overlap
 
 WIDTHS = (4, 8, 16, 64, 256, 1024)
 ARMS = tuple(f"{kind}{width}" for width in WIDTHS for kind in "CF")
 PREFERENCE = ("C64", "F64") + tuple(a for a in ARMS if a[1:] != "64")
+
+
+class IncompleteTrace(Invalid):
+    """Keep the bounded binary reply for private quarantine, never in an error string."""
+    def __init__(self, message, header, records=b""):
+        super().__init__(message)
+        self.raw = header+records
 
 
 class Probe:
@@ -44,11 +51,14 @@ class Probe:
         self.child.stdin.write(data)
         self.child.stdin.flush()
         header = self.child.stdout.read(36)
-        require(len(header) == 36, "incomplete numerical response")
+        if len(header) != 36:
+            raise IncompleteTrace("incomplete numerical response", header)
         full, n = struct.unpack("<32sI", header)
-        require(n <= len(data)//1024+1, "unexpected cut count")
+        if n > len(data)//1024+1:
+            raise IncompleteTrace("unexpected cut count", header)
         raw = self.child.stdout.read(40*n)
-        require(len(raw) == n*40, "missing cut record")
+        if len(raw) != n*40:
+            raise IncompleteTrace("missing cut record", header, raw)
         cuts = [[a, w, h.hex()] for a, w, h in struct.iter_unpack("<II32s", raw)]
         return {"blake3": full.hex(), "cuts": cuts}
 

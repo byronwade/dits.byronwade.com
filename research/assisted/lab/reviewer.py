@@ -9,7 +9,7 @@ import statistics
 
 import science
 from publication import records as r
-from . import corpus as src, exact, independent as alt, inference, registration as reg, recheck
+from . import archive as a, corpus as src, exact, independent as alt, inference, registration as reg, recheck
 from .inventory import entries, original_entries
 from .measure import Probe
 
@@ -54,6 +54,7 @@ def delta(v, f, x, original, item, e, y):
 
 def raw_cases(phase, probe, f, unit, record):
     v = phase.vault
+    phase.mark(f.name, dict(stage="independent read", original=unit["original"], source=record["cases"]))
     x = alt.source_bytes(f, phase.media, phase.catalog)
     r.require(x == v.read(unit["original"]), "independent input digest")
     arms = ("C64", "F64") if f.panel == "tail" else ORDER
@@ -84,7 +85,14 @@ def raw_cases(phase, probe, f, unit, record):
                       row["validation"] == first["validation"] and row["processed"] == first["processed"] and
                       len(row["validation"]) == len(row["processed"]) == len(row["raw"]) == 1, "case coverage")
             trace = {**raw["stores"][arm], "x": cuts["x"][arm], "y": cuts["y"][arm]}
-            data[arm] = alt.verify(probe, arm, x, y, e, trace)
+            try:
+                data[arm] = alt.verify(probe, arm, x, y, e, trace)
+            except Exception as error:
+                partial = v.seal(dict(checked=data, trace=row["raw"], **a.fault_details(v, error)),
+                                 "Independent measurements before discrepancy", packed=True)
+                phase.mark(f.name, dict(stage="independent reader failed", case=row["case_id"],
+                                        arm=arm, evidence=partial))
+                raise
         expected = {name: dict(exact_bytes=True, independent=True, sha256=r.digest(values))
                     for name, values in data.items()}
         yield e, data, raw, cuts, (first["processed"][0], first["validation"][0], r.digest(expected))

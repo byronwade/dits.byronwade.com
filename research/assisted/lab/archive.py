@@ -202,6 +202,14 @@ def case(manifest, key, family, arm, original, revision, recipe, parameters, raw
                 incidents=list(incidents))
 
 
+def fault_details(vault, error):
+    """Only a bounded reply from the pinned numerical reader is eligible for quarantine."""
+    from .measure import IncompleteTrace
+    reason = str(error) if isinstance(error, r.Invalid) else type(error).__name__
+    frame = vault.put(error.raw, "Rejected numerical reply", BLOB) if isinstance(error, IncompleteTrace) else None
+    return dict(fault=reason, rejected_reply=frame)
+
+
 def incident(fault, reference, *, expected=False):
     return dict(observed=fault, cause="deliberate fault" if expected else "unknown pending review",
                 proposed="reject modified copy" if expected else "inspect sealed attempt",

@@ -59,12 +59,12 @@ export function OfflinePhases({ data, selected, onSelect }: {
           {x.subject ? <button type="button" className="text-left underline underline-offset-2" onClick={() => onSelect(x.subject!)}>
             {i + 1}. {label(x.phase)}
           </button> : <span>{i + 1}. {label(x.phase)}</span>}
-          <span className="text-xs text-muted-foreground">{x.state} · {x.units} units · {x.cases} case records</span>
+          <span className="text-xs text-muted-foreground">{x.state} · {x.units} {x.units === 1 ? "unit" : "units"} · {x.cases} case {x.cases === 1 ? "record" : "records"}</span>
         </li>)}
       </ol>
     </details>
     {active && <div className="space-y-2">
-      <p><strong className="capitalize">{label(active.phase)}</strong> · {active.state} · {active.cases} sealed case records</p>
+      <p><strong className="capitalize">{label(active.phase)}</strong> · {active.state} · {active.cases} sealed case {active.cases === 1 ? "record" : "records"}</p>
       {active.attempts.map(x => <details className="rounded-lg border p-2" key={x.id}>
         <summary>{x.id} · {x.status}{x.retry && " · retry eligible"}</summary>
         <p>Started {utc(x.at)}</p>

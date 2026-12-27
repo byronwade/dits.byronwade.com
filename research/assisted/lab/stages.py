@@ -41,7 +41,19 @@ def control_store(phase, probe, key, x, y, arm, edit, *, golden=False, unit=None
     recipe = v.seal(asdict(edit), "Control edit parameters")
     unit = unit or key
     phase.mark(unit, dict(stage="control", original=original, revision=revision, recipe=recipe, arm=arm))
-    left, right = probe.cut(arm, x), probe.cut(arm, y)
+    left = None
+    try:
+        left = probe.cut(arm, x)
+        right = probe.cut(arm, y)
+    except Exception as error:
+        details = a.fault_details(v, error)
+        raw = v.seal(dict(x=left, **details), "Incomplete control trace", packed=True)
+        event = a.incident(details["fault"], raw)
+        row = a.case(phase.manifest, key+"-incomplete", family, arm, original, revision, recipe, phase.parameters,
+                     raw, None, v.seal(event, "Failed control"), op=edit.op, position=edit.a, magnitude=edit.k,
+                     control=True, incidents=[event], duration=time.perf_counter_ns()-start)
+        phase.mark(unit, dict(stage="control cut failed", arm=arm, input="x" if left is None else "y"), [row])
+        raise
     traces = v.seal(dict(x=left, y=right), "Unprocessed control cuts", packed=True)
     phase.mark(unit, dict(stage="control cuts", traces=traces))
     raw, stats = lab.measure(x, y, arm, edit, left, right)
@@ -109,6 +121,21 @@ def controls(phase):
                 scoring_weight=0, gate="pass")
 
 
+def original_cuts(phase, probe, f, unit, x, arms):
+    """An original is shared by many revisions. A failure here precedes any paired case."""
+    cuts = {}
+    phase.mark(f.name, dict(stage="begin original", original=unit["original"], arms=arms))
+    for arm in arms:
+        try:
+            cuts[arm] = probe.cut(arm, x)
+        except Exception as error:
+            partial = phase.vault.seal(cuts, "Original cuts before fault", packed=True)
+            phase.mark(f.name, dict(stage="original cut failed", arm=arm, cuts=partial,
+                                    **a.fault_details(phase.vault, error)))
+            raise
+    return cuts
+
+
 def pair(phase, probe, f, unit, x, item, index, left):
     """Seal the raw cut stream before accounting. Keep every arm on the same x and y."""
     v, arms = phase.vault, tuple(left)
@@ -117,15 +144,41 @@ def pair(phase, probe, f, unit, x, item, index, left):
     edit = src.Edit(**item["edit"])
     r.require(alt.edit_bytes(f, x, edit) == y, "independent edit mismatch")
     timings, right = {}, {}
+    observed, metadata, check, sizes = {}, {}, {}, {}
+
+    def catalog(arm, inputs, computed, verified, incidents=()):
+        return a.case(phase.manifest, f"{f.name}-{index}-{arm}", f, arm, unit["original"], item["revision"],
+                      item["recipe"], phase.parameters, inputs, computed, verified, op=edit.op,
+                      magnitude=("level-"+str(edit.level) if edit.op == "R" else edit.k), position=edit.a,
+                      control=edit.op == "U", duration=timings[arm], incidents=incidents)
+
+    def quarantine(arm, stage, error, cuts, raw=None, metrics=None):
+        details = a.fault_details(v, error)
+        partial = v.seal(dict(cuts=cuts, stores=metadata, observed=observed, failing=raw, metrics=metrics,
+                              python_object_sizes=sizes, **details), "Quarantined measurements", packed=True)
+        bad = a.incident(details["fault"], partial)
+        records = []
+        if observed:
+            values = v.seal(observed, "Completed measurements in failed pair", packed=True)
+            checks = v.seal(check, "Completed validations in failed pair", packed=True)
+            records.extend(catalog(prior, partial, values, checks) for prior in observed)
+        records.append(catalog(arm, partial, None, v.seal(bad, "Failed validation"), [bad]))
+        phase.mark(f.name, dict(stage=stage, index=index, arm=arm, evidence=partial), records)
+
     for arm in arms:
         start = time.perf_counter_ns()
-        right[arm] = probe.cut(arm, y)
+        try:
+            right[arm] = probe.cut(arm, y)
+        except Exception as error:
+            timings[arm] = time.perf_counter_ns()-start
+            cuts = v.seal(dict(x=left, y=right), "Unfinished revision cuts", packed=True)
+            quarantine(arm, "revision cut failed", error, cuts)
+            raise
         timings[arm] = time.perf_counter_ns()-start
-    r.require(len({x["blake3"] for x in right.values()}) == 1 and
-              len({x["blake3"] for x in left.values()}) == 1, "inconsistent input hashes")
     cut_ref = v.seal(dict(x=left, y=right), "Raw cuts by arm before derivation", packed=True)
     phase.mark(f.name, dict(stage="cuts", index=index, cuts=cut_ref))
-    observed, metadata, check, sizes = {}, {}, {}, {}
+    r.require(len({x["blake3"] for x in right.values()}) == 1 and
+              len({x["blake3"] for x in left.values()}) == 1, "inconsistent input hashes")
     for arm in arms:
         start = time.perf_counter_ns()
         raw, metrics = None, None
@@ -137,19 +190,9 @@ def pair(phase, probe, f, unit, x, item, index, left):
                 for data, original in ((x, left[arm]), (y, right[arm])):
                     reference = science.probe(data)
                     r.require(reference["memory"] == original["cuts"] == reference["stream"], "probe divergence")
-        except (r.Invalid, ValueError, ArithmeticError) as failure:
-            # A cut pair exists. Save the precise failed arm and all partial
-            # measurements without constructing scores for any unrun arm.
-            incomplete = v.seal(dict(cuts=cut_ref, stores=metadata, observed=observed,
-                                     failing=raw, metrics=metrics), "Quarantined measurements", packed=True)
-            reason = str(failure) if isinstance(failure, r.Invalid) else type(failure).__name__
-            bad = a.incident(reason, incomplete)
-            check_ref = v.seal(bad, "Failed validation")
-            row = a.case(phase.manifest, f"{f.name}-{index}-{arm}", f, arm, unit["original"], item["revision"],
-                         item["recipe"], phase.parameters, incomplete, None, check_ref, op=edit.op,
-                         magnitude=("level-"+str(edit.level) if edit.op == "R" else edit.k), position=edit.a,
-                         control=edit.op == "U", duration=time.perf_counter_ns()-start, incidents=[bad])
-            phase.mark(f.name, dict(stage="invalid pair", index=index, arm=arm), [row])
+        except Exception as error:
+            timings[arm] += time.perf_counter_ns()-start
+            quarantine(arm, "invalid pair", error, cut_ref, raw, metrics)
             raise
         metadata[arm] = {k: raw[k] for k in ("references", "payload_map", "matched_occurrences")}
         observed[arm] = metrics
@@ -160,10 +203,7 @@ def pair(phase, probe, f, unit, x, item, index, left):
                          network_performance=None), "Paired store maps by arm", packed=True)
     processed = v.seal(observed, "Rational metrics by arm", packed=True)
     checks = v.seal(check, "Second-reader checks", packed=True)
-    rows = [a.case(phase.manifest, f"{f.name}-{index}-{arm}", f, arm, unit["original"], item["revision"],
-                   item["recipe"], phase.parameters, inputs, processed, checks, op=edit.op,
-                   magnitude=("level-"+str(edit.level) if edit.op == "R" else edit.k), position=edit.a,
-                   control=edit.op == "U", duration=timings[arm]) for arm in arms]
+    rows = [catalog(arm, inputs, processed, checks) for arm in arms]
     phase.mark(f.name, dict(stage="checked pair", index=index), rows)
     return rows, edit, observed, inputs
 
@@ -173,7 +213,7 @@ def evaluate(phase, probe, f, unit):
         return phase.saved(f.name)
     v = phase.vault
     x = v.read(unit["original"])
-    left = {arm: probe.cut(arm, x) for arm in lab.ARMS}
+    left = original_cuts(phase, probe, f, unit, x, lab.ARMS)
     cases, targets, diagnostics = [], [], []
     for i, item in enumerate(unit["edits"]):
         batch, edit, metrics, raw = pair(phase, probe, f, unit, x, item, i, left)
@@ -302,7 +342,7 @@ def tail(phase):
     with lab.Probe(reg.tool("adaptive_probe")) as probe:
         for f, unit in entries(phase, {"tail"}):
             x = phase.vault.read(unit["original"])
-            left = {arm: probe.cut(arm, x) for arm in ("C64", "F64")}
+            left = original_cuts(phase, probe, f, unit, x, ("C64", "F64"))
             records, cases = [], []
             for i, item in enumerate(unit["edits"]):
                 rows, edit, stats, raw_ref = pair(phase, probe, f, unit, x, item, i, left)
