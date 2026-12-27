@@ -27,7 +27,17 @@ python -B -E -m research.assisted usage
 Use the pinned dependency tree from the root lockfile. On a fresh checkout
 run `npm.cmd ci --ignore-scripts` with an approved dependency cache before
 building. The private entry point is part of `apps/web`. It uses the DITS
-components and runs separately from the public Next build.
+components and runs separately from the public Next build. Start the
+read-only console with one command from this checkout.
+
+```powershell
+npm.cmd --workspace apps/web run operator
+```
+
+This shortcut builds the operator assets each time. Press Ctrl+C to stop
+the listener. If Windows asks whether to terminate the batch job, answer
+`Y`. Closing a listener does not revoke job approvals. To build and start
+separately, use the following commands.
 
 ```powershell
 npm.cmd --workspace apps/web run operator:build

@@ -1,13 +1,15 @@
 """Isolated DITS integration tests. Real temporary signatures, no live credentials."""
 from __future__ import annotations
 
+from email.message import Message
 import os
 from pathlib import Path
 import sqlite3
+import ssl
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import ledger
 from publication import authority, delivery, records as r, store
@@ -48,6 +50,7 @@ class TestRuntime(unittest.TestCase):
             "OPENAI_RESPONSE_ORGANIZATION": "org-unit", "OPENAI_PROJECT_ID": "proj_unit",
             "ANTHROPIC_API_KEY": "sk-" + "ant-api" + "z"*24, "ANTHROPIC_ORG_ID": "unit-org",
             "ANTHROPIC_WORKSPACE_ID": "wrkspc_unit"}))
+        self.real_transport = p.transport
         self.enterContext(patch.object(p, "transport", self.fixture))
         self.enterContext(patch("http.client.HTTPSConnection", side_effect=AssertionError("no external HTTP")))
 
@@ -206,6 +209,56 @@ class TestRuntime(unittest.TestCase):
         subject = cli.execute(self.db, args)["subject"]
         self.assertEqual(c.get(self.db, subject)["mode"], "audit")
         self.assertFalse(c.allowed(self.db, subject) or self.calls)
+
+    def test_transport_rejects_redirects_ambiguous_replies_and_leaks(self):
+        # Exercise HTTPS framing below the usual fixture. Never open a socket.
+        self.enterContext(patch.dict(os.environ, {"SSLKEYLOGFILE": ""}))
+        self.enterContext(patch("socket.socket.connect", side_effect=AssertionError("network disabled")))
+        self.enterContext(patch.object(p, "transport", self.real_transport))
+        connect = self.enterContext(patch("http.client.HTTPSConnection"))
+        connection = connect.return_value
+        response = connection.getresponse.return_value
+
+        def request(method, path, body, headers):
+            (host,), kwargs = connect.call_args
+            self.assertEqual(kwargs["context"].verify_mode, ssl.CERT_REQUIRED)
+            self.assertTrue(kwargs["context"].check_hostname)
+            self.assertEqual(method, "POST")
+            self.assertTrue(path.startswith("/v1/"))
+            self.assertEqual(headers["Accept-Encoding"], "identity")
+            self.assertEqual("x-api-key" in headers, host == "api.anthropic.com")
+            self.assertEqual("Authorization" in headers, host == "api.openai.com")
+            meta, data = self.fixture(host, path[4:], headers, r.parse(body))
+            response.status = 200
+            response.headers = Message()
+            response.headers["Content-Type"] = "application/json; charset=utf-8"
+            for key, value in meta.items():
+                response.headers[key] = value
+            response.read.return_value = r.encode(data).encode()
+
+        for model in (p.OPENAI, p.CLAUDE):
+            rate = p.price(model, 64)
+            pin = p.identity(rate["provider"])
+            connection.request.side_effect = request
+            calls = []
+            self.assertEqual(p.request(rate, "Reply READY", pin, calls.append).text, "READY")
+            self.assertEqual(calls, ["count", "dispatch"] if model == p.OPENAI else ["dispatch"])
+            response.read.assert_called_with(p.MAX_BODY+1)
+            for error in (302, 401, 429, 500, "timeout", "invalid", "oversize"):
+                response.status = error if isinstance(error, int) else 200
+                marker = "private-response-marker"
+                response.read.return_value = marker.encode() + (b"."*p.MAX_BODY if error == "oversize" else b"")
+                connection.request.side_effect = TimeoutError(marker) if error == "timeout" else None
+                before = connect.call_count
+                with self.assertRaises(r.Invalid) as problem:
+                    p.request(rate, "Reply READY", pin, Mock())
+                self.assertNotIn(marker, str(problem.exception))
+                if isinstance(error, int):
+                    self.assertEqual(str(problem.exception), "provider HTTP "+str(error))
+                elif error == "oversize":
+                    self.assertEqual(str(problem.exception), "provider body too large")
+                self.assertEqual(connect.call_count, before + 1)
+                self.assertEqual(connection.close.call_count, connect.call_count)
 
     def test_count_scope_mismatch_blocks_generation(self):
         _, job = self.launch(mode="smoke")
