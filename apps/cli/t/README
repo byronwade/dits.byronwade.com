@@ -5,5 +5,19 @@ The [runner](run-tests.sh) discovers top-level test wrappers. Inspect each
 script's imports before choosing between the helper files here and in
 [lib](lib/README.md). The two sets differ.
 
+For the optional chunking regression cases, build the locked release CLI
+and run the top-level script on Linux. The normal runner keeps these cases
+disabled. Use a disposable checkout with enough free space for the large
+fixtures. Test totals describe shell checks, without proving throughput,
+memory limits or boundary placement.
+
+```bash
+cargo build --locked --release -p dits --bin dits
+(
+    cd apps/cli/t &&
+    DITS_BUILD_DIR="$PWD/../../../target/release" GIT_TEST_LONG=1 sh ./t0100-fastcdc-comprehensive.sh
+)
+```
+
 The [original shell test plan](../../../docs/archive/cli-shell-tests.md)
 preserves the earlier coverage goals and historical instructions.

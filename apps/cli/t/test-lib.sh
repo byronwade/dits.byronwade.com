@@ -89,8 +89,8 @@ then
 	immediate=1
 fi
 
-# Long running tests
-GIT_TEST_LONG=0
+# Honor the explicit opt-in advertised by t0100. Default runs stay short.
+GIT_TEST_LONG=${GIT_TEST_LONG:-0}
 export GIT_TEST_LONG
 
 # ============================================================================

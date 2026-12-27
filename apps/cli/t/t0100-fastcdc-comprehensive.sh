@@ -31,11 +31,28 @@ test_expect_success 'FastCDC produces identical chunks for identical data' '
 	test_create_repo determinism-test &&
 	(
 		cd determinism-test &&
-		# Create identical files
+		# Use a binary payload that actually enters the chunk store.
+		perl -e "print pack(q(C*), 0..255) x 1024" > file1.bin &&
+		test "$(wc -c < file1.bin)" -eq 262144 &&
+		cp file1.bin file2.bin &&
+		test_deduplication file1.bin file2.bin
+	)
+'
+
+test_expect_success 'Identical short text has the same content ID and no chunks' '
+	(
+		cd determinism-test &&
 		test_write_file file1.txt "The quick brown fox jumps over the lazy dog" &&
 		cp file1.txt file2.txt &&
-		# Both should produce identical chunking results
-		test_deduplication file1.txt file2.txt
+		"$DITS_BINARY" add file1.txt file2.txt &&
+		"$DITS_BINARY" commit -m "Record identical fixtures" &&
+		"$DITS_BINARY" inspect-file --source HEAD --chunks -- file1.txt > first &&
+		"$DITS_BINARY" inspect-file --source HEAD --chunks -- file2.txt > second &&
+		grep -Eq "^Distinct chunks +0 " first &&
+		grep -Eq "^Distinct chunks +0 " second &&
+		grep "^BLAKE3 " first > first.id &&
+		grep "^BLAKE3 " second > second.id &&
+		cmp first.id second.id
 	)
 '
 
@@ -158,7 +175,8 @@ test_expect_success 'FastCDC handles highly repetitive data' '
 	(
 		cd determinism-test &&
 		# Create file with extreme repetition
-		perl -e "print 'A' x 1000000" > repetitive.bin &&
+		perl -e "print q(A) x 1000000" > repetitive.bin &&
+		test "$(wc -c < repetitive.bin)" -eq 1000000 &&
 		test_verify_chunking repetitive.bin
 	)
 '
@@ -167,7 +185,8 @@ test_expect_success 'FastCDC handles alternating patterns' '
 	(
 		cd determinism-test &&
 		# Create file with ABABAB pattern
-		perl -e "print 'AB' x 500000" > alternating.bin &&
+		perl -e "print q(AB) x 500000" > alternating.bin &&
+		test "$(wc -c < alternating.bin)" -eq 1000000 &&
 		test_verify_chunking alternating.bin
 	)
 '
@@ -176,7 +195,8 @@ test_expect_success 'FastCDC handles incremental data (worst case)' '
 	(
 		cd determinism-test &&
 		# Create file with incremental bytes (hardest for CDC)
-		perl -e "print chr(\$_) for 0..999999" > incremental.bin &&
+		perl -e "print chr(\$_ % 256) for 0..999999" > incremental.bin &&
+		test "$(wc -c < incremental.bin)" -eq 1000000 &&
 		test_verify_chunking incremental.bin
 	)
 '
@@ -310,8 +330,9 @@ test_expect_success 'FastCDC handles files that end exactly at chunk boundaries'
 			# Calculate size that should align with chunk boundaries
 			my \$chunk_size = 1024 * 1024;  # 1MB typical chunk
 			my \$size = \$chunk_size * 3;   # Exactly 3 chunks
-			print 'A' x \$size;
+			print q(A) x \$size;
 		" > boundary_aligned.bin &&
+		test "$(wc -c < boundary_aligned.bin)" -eq 3145728 &&
 		test_verify_chunking boundary_aligned.bin
 	)
 '
