@@ -113,12 +113,42 @@ impl StagedFile {
             .as_mut()
             .expect("the staged file stays open until it is published")
     }
+}
 
-    /// Move the finished file into place.
-    ///
-    /// Permissions of a file being replaced are kept, except for the
-    /// executable bits, which are part of the recorded version.
-    pub(crate) fn publish(mut self, executable: bool) -> io::Result<()> {
+/// A fully written, synced, permission-configured temporary file ready to be
+/// renamed into place during a two-phase checkout transaction.
+pub(crate) struct PreparedFile {
+    destination: PathBuf,
+    temporary:   PathBuf,
+    published:   bool,
+}
+
+impl PreparedFile {
+    pub(crate) fn destination(&self) -> &Path {
+        &self.destination
+    }
+
+    /// Rename the staged file into place without syncing its parent directory
+    /// so callers can batch directory syncs across a multi-file transaction.
+    pub(crate) fn publish_without_dir_sync(mut self) -> io::Result<Option<PathBuf>> {
+        super::atomic::rename_with_retry(&self.temporary, &self.destination)?;
+        self.published = true;
+        Ok(self.destination.parent().map(Path::to_path_buf))
+    }
+}
+
+impl Drop for PreparedFile {
+    fn drop(&mut self) {
+        if !self.published {
+            let _ = fs::remove_file(&self.temporary);
+        }
+    }
+}
+
+impl StagedFile {
+    /// Flush, sync, set final permissions, and transfer ownership of the
+    /// temporary file to a [`PreparedFile`] without touching the destination.
+    pub(crate) fn finish_staging(mut self, executable: bool) -> io::Result<PreparedFile> {
         self.writer().flush()?;
         let file = self
             .writer
@@ -138,10 +168,22 @@ impl StagedFile {
         // Windows refuses to rename an open file.
         drop(file);
         fs::set_permissions(&self.temporary, with_executable(permissions, executable))?;
-        fs::rename(&self.temporary, &self.destination)?;
         self.published = true;
-        if let Some(parent) = self.destination.parent() {
-            super::atomic::sync_directory(parent);
+        Ok(PreparedFile {
+            destination: self.destination.clone(),
+            temporary:   self.temporary.clone(),
+            published:   false,
+        })
+    }
+
+    /// Move the finished file into place.
+    ///
+    /// Permissions of a file being replaced are kept, except for the
+    /// executable bits, which are part of the recorded version.
+    pub(crate) fn publish(self, executable: bool) -> io::Result<()> {
+        let prepared = self.finish_staging(executable)?;
+        if let Some(parent) = prepared.publish_without_dir_sync()? {
+            super::atomic::sync_directory(&parent);
         }
         Ok(())
     }
@@ -270,6 +312,18 @@ impl Repository {
         Ok(data)
     }
 
+    /// Reconstruct `entry` into a durable temporary file beside `destination`
+    /// without altering the destination itself.
+    pub(crate) fn stage_entry(
+        &self,
+        entry: &ManifestEntry,
+        destination: &Path,
+    ) -> Result<PreparedFile, RepoError> {
+        let mut staged = StagedFile::create(destination)?;
+        self.materialize(entry, &mut staged)?;
+        Ok(staged.finish_staging(entry.mode == FileMode::Executable)?)
+    }
+
     /// Replace `destination` with the version recorded by `entry`.
     ///
     /// The destination keeps its previous content if anything goes wrong.
@@ -278,9 +332,10 @@ impl Repository {
         entry: &ManifestEntry,
         destination: &Path,
     ) -> Result<(), RepoError> {
-        let mut staged = StagedFile::create(destination)?;
-        self.materialize(entry, &mut staged)?;
-        staged.publish(entry.mode == FileMode::Executable)?;
+        let prepared = self.stage_entry(entry, destination)?;
+        if let Some(parent) = prepared.publish_without_dir_sync()? {
+            super::atomic::sync_directory(&parent);
+        }
         Ok(())
     }
 

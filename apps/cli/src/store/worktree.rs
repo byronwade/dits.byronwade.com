@@ -15,8 +15,10 @@
 //!    is a tracked file that has disappeared: it is brought back, unless its
 //!    deletion was staged.
 //!
-//! A transition that fails part-way (a full disk, a damaged object) leaves
-//! complete files in their old or new versions. An interrupted in-place
+//! A multi-file transition runs in two phases: every replacement is staged and
+//! verified into a synced temporary file before any tracked destination is
+//! changed, then publication parks removals and backups so a mid-publication
+//! failure rolls the working tree back automatically. An interrupted in-place
 //! write keeps an undo journal and blocks new writers until recovery.
 
 use std::{
@@ -30,7 +32,8 @@ use std::{
 use rayon::prelude::*;
 
 use super::{
-    materialize::with_executable,
+    atomic::{rename_with_retry, sync_directory, temporary_path_in},
+    materialize::{with_executable, PreparedFile},
     repository::{CheckoutResult, RepoError, Repository},
     stat_cache::StatCache,
 };
@@ -629,43 +632,177 @@ impl Repository {
         plan: &Plan<'_>,
         cache: &mut StatCache,
     ) -> Result<CheckoutResult, RepoError> {
-        let total = plan.removals.len() + plan.writes.len() + plan.chmods.len();
-        let interrupted = |error: RepoError| {
-            if total <= 1 {
-                error
-            } else {
-                RepoError::TransitionInterrupted(Box::new(error))
-            }
-        };
+        self.apply_with_hook(plan, cache, |_| Ok(()))
+    }
 
-        for path in &plan.removals {
-            self.remove_tracked_file(path).map_err(interrupted)?;
-            cache.forget(path);
-        }
+    pub(crate) fn apply_with_hook<F>(
+        &self,
+        plan: &Plan<'_>,
+        cache: &mut StatCache,
+        mut on_publish: F,
+    ) -> Result<CheckoutResult, RepoError>
+    where
+        F: FnMut(&str) -> Result<(), RepoError>,
+    {
+        let total = plan.removals.len() + plan.writes.len() + plan.chmods.len();
         self.remove_leftovers(plan.writes.iter().map(|(path, _)| *path));
 
-        let (files_patched, bytes_patched) = plan
-            .writes
+        // Phase 1: partition writes and stage/verify everything before any
+        // tracked destination is moved or replaced.
+        let mut created_dirs = Vec::new();
+        let mut staged_writes: Vec<(&str, &ManifestEntry, PathBuf)> = Vec::new();
+        let mut blocked_writes: Vec<(&str, &ManifestEntry)> = Vec::new();
+        #[cfg(unix)]
+        let mut in_place_writes: Vec<(&str, &ManifestEntry, Hash)> = Vec::new();
+        let mut write_destinations = BTreeSet::new();
+
+        for (path, entry) in &plan.writes {
+            let full_path = self.resolve_worktree_path(path)?;
+            write_destinations.insert(full_path.clone());
+            #[cfg(unix)]
+            if let Some(base) = plan.patch_bases.get(path) {
+                in_place_writes.push((*path, *entry, *base));
+                continue;
+            }
+            if matches!(self.occupant(path)?, Occupant::BlockedBy(..)) {
+                blocked_writes.push((*path, *entry));
+                continue;
+            }
+            if let Err(err) = ensure_parent_dirs(self.work_dir(), &full_path, &mut created_dirs) {
+                remove_created_dirs(&created_dirs);
+                return Err(err.into());
+            }
+            staged_writes.push((*path, *entry, full_path));
+        }
+
+        let stage_result: Result<Vec<(&str, PreparedFile)>, RepoError> = staged_writes
             .par_iter()
-            .map(|(path, entry)| -> Result<(usize, u64), RepoError> {
-                if let Some(base) = plan.patch_bases.get(path) {
-                    if let Some(bytes) = self.patch_file(path, entry, Some(*base))? {
-                        return Ok((1, bytes));
+            .map(|(path, entry, full_path)| {
+                let prepared = self.stage_entry(entry, full_path)?;
+                Ok((*path, prepared))
+            })
+            .collect();
+        let prepared_writes = match stage_result {
+            Ok(prepared) => prepared,
+            Err(err) => {
+                remove_created_dirs(&created_dirs);
+                return Err(err);
+            },
+        };
+
+        // Verify blocked writes (whose parent directory is currently a file to
+        // be removed) before parking any existing file.
+        if let Err(err) = blocked_writes
+            .par_iter()
+            .try_for_each(|(_, entry)| self.materialize(entry, &mut super::VerifyOnly))
+        {
+            drop(prepared_writes);
+            remove_created_dirs(&created_dirs);
+            return Err(err);
+        }
+
+        #[cfg(unix)]
+        if total > 1 {
+            if let Err(err) = in_place_writes
+                .par_iter()
+                .try_for_each(|(_, entry, _)| self.materialize(entry, &mut super::VerifyOnly))
+            {
+                drop(prepared_writes);
+                remove_created_dirs(&created_dirs);
+                return Err(err);
+            }
+        }
+
+        // Phase 2: park removals and overwritten files, publish staged files,
+        // and roll back automatically if any publication step fails.
+        let mut tx = CheckoutTx::new(created_dirs);
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut files_patched = 0usize;
+        #[cfg_attr(not(unix), allow(unused_mut))]
+        let mut bytes_patched = 0u64;
+        let publish_res: Result<(), RepoError> = (|| {
+            for path in &plan.removals {
+                let full_path = self.resolve_worktree_path(path)?;
+                if fs::symlink_metadata(&full_path).is_ok() {
+                    let backup_dir = if has_ancestor_in(&full_path, &write_destinations) {
+                        self.work_dir()
+                    } else {
+                        full_path.parent().unwrap_or_else(|| self.work_dir())
+                    };
+                    let backup = temporary_path_in(backup_dir);
+                    rename_with_retry(&full_path, &backup)?;
+                    tx.parked_removals.push((full_path.clone(), backup));
+                    if let Some(parent) = full_path.parent() {
+                        tx.touched_dirs.insert(parent.to_path_buf());
                     }
                 }
-                self.write_tracked_file(path, entry)?;
-                Ok((0, 0))
-            })
-            .try_reduce(|| (0, 0), |(a, b), (c, d)| Ok((a + c, b + d)))
-            .map_err(interrupted)?;
+            }
 
-        for (path, entry) in &plan.chmods {
-            let full_path = self.resolve_worktree_path(path)?;
-            let permissions = fs::metadata(&full_path)?.permissions();
-            fs::set_permissions(
-                &full_path,
-                with_executable(permissions, entry.mode == FileMode::Executable),
-            )?;
+            for (path, prepared) in prepared_writes {
+                on_publish(path)?;
+                let destination = prepared.destination().to_path_buf();
+                let backup = tx.prepare_destination(&destination)?;
+                tx.published_writes.push((destination.clone(), backup));
+                if let Some(parent) = prepared.publish_without_dir_sync()? {
+                    tx.touched_dirs.insert(parent);
+                }
+            }
+
+            for (path, entry) in blocked_writes {
+                on_publish(path)?;
+                let full_path = self.resolve_worktree_path(path)?;
+                ensure_parent_dirs(self.work_dir(), &full_path, &mut tx.created_dirs)?;
+                let prepared = self.stage_entry(entry, &full_path)?;
+                let backup = tx.prepare_destination(&full_path)?;
+                tx.published_writes.push((full_path.clone(), backup));
+                if let Some(parent) = prepared.publish_without_dir_sync()? {
+                    tx.touched_dirs.insert(parent);
+                }
+            }
+
+            #[cfg(unix)]
+            for (path, entry, base) in in_place_writes {
+                on_publish(path)?;
+                if let Some(bytes) = self.patch_file(path, entry, Some(base))? {
+                    files_patched += 1;
+                    bytes_patched += bytes;
+                } else {
+                    let full_path = self.resolve_worktree_path(path)?;
+                    ensure_parent_dirs(self.work_dir(), &full_path, &mut tx.created_dirs)?;
+                    let prepared = self.stage_entry(entry, &full_path)?;
+                    let backup = tx.prepare_destination(&full_path)?;
+                    tx.published_writes.push((full_path.clone(), backup));
+                    if let Some(parent) = prepared.publish_without_dir_sync()? {
+                        tx.touched_dirs.insert(parent);
+                    }
+                }
+            }
+
+            for (path, entry) in &plan.chmods {
+                let full_path = self.resolve_worktree_path(path)?;
+                let permissions = fs::metadata(&full_path)?.permissions();
+                let updated =
+                    with_executable(permissions.clone(), entry.mode == FileMode::Executable);
+                tx.applied_chmods.push((full_path.clone(), permissions));
+                fs::set_permissions(&full_path, updated)?;
+            }
+
+            Ok(())
+        })();
+
+        if let Err(err) = publish_res {
+            let clean = tx.rollback();
+            return if clean || total <= 1 {
+                Err(err)
+            } else {
+                Err(RepoError::TransitionInterrupted(Box::new(err)))
+            };
+        }
+
+        tx.commit(self.work_dir());
+
+        for path in &plan.removals {
+            cache.forget(path);
         }
 
         // Dits just wrote these bytes and verified them against the recorded
@@ -786,11 +923,259 @@ impl Repository {
 
 /// Remove a directory tree that contains nothing but directories.
 fn remove_empty_directories(directory: &Path) -> io::Result<()> {
+    let mut dirs = Vec::new();
+    collect_empty_dirs_top_down(directory, &mut dirs)?;
+    for dir in dirs.into_iter().rev() {
+        fs::remove_dir(dir)?;
+    }
+    Ok(())
+}
+
+fn collect_empty_dirs_top_down(directory: &Path, out: &mut Vec<PathBuf>) -> io::Result<()> {
+    out.push(directory.to_path_buf());
     for entry in fs::read_dir(directory)? {
         let entry = entry?;
         if entry.file_type()?.is_dir() {
-            remove_empty_directories(&entry.path())?;
+            collect_empty_dirs_top_down(&entry.path(), out)?;
         }
     }
-    fs::remove_dir(directory)
+    Ok(())
+}
+
+fn ensure_parent_dirs(
+    work_dir: &Path,
+    destination: &Path,
+    created_dirs: &mut Vec<PathBuf>,
+) -> io::Result<()> {
+    let Some(parent) = destination.parent() else {
+        return Ok(());
+    };
+    let Ok(relative) = parent.strip_prefix(work_dir) else {
+        return Ok(());
+    };
+    let mut current = work_dir.to_path_buf();
+    for component in relative.components() {
+        current.push(component.as_os_str());
+        match fs::symlink_metadata(&current) {
+            Ok(_) => {},
+            Err(err) if err.kind() == io::ErrorKind::NotFound => {
+                fs::create_dir(&current)?;
+                created_dirs.push(current.clone());
+            },
+            Err(err) => return Err(err),
+        }
+    }
+    Ok(())
+}
+
+fn remove_created_dirs(created_dirs: &[PathBuf]) {
+    for dir in created_dirs.iter().rev() {
+        let _ = fs::remove_dir(dir);
+    }
+}
+
+fn has_ancestor_in(path: &Path, candidates: &BTreeSet<PathBuf>) -> bool {
+    let mut ancestor = path.parent();
+    while let Some(dir) = ancestor {
+        if candidates.contains(dir) {
+            return true;
+        }
+        ancestor = dir.parent();
+    }
+    false
+}
+
+struct CheckoutTx {
+    parked_removals:    Vec<(PathBuf, PathBuf)>,
+    removed_empty_dirs: Vec<PathBuf>,
+    #[cfg(unix)]
+    removed_symlinks:   Vec<(PathBuf, PathBuf)>,
+    published_writes:   Vec<(PathBuf, Option<PathBuf>)>,
+    applied_chmods:     Vec<(PathBuf, fs::Permissions)>,
+    created_dirs:       Vec<PathBuf>,
+    touched_dirs:       BTreeSet<PathBuf>,
+}
+
+impl CheckoutTx {
+    fn new(created_dirs: Vec<PathBuf>) -> Self {
+        Self {
+            parked_removals: Vec::new(),
+            removed_empty_dirs: Vec::new(),
+            #[cfg(unix)]
+            removed_symlinks: Vec::new(),
+            published_writes: Vec::new(),
+            applied_chmods: Vec::new(),
+            created_dirs,
+            touched_dirs: BTreeSet::new(),
+        }
+    }
+
+    fn prepare_destination(&mut self, destination: &Path) -> io::Result<Option<PathBuf>> {
+        let metadata = match fs::symlink_metadata(destination) {
+            Ok(metadata) => metadata,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(err) => return Err(err),
+        };
+        if metadata.is_dir() {
+            let mut dirs = Vec::new();
+            collect_empty_dirs_top_down(destination, &mut dirs)?;
+            for dir in dirs.iter().rev() {
+                fs::remove_dir(dir)?;
+            }
+            self.removed_empty_dirs.extend(dirs);
+            return Ok(None);
+        }
+        if metadata.is_symlink() {
+            #[cfg(unix)]
+            {
+                let target = fs::read_link(destination)?;
+                self.removed_symlinks
+                    .push((destination.to_path_buf(), target));
+            }
+            fs::remove_file(destination)?;
+            return Ok(None);
+        }
+        let parent = destination.parent().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidInput, "checkout path has no parent directory")
+        })?;
+        let backup = temporary_path_in(parent);
+        rename_with_retry(destination, &backup)?;
+        Ok(Some(backup))
+    }
+
+    fn rollback(self) -> bool {
+        let mut clean = true;
+        for (path, permissions) in self.applied_chmods.into_iter().rev() {
+            if fs::set_permissions(&path, permissions).is_err() {
+                clean = false;
+            }
+        }
+        for (destination, backup) in self.published_writes.into_iter().rev() {
+            match fs::remove_file(&destination) {
+                Ok(()) => {},
+                Err(err) if err.kind() == io::ErrorKind::NotFound => {},
+                Err(_) => clean = false,
+            }
+            if let Some(backup) = backup {
+                if rename_with_retry(&backup, &destination).is_err() {
+                    clean = false;
+                }
+            }
+        }
+        for dir in self.removed_empty_dirs {
+            if fs::create_dir(&dir).is_err() {
+                clean = false;
+            }
+        }
+        #[cfg(unix)]
+        for (link_path, target) in self.removed_symlinks.into_iter().rev() {
+            if std::os::unix::fs::symlink(target, link_path).is_err() {
+                clean = false;
+            }
+        }
+        for (original, backup) in self.parked_removals.into_iter().rev() {
+            if rename_with_retry(&backup, &original).is_err() {
+                clean = false;
+            }
+        }
+        remove_created_dirs(&self.created_dirs);
+        clean
+    }
+
+    fn commit(self, work_dir: &Path) {
+        let mut sync_dirs = self.touched_dirs;
+        for (_, backup) in &self.parked_removals {
+            let _ = fs::remove_file(backup);
+        }
+        for (_, backup) in &self.published_writes {
+            if let Some(backup) = backup {
+                let _ = fs::remove_file(backup);
+            }
+        }
+        for (original, _) in &self.parked_removals {
+            let mut dir = original.parent();
+            while let Some(current) = dir {
+                if current == work_dir || fs::remove_dir(current).is_err() {
+                    break;
+                }
+                if let Some(parent) = current.parent() {
+                    sync_dirs.insert(parent.to_path_buf());
+                }
+                dir = current.parent();
+            }
+        }
+        for dir in sync_dirs {
+            sync_directory(&dir);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::Cell;
+
+    use super::*;
+
+    #[test]
+    fn mid_publication_failure_rolls_back_removals_and_published_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = Repository::init(dir.path()).unwrap();
+
+        fs::write(dir.path().join("same.bin"), b"same-content").unwrap();
+        fs::write(dir.path().join("shared.bin"), b"main-shared").unwrap();
+        fs::write(dir.path().join("only-main.bin"), b"only-main").unwrap();
+        repo.add(".").unwrap();
+        repo.commit("main base").unwrap();
+
+        repo.create_branch("feature").unwrap();
+        repo.checkout_branch("feature").unwrap();
+        fs::remove_file(dir.path().join("only-main.bin")).unwrap();
+        fs::write(dir.path().join("shared.bin"), b"feature-shared").unwrap();
+        fs::create_dir_all(dir.path().join("deep/sub")).unwrap();
+        fs::write(dir.path().join("deep/sub/new.bin"), b"feature-new").unwrap();
+        repo.add(".").unwrap();
+        let feature_commit = repo.commit("feature change").unwrap().hash;
+
+        repo.checkout_branch("main").unwrap();
+        let from = repo.head_tree().unwrap();
+        let to = repo.manifest_of(&feature_commit).unwrap();
+        let index = repo.load_index().unwrap();
+        let mut cache = StatCache::load(repo.state_dir());
+        let empty = BTreeSet::new();
+        let transition = Transition {
+            from:    &from,
+            to:      &to,
+            head:    (Some(feature_commit), &to),
+            discard: Discard::Nothing,
+            inspect: &empty,
+        };
+        let plan = repo
+            .plan_transition(&index, &transition, &mut cache)
+            .unwrap();
+
+        let seen = Cell::new(0usize);
+        let err = repo
+            .apply_with_hook(&plan, &mut cache, |_| {
+                let n = seen.get() + 1;
+                seen.set(n);
+                if n == 2 {
+                    Err(io::Error::other("injected publication error").into())
+                } else {
+                    Ok(())
+                }
+            })
+            .unwrap_err();
+        assert!(!matches!(err, RepoError::TransitionInterrupted(_)));
+
+        assert_eq!(fs::read(dir.path().join("same.bin")).unwrap(), b"same-content");
+        assert_eq!(fs::read(dir.path().join("shared.bin")).unwrap(), b"main-shared");
+        assert_eq!(fs::read(dir.path().join("only-main.bin")).unwrap(), b"only-main");
+        assert!(!dir.path().join("deep").exists());
+        for entry in walkdir::WalkDir::new(dir.path()) {
+            let entry = entry.unwrap();
+            let name = entry.file_name().to_string_lossy();
+            assert!(!super::super::is_temporary_name(&name), "leftover temp file: {name}");
+        }
+        assert!(repo.status().unwrap().is_clean());
+    }
 }

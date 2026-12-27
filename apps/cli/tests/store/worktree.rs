@@ -402,6 +402,75 @@ fn checking_out_the_same_commit_twice_reads_nothing_back() {
     assert!(fixture.is_on_branch("feature"));
 }
 
+#[test]
+fn a_silently_corrupted_chunk_stops_the_switch_before_anything_changes() {
+    let fixture = two_branches();
+    let tree = fixture
+        .repo
+        .manifest_of(&fixture.repo.find_revision("feature").unwrap())
+        .unwrap();
+    let hex = tree.get("only-feature.bin").unwrap().chunks[0]
+        .hash
+        .to_hex();
+    let object_path =
+        fixture
+            .repo
+            .dits_dir()
+            .join(format!("objects/chunks/{}/{}", &hex[..2], &hex[2..]));
+    let mut bytes = fs::read(&object_path).unwrap();
+    bytes[0] ^= 0xFF;
+    fs::write(&object_path, &bytes).unwrap();
+
+    let before = fixture.snapshot();
+    let error = fixture.repo.checkout_branch("feature").unwrap_err();
+    assert!(
+        matches!(&error, RepoError::Object(dits::store::ObjectError::ChecksumMismatch { .. })),
+        "{error}"
+    );
+    assert_eq!(fixture.snapshot(), before);
+}
+
+#[test]
+fn sparse_one_file_change_in_multi_file_tree_skips_unchanged_files() {
+    let fixture = Fixture::new();
+    for i in 0..40usize {
+        let dir = format!("dir{}", i % 4);
+        fixture.write(&format!("{dir}/file_{i:02}.bin"), media(i as u64 + 1, 2_048));
+    }
+    fixture.commit("forty files");
+    fixture.branch("sparse");
+    fixture.switch("sparse");
+    fixture.commit_file("dir2/file_17.bin", media(999, 2_048));
+
+    fixture.switch("main");
+    let before_mtimes: Vec<_> = (0..40usize)
+        .filter(|&i| i != 17)
+        .map(|i| {
+            let path = format!("dir{}/file_{i:02}.bin", i % 4);
+            let meta = fs::metadata(fixture.path(&path)).unwrap();
+            (path, meta.modified().unwrap(), i)
+        })
+        .collect();
+
+    let result = fixture.repo.checkout_branch("sparse").unwrap();
+    assert_eq!((result.files_restored, result.files_removed), (1, 0));
+    assert_eq!(fixture.read("dir2/file_17.bin"), media(999, 2_048));
+    for (path, mtime, i) in before_mtimes {
+        assert_eq!(
+            fs::metadata(fixture.path(&path))
+                .unwrap()
+                .modified()
+                .unwrap(),
+            mtime
+        );
+        assert_eq!(fixture.read(&path), media(i as u64 + 1, 2_048));
+    }
+
+    let noop = fixture.repo.checkout_branch("sparse").unwrap();
+    assert_eq!((noop.files_restored, noop.files_removed), (0, 0));
+    fixture.assert_clean();
+}
+
 #[cfg(unix)]
 #[test]
 fn checkout_writes_only_the_different_bytes_even_across_a_window() {

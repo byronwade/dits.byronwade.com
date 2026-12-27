@@ -34,6 +34,41 @@ pub(crate) fn temporary_path_in(directory: &Path) -> PathBuf {
     directory.join(format!(".{}{TEMPORARY_SUFFIX}", uuid::Uuid::new_v4().simple()))
 }
 
+/// Rename `from` to `to`, retrying briefly on transient Windows sharing or
+/// lock violations (e.g., antivirus/indexers holding a freshly closed file).
+pub(crate) fn rename_with_retry(from: &Path, to: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    {
+        const BACKOFF_MS: [u64; 5] = [5, 10, 20, 40, 80];
+        const ERROR_ACCESS_DENIED: i32 = 5;
+        const ERROR_SHARING_VIOLATION: i32 = 32;
+        const ERROR_LOCK_VIOLATION: i32 = 33;
+
+        let mut attempt = 0;
+        loop {
+            match fs::rename(from, to) {
+                Ok(()) => return Ok(()),
+                Err(err) => {
+                    let retryable = match err.raw_os_error() {
+                        Some(ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION) => true,
+                        Some(ERROR_ACCESS_DENIED) => !to.is_dir(),
+                        _ => false,
+                    };
+                    if !retryable || attempt >= BACKOFF_MS.len() {
+                        return Err(err);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(BACKOFF_MS[attempt]));
+                    attempt += 1;
+                },
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        fs::rename(from, to)
+    }
+}
+
 /// Replace `destination` with `data` atomically, staging inside
 /// `staging_directory`.
 ///
@@ -56,7 +91,7 @@ pub(crate) fn replace_file(
         // The rename must not become durable before the bytes it publishes.
         flush_temp_before_rename(&file)?;
         drop(file);
-        fs::rename(&temporary, destination)
+        rename_with_retry(&temporary, destination)
     })();
 
     if result.is_err() {
@@ -211,5 +246,28 @@ mod tests {
 
         assert_eq!(fs::read(destination.join("keep")).unwrap(), b"still here");
         assert!(leftovers(temp.path()).is_empty());
+    }
+
+    #[test]
+    fn rename_with_retry_replaces_file_and_rejects_nonempty_dir() {
+        let temp = tempfile::tempdir().unwrap();
+        let src = temp.path().join("src.tmp");
+        let dst = temp.path().join("dst.bin");
+        fs::write(&src, b"new-bytes").unwrap();
+        fs::write(&dst, b"old-bytes").unwrap();
+
+        rename_with_retry(&src, &dst).unwrap();
+        assert!(!src.exists());
+        assert_eq!(fs::read(&dst).unwrap(), b"new-bytes");
+
+        let src2 = temp.path().join("src2.tmp");
+        let dir = temp.path().join("occupied");
+        fs::write(&src2, b"data").unwrap();
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("child"), b"keep").unwrap();
+
+        assert!(rename_with_retry(&src2, &dir).is_err());
+        assert!(src2.exists());
+        assert_eq!(fs::read(dir.join("child")).unwrap(), b"keep");
     }
 }
