@@ -376,7 +376,8 @@ impl FileClassifier {
         }
 
         // Trim any trailing incomplete multi-byte UTF-8 scalar created by the
-        // 8 KiB prefix cut so valid UTF-8 files are not misclassified as binary.
+        // 8 KiB prefix cut so valid UTF-8 files are not misclassified as
+        // binary.
         let utf8_sample = match std::str::from_utf8(sample) {
             Ok(text) => Some(text),
             Err(err) if err.error_len().is_none() => {

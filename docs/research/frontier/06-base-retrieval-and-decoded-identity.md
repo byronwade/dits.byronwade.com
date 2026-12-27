@@ -23,16 +23,16 @@ Labels: **[local]**, **[literature]**, **[external]**, **[modeled]**.
 
 Because uniform grades and dithered re-exports drive rolling shingle Jaccard `J -> 0` even when `RecipeV1` Kind 5 (`Residual`, requiring `target.len() == base.len()`) stays tiny, Wave 2 pairs keyed Odess with an exact-length bucket and a 16-byte quantized byte-CDF sketch (`OdessCdfSketch`, `72 B/object` in disposable local `.dits/resemblance-v1` **[modeled]**):
 
-- **Anti-poisoning bounds:** Key proxy hashes with a local unshared 128-bit repo secret `κ` (`blake3::Hasher::new_keyed`, already in `dits-core`, reducing adversarial bucket collisions to `2^-64` per super-feature **[modeled]**), cap bucket depth at `DEPTH_CAP = 8`, and reserve metadata priors `C_0 = {path_parent, max_shared_cdc}`. False positives waste at most `k = 5` bounded probes and never affect integrity (`BLAKE3(replay(B*, recipe)) == BLAKE3(T)`). Zero Persistent-Format Gate applies to a local writer heuristic.
-- **Wave-3 downgrade (`Adopt -> Prototype`) & corrected `W_1` bound:** By [Vallender (1974)](https://doi.org/10.1137/1118101), subtracting two independently `u8`-rounded 16-bin CDFs doubles the rounding term: the tight error bound is **`15 + 16×15/255 = 15.9412`** byte units (not `15.47`), and shifting `c_B` by `delta/16` clips mass at `[0, 255]` boundaries. Moreover, `fastcdc = "=3.2.1"` keeps its Gear table private (requiring a local 256-entry `u64` LUT inside `dits-core`), and `>= 90%` net gain recall on real dithered corpora remains **[modeled]**, not yet measured.
+- **Anti-poisoning bounds:** Key proxy hashes with a local unshared 128-bit repo secret `κ` (`blake3::Hasher::new_keyed`, already in `dits-core`, reducing adversarial bucket collisions to `2^-64` per super-feature **[modeled]**), cap bucket depth at `DEPTH_CAP = 8`, and reserve metadata priors `C_0 = {path_parent, max_shared_cdc}`. **Wave-3 admission requirement:** newest-wins eviction under `DEPTH_CAP = 8` lets any authorized writer flood buckets and evict legitimate bases, so require frequency/gain-aware admission and probe rate limiting. False positives waste at most `k = 5` bounded probes and never affect integrity (`BLAKE3(replay(B*, recipe)) == BLAKE3(T)`). Zero Persistent-Format Gate applies to a local writer heuristic.
+- **Wave-3 downgrade (`Adopt -> Prototype`), corrected `W_1` bound & SNR gap:** By [Vallender (1974)](https://doi.org/10.1137/1118101), subtracting two independently `u8`-rounded 16-bin CDFs doubles the rounding term: the tight error bound is **`15 + 16×15/255 = 15.9412`** byte units (not `15.47`), and shifting `c_B` by `delta/16` clips mass at `[0, 255]` boundaries. That error band is **`~4×` larger than the `W_1 <= 4` dithered residual signal** it must rank (and equal-length permutations also have `W_1 = 0`). Moreover, `fastcdc = "=3.2.1"` keeps its Gear table private (requiring a local 256-entry `u64` LUT inside `dits-core`), and `>= 90%` net gain recall on real dithered corpora remains **[modeled]**, not yet measured.
 
 ## 3. Rank 9 — Canonical decoded identity and `ADR 0002` promotion
 
-### Verified local bugs and authority drifts (`Adopt` immediately)
+### Verified local bugs and authority drifts (**Done-at-HEAD `1744023d`**)
 
-- **[local] Lossy/lossless tag collision (`apps/cli/src/facr/video.rs:132-153`):** `FrameImageCodec::Jxl` (lossy `-distance 1`) and `FrameImageCodec::JxlLossless` (`-distance 0`) both serialize `"jxl"` into `ClipManifest.codec`, and `from_name("jxl")` returns lossy `Self::Jxl`. Split immediately into `"jxl-d1"` (Layer 3 rendition) and `"jxl-lossless"` (Layer 2/3 lossless), and update `apps/cli/src/commands/facr.rs:57` (omits `webp-vl`, `jxl`, `jxl-lossless`).
-- **[local] Timing, determinism, and master-byte gaps (`facr/video.rs:219-251`, `facr/photo.rs:24-39,134-190`):** `ingest_video` omits `-threads 1`, `-fps_mode passthrough`, `-pix_fmt`, and `+bitexact`, hardcodes `timescale = 1, pts = i`, and discards raw master container bytes; `PhotoEdit` serializes `f32` and runs host `ffmpeg -vf` float filters with no cross-CPU bit-exact contract; `facr/mod.rs:10-11` cites a missing spec file.
-- **[local] `ADR 0002` header drift (`docs/adr/0002-exact-cas-semantic-media-graph.md:3-7`):** Claims `**Maturity:** Current` while record metadata states `- **Status:** Proposed`. Reconcile before promotion.
+- **[local] Lossy/lossless tag collision (**Done-at-HEAD `1744023d`**):** `apps/cli/src/facr/video.rs:138-150` now splits `"jxl"` into `"jxl-d1"` (Layer 3 lossy rendition, `-distance 1`) and `"jxl-lossless"` (Layer 2/3 lossless, `-distance 0`), rejecting ambiguous `"jxl"` while keeping the `.jxl` file extension; `apps/cli/src/commands/facr.rs:60` and `apps/cli/src/main.rs` list `png, webp, webp-vl, jxl-d1, jxl-lossless`.
+- **[local] Timing, determinism, and master-byte gaps (`facr/video.rs:219-251`, `facr/photo.rs:24-39,134-190`):** *Still open:* `ingest_video` omits `-threads 1`, `-fps_mode passthrough`, `-pix_fmt`, and `+bitexact`, hardcodes `timescale = 1, pts = i`, and discards raw master container bytes; `PhotoEdit` serializes `f32` and runs host `ffmpeg -vf` float filters with no cross-CPU bit-exact contract; `facr/mod.rs:10-11` cites a missing spec file.
+- **[local] `ADR 0002` header drift (**Done-at-HEAD `1744023d`**):** `docs/adr/0002-exact-cas-semantic-media-graph.md:3-7` now reports `**Maturity:** Design` matching `- **Status:** Proposed`.
 
 ### Codec determinism boundary and `ClipManifest` v2 (`Prototype`, ADR-gated)
 
@@ -64,8 +64,8 @@ Under an equal-fidelity lossless contract (`P_asset = η · S_out`, local index 
 
 | Item | ADR gate | Crate / license / MSRV | Verdict |
 | --- | --- | --- | --- |
-| Split `facr/video.rs` `"jxl"` -> `"jxl-d1"` / `"jxl-lossless"` + `commands/facr.rs:57` + `ADR 0002` header | Bugfix / docs | Native CLI | **Adopt** |
-| Keyed Odess + `len` + `16 B` CDF hybrid (`W_1 <= 15.9412`, `DEPTH_CAP = 8`) | None (local heuristic) | Zero new deps (`fastcdc =3.2.1`, `blake3 1.8.5`) | **Prototype** *(downgraded)* |
+| Split `facr/video.rs` `"jxl"` -> `"jxl-d1"` / `"jxl-lossless"` + `commands/facr.rs` + `ADR 0002` header | Bugfix / docs | Native CLI | **Done-at-HEAD (`1744023d`)** |
+| Keyed Odess + `len` + `16 B` CDF hybrid (`W_1 <= 15.9412`, `DEPTH_CAP = 8`, gain-aware admission) | None (local heuristic) | Zero new deps (`fastcdc =3.2.1`, `blake3 1.8.5`) | **Prototype** *(downgraded; `W_1` band `~4×` signal)* |
 | `ClipManifest` v2 (`ST 2067` rational PTS + `master.blake3` + integer `PhotoEdit`) | Required (ADR 0002) | External test only: `rav1d` (`BSD-2`), `libde265` (`LGPL-3.0` C++) | **Prototype** |
 | Per-GOP (`K`-GOP) tail display bank (`shared.rs` mode) | Required | Native `dits-core` (`weighted.rs`) | **Prototype** |
 
