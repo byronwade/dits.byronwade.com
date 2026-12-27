@@ -10,8 +10,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -103,8 +105,31 @@ def operator_decision(text, deadline):
     return None
 
 
+def click_choice(text, deadline, *, start=False):
+    # Tk objects must never reach a host reader thread, even via garbage
+    # collection. A crashed or late dialog must leave the parent able to
+    # cancel the request and restore the temporary installation.
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return None
+    env = {k: os.environ[k] for k in ("SystemRoot", "TEMP", "TMP") if k in os.environ}
+    try:
+        form = subprocess.run(
+            [sys.executable, "-I", "-B", Path(__file__).with_name("desktop_prompt.py").resolve()],
+            input=json.dumps([text, deadline, start]).encode("ascii"),
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=remaining,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if form.returncode or time.monotonic() >= deadline:
+        return None
+    allowed = (b"begin",) if start else (b"accept", b"decline")
+    return form.stdout.decode("ascii") if form.stdout in allowed else None
+
+
 class Interactive:
-    def __init__(self, profile: Path, stack: ExitStack, *, read_only: bool):
+    def __init__(self, profile: Path, stack: ExitStack, *, read_only: bool, click=False):
+        self.click = click
         self.read_only = read_only
         self.cache = None
         self.profile = profile
@@ -188,7 +213,8 @@ class Interactive:
             print("Unexpected elicitation. Cancelled.", flush=True)
             return {"action": "cancel"}
         deadline = time.monotonic() + 90
-        answer = operator_decision(text, deadline)
+        decision = click_choice if self.click else operator_decision
+        answer = decision(text, deadline)
         if answer not in ("accept", "decline") or time.monotonic() >= deadline:
             return {"action": "cancel"}
         self.decisions.append(answer)
@@ -246,16 +272,27 @@ def main():
     parser.add_argument("desktop_runtime", type=Path)
     parser.add_argument("cli", type=Path)
     parser.add_argument("--profile", type=Path, required=True, help="existing signed-in ChatGPT profile")
-    parser.add_argument("--read-only", action="store_true", help="never enroll write capabilities")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--read-only", action="store_true", help="never enroll write capabilities")
+    mode.add_argument("--click", action="store_true", help="use mouse-only Tk dialogs for local decisions")
     args = parser.parse_args()
     require(args.read_only or sys.stdin.isatty(), "human terminal required")
     stack = ExitStack()
-    case = Interactive(args.profile.resolve(strict=True), stack, read_only=args.read_only)
+    case = Interactive(args.profile.resolve(strict=True), stack, read_only=args.read_only, click=args.click)
     try:
         with stack:
             if not args.read_only:
                 stack.enter_context(operator_console())
-                operator_ready()
+                if args.click:
+                    intro = ("Run the signed-in checks on two disposable repositories. "
+                             "Wait for two prompts after the read checks. "
+                             "Review the targets and exercise one acceptance and one decline. "
+                             "No checkout, model call or account change.")
+                    if click_choice(intro, time.monotonic() + 600, start=True) != "begin":
+                        raise SystemExit("Operator cancelled before installation.")
+                    print("Starting local checks. Wait for the first dialog.", flush=True)
+                else:
+                    operator_ready()
             scratch = stack.enter_context(tempfile.TemporaryDirectory(prefix="dits-human-", dir=REPO / "target"))
             exercise(args.desktop_runtime.resolve(strict=True), args.cli.resolve(strict=True),
                      Path(scratch), interactive=case)
