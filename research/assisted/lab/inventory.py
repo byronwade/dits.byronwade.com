@@ -10,6 +10,39 @@ import itertools
 from publication import records as r
 from . import archive as a, corpus as src, independent as alt
 
+EXPECTED = (2592, 2040, 70980)
+TRAIN = frozenset(("development", "validation"))
+HELD = frozenset(("test", "large", "mixed", "media"))
+RELEASE = {"development": TRAIN, "test": {"test"}, "transfer": HELD-{"test"}, "tail": {"tail"},
+           "timing": {"test", "large"}, "replication": {"test", "large"},
+           "verification": TRAIN | HELD | {"tail"}}
+
+
+def design(catalog):
+    """The allocation is a closed set of descriptors. No bytes or seeds are needed."""
+    expected, owners = {}, {}
+    for f in itertools.chain(src.families(catalog), src.tail_members()):
+        r.require(f.name not in expected and owners.setdefault(f.family, f.split) == f.split,
+                  "duplicate or split source family")
+        expected[f.name] = f
+    return expected
+
+
+def check_inventory(summary, catalog):
+    expected = design(catalog)
+    r.require(set(summary["originals"]) == set(expected) == set(summary["blind"]) and
+              summary["allocation"] == r.digest([asdict(f) for f in expected.values()]),
+              "inventory membership or allocation drift")
+    return expected
+
+
+def check_member(f, unit):
+    size = unit["original"]["bytes"]
+    r.require(unit["family"] == asdict(f) and 32 <= size <= src.MAX_BYTES
+              and (f.rep == "wrapped" or size == f.size) and
+              [x["edit"] for x in unit["edits"]] == list(map(asdict, edit_list(f, size))),
+              "unexpected family, length or edit coverage")
+
 
 class Screen:
     def __init__(self):
@@ -123,11 +156,13 @@ def inventory(phase):
     v = phase.vault
     screen = Screen()
     before = historical(phase, screen)
-    data = {}
+    data, blind = {}, {}
+    allocation = design(phase.catalog)
     counts = Counter()
     volume = 0
     for f, tail in itertools.chain(((x, None) for x in src.families(phase.catalog)), src.tails()):
         phase.tick()
+        r.require(allocation.get(f.name) == f and f.name not in data, "unregistered original")
         prior = phase.verified.get(f.name)
         if prior:
             unit = phase.saved(f.name)
@@ -135,7 +170,7 @@ def inventory(phase):
         else:
             x = tail if tail is not None else src.original(f, phase.media, phase.catalog)
             r.require(32 <= len(x) <= src.MAX_BYTES, "invalid original length")
-            r.require(x == alt.source_bytes(f, phase.media, phase.catalog), "original generator disagreement")
+        r.require(x == alt.source_bytes(f, phase.media, phase.catalog), "original generator disagreement")
         diversity = screen.add(f.name, f.family, f.split, x)
         if not prior:
             original = v.put(x, "Approved original "+f.name, a.BLOB)
@@ -151,28 +186,44 @@ def inventory(phase):
                         if encoded is not None else None, incompressible=(100*encoded >= 99*len(x))
                         if encoded is not None else None)
             phase.save(f.name, unit)
-        r.require(unit["family"] == asdict(f) and [d["edit"] for d in unit["edits"]] ==
-                  list(map(asdict, edit_list(f, len(x)))), "incomplete original")
+        check_member(f, unit)
         for item in unit["edits"]:
+            if prior:
+                recover(v, x, item)
             d = item["revision"]
             screen.identify(d["sha256"], f.family, f.split, revised=True)
             volume += (len(x)+d["bytes"])*(2 if f.panel == "tail" else 12)
         data[f.name] = phase.verified[f.name]["value"]
+        blind[f.name] = unit["original"]
         counts[f.panel] += len(unit["edits"])
-    r.require(len(data) == 2592 and counts["tail"] == 2040 and sum(counts.values())-2040 == 70980,
+    r.require(set(data) == set(allocation) and
+              (len(data), counts["tail"], sum(counts.values())-counts["tail"]) == EXPECTED,
               "incorrect inventory counts")
     if "lineage" not in phase.verified:
         phase.save("lineage", dict(collisions=screen.collisions, flags=screen.flags, prior=before))
     r.require(not screen.collisions, "quarantine cross-split collision")
-    return dict(originals=data, panel_counts=dict(counts), review_flags=screen.flags,
+    return dict(originals=data, blind=blind, allocation=r.digest([asdict(f) for f in allocation.values()]),
+                panel_counts=dict(counts), review_flags=screen.flags,
                 prior_sha256=before, logical_profile_bytes=volume, heldout_labels="sealed")
 
 
-def entries(phase, panels):
+def original_entries(phase):
+    """Blind readers never open the revision index or any realized workload."""
+    r.require(phase.phase in ("prediction-lock", "verification"), "no prediction access")
     summary = phase.summary("inventory")
-    for label, ref in summary["originals"].items():
-        if label.split("-", 1)[0] in panels:
-            unit = phase.vault.load(ref)
-            f = src.Family(**unit["family"])
-            r.require(f.name == label and f.panel in panels, "panel identity mismatch")
+    for key, f in check_inventory(summary, phase.catalog).items():
+        if f.panel in HELD:
+            yield f, summary["blind"][key]
+
+
+def entries(phase, panels):
+    r.require(bool(panels) and set(panels) <= RELEASE.get(phase.phase, set()), "panel is withheld")
+    if phase.phase == "verification" and not set(panels) <= TRAIN:
+        r.require("independent-lock" in phase.verified, "independent prediction lock required")
+    summary = phase.summary("inventory")
+    for label, f in check_inventory(summary, phase.catalog).items():
+        if f.panel in panels:
+            unit = phase.vault.load(summary["originals"][label])
+            check_member(f, unit)
+            r.require(unit["original"] == summary["blind"][label], "prediction input drift")
             yield f, unit

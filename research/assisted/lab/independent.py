@@ -13,6 +13,8 @@ import zlib
 
 from publication.records import require
 
+NAMESPACE = "DITS-INV-0004-R01"
+
 WIDTHS = (4096, 8192, 16384, 65536, 262144, 1048576)
 
 
@@ -29,7 +31,7 @@ def source_bytes(f, media, catalog):
         return data
 
     def draw(tag, count, length=n):
-        seed = "|".join(["DITS-INV-0004-R01", f.group, f.root, str(length), tag])
+        seed = "|".join([NAMESPACE, f.group, f.root, str(length), tag])
         return random.Random(int(hashlib.sha256(seed.encode()).hexdigest(), 16)).randbytes(count)
 
     if f.group == "tail":
@@ -106,7 +108,7 @@ def edit_bytes(f, x, edit):
     if op == "D":
         del output[a:a+k]
     else:
-        text = f"DITS-INV-0004-R01|{f.group}|{f.root}|{f.size}|edit/{f.rep}/{op}/{k}"
+        text = f"{NAMESPACE}|{f.group}|{f.root}|{f.size}|edit/{f.rep}/{op}/{k}"
         payload = random.Random(int(hashlib.sha256(text.encode()).hexdigest(), 16)).randbytes(k)
         if op == "O":
             for i, b in enumerate(payload):

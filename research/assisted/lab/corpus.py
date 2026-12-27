@@ -242,12 +242,20 @@ def original(f, media, catalog):
     return wrap(x, 6) if f.rep == "wrapped" else x
 
 
-def tails():
+def tail_members():
+    """Enumerate the preregistered layout without instantiating any random stream."""
     for idx in range(34):
         root = f"{idx:02d}"
-        data = (random.Random(seed("tail", root, 524289, "tail")).randbytes(524289)
-                if idx < 32 else bytes(524289) if idx == 32 else repeat(b"DITS", 524289))
         for h in (1, 2, 4, 8):
             for d in (-1, 0, 1):
-                size = 65536*h+d
-                yield Family("tail", "tail", root, size, "raw"), data[:size]
+                yield Family("tail", "tail", root, 65536*h+d, "raw")
+
+
+def tails():
+    root = None
+    for f in tail_members():
+        if f.root != root:
+            root = f.root
+            data = (random.Random(seed("tail", root, 524289, "tail")).randbytes(524289)
+                    if int(root) < 32 else bytes(524289) if root == "32" else repeat(b"DITS", 524289))
+        yield f, data[:f.size]

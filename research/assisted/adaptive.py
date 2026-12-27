@@ -23,10 +23,12 @@ def prior(db, phase):
         item = db.execute("""SELECT o.*,j.fingerprint FROM outcomes o JOIN jobs j ON j.id=o.job
                              WHERE o.phase=? AND o.status='complete' AND j.state='complete'""",
                           (earlier,)).fetchone()
-        r.require(item and c.decision(db, item["fingerprint"], "verify") and
-                  not c.decision(db, item["fingerprint"], "dispute"),
-                  "missing independently accepted predecessor: " + earlier)
-        parents[earlier] = r.parse(item["manifest"])
+        r.require(item, "missing independently accepted predecessor: " + earlier)
+        checkpoint = c.verified_checkpoint(db, item["job"])
+        manifest_ref = r.parse(item["manifest"])
+        r.require(checkpoint["role"] == earlier and checkpoint["evidence"]["phase"] == earlier
+                  and checkpoint["evidence"]["manifest"] == manifest_ref, "verified phase manifest mismatch")
+        parents[earlier] = manifest_ref
     return parents
 
 
@@ -111,7 +113,7 @@ def manifest(plan, proof, vault, sequence, previous):
     question = a.validator().schema["properties"]["question"]["const"]
     r.require(question in readme, "research question changed")
     instrument = vault.load(inputs["hardware"])
-    approval = vault.seal(proof, "Bound approval, finance and operator signatures")
+    approval = vault.seal(proof, "Scientific review, implementation, finance and operator signatures")
     env = vault.seal({"python": "-B -E", "thread_limits": list(THREADS), "threads": 1, "network": False},
                      "Sanitized execution contract")
     command = {"id": "phase-"+phase, "cwd": ".", "argv": [*reg.COMMAND, plan["run"]],

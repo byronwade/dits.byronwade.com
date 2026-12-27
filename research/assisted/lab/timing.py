@@ -245,12 +245,12 @@ def gates(data, omit=None, static="C64"):
 
 
 def benchmark(phase):
-    from .stages import read_lock
+    from .stages import read_lock, checked_lock
     v = phase.vault
+    frozen = checked_lock(phase)
     inputs, order = schedule(phase)
     r.require(len(order) == 65280, "timing order mismatch")
     phase.save("schedule", order)
-    frozen = phase.summary("prediction-lock")
     fit = v.load(frozen["fit"])
     results = []
     psutil.cpu_percent()

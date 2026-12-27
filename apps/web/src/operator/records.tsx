@@ -99,7 +99,8 @@ export function Costs({ plan, job, usage }: { plan?: Plan; job?: Job; usage: Sum
   </div>;
 }
 
-const actions = ["review", "reject", "budget", "execute", "verify", "dispute", "settle"];
+const providerActions = ["review", "reject", "budget", "execute", "verify", "dispute", "settle"];
+const offlineActions = ["review", "reject", "implementation", "budget", "execute", "verify", "dispute"];
 
 export function Approvals({ plan, detail, operate, send }: {
   plan: Plan; detail: Details; operate: boolean;
@@ -113,6 +114,7 @@ export function Approvals({ plan, detail, operate, send }: {
   const [proof, setProof] = useState("");
   const [busy, setBusy] = useState(false);
   const settlement = action === "settle";
+  const actions = plan.mode === "adaptive" ? offlineActions : providerActions;
   const reset = () => { setChallenge(undefined); setSignature(""); };
   async function issue(op: string) {
     setBusy(true);
@@ -141,6 +143,9 @@ export function Approvals({ plan, detail, operate, send }: {
     </div>)}
     <p>Review the complete plan and budget below. Sign the downloaded file on the authorized signer’s device. Enter only the detached signature.</p>
     <details><summary>Exact plan · {plan.id.slice(0, 12)}</summary><RecordText value={detail.plan} /></details>
+    {plan.mode === "adaptive" && <p>Each phase requires separate signatures for scientific review,
+      implementation review, local resources and execution, in that order. Independent verification
+      of the sealed result is required before the next phase. Provider requests are disabled.</p>}
     <div className="flex flex-wrap gap-2">{actions.map(k => <Button variant={action === k ? "default" : "outline"} key={k}
       disabled={busy} size="sm" onClick={() => { reset(); setAction(k); }}>{k}</Button>)}</div>
     {settlement && <div className="space-y-3">

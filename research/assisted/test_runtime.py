@@ -100,6 +100,50 @@ class TestRuntime(unittest.TestCase):
         msg = c.challenge(self.db, subject, action, detail)
         return c.sign(self.db, subject, action, self.signature(c.SIGNERS[action], msg), detail)
 
+    def test_independent_implementation_gate_is_adaptive_only(self):
+        from .lab import registration as reg
+        from . import server
+        db = self.db
+        limits = reg.limits("inventory")
+        scope = dict(verdict="approve", phase="inventory", bounds=limits, revision=self.revision,
+                     predecessor=r.digest({}))
+        plan = dict(mode="adaptive", ledger=c.trust(db)[0], phase="inventory", flow=["inventory"],
+                    study="DITS-INV-0004", round=roles.ADAPTIVE, run="software-only-guard",
+                    budget=limits, consent=scope, parents={}, code=self.revision, expires=c.now()+600)
+        subject = c.proposed(db, plan)
+        self.assertRaises(r.Invalid, c.challenge, db, subject, "implementation")
+        self.decide(subject, "review")
+        for op in ("budget", "execute"):
+            self.assertRaises(r.Invalid, c.challenge, db, subject, op)
+        msg = c.challenge(db, subject, "implementation")
+        self.assertRaises(r.Invalid, c.sign, db, subject, "implementation", self.signature("scientist", msg))
+        self.assertFalse(c.allowed(db, subject))
+        self.decide(subject, "implementation")
+        self.assertRaises(r.Invalid, c.challenge, db, subject, "execute")
+        self.decide(subject, "budget")
+        self.assertFalse(c.allowed(db, subject))
+        self.decide(subject, "execute")
+        self.assertEqual([row["role"] for row in c.signed_authority(db, subject)],
+                         ["scientist", "implementer", "finance", "operator"])
+        self.assertEqual(server.inspect(db, subject)["plan"]["budget"]["api_requests"], 0)
+        self.assertRaises(r.Invalid, c.challenge, db, self.proposal(), "implementation")
+        c.controls(db, None, "emergency")
+        self.assertFalse(c.allowed(db, subject))
+        self.assertRaises(r.Invalid, c.signed_authority, db, subject)
+        self.assertFalse(self.calls)
+
+    def test_existing_four_signer_ledger_cannot_add_adaptive_authority(self):
+        other = c.connect(self.root/"original", create=True)
+        self.addCleanup(other.close)
+        keys = {k: self.keys[k] for k in set(c.SIGNERS.values())}
+        self.assertRaises(r.Invalid, c.enroll, other, dict(keys, implementer=keys["scientist"]))
+        c.enroll(other, {k: v for k, v in keys.items() if k != "implementer"})
+        self.assertRaises(r.Invalid, c.enroll, other, keys)
+        subject = c.proposed(other, dict(mode="adaptive", study="DITS-INV-0004", round=roles.ADAPTIVE,
+                                         run="guard-test", ledger=c.trust(other)[0]))
+        self.assertRaises(r.Invalid, c.challenge, other, subject, "implementation")
+        self.assertFalse(c.allowed(other, subject))
+
     def launch(self, **kw):
         s = self.proposal(**kw)
         for a in ("review", "budget", "execute"):

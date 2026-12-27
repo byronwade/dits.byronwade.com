@@ -9,7 +9,7 @@ import statistics
 import science
 from publication import records as r
 from . import corpus as src, exact, independent as alt, inference, registration as reg, scoring
-from .inventory import entries
+from .inventory import entries, original_entries
 from .measure import Probe
 
 ORDER = ("C4", "F4", "C8", "F8", "C16", "F16", "C64", "F64", "C256", "F256", "C1024", "F1024")
@@ -198,8 +198,8 @@ def verify(phase):
             phase.save(f.name, {"targets": rows})
         models, scores = fit(training["development"], training["validation"])
         phase.save("independent-fit", {"selectors": models, "scores": scores})
-        for f, unit in entries(phase, {"test", "large", "mixed", "media"}):
-            sealed[f.name] = predict(f, v.read(unit["original"]), models)
+        for f, original in original_entries(phase):
+            sealed[f.name] = predict(f, v.read(original), models)
         phase.save("independent-lock", sealed)
         for f, unit in entries(phase, {"test", "large", "mixed", "media", "tail"}):
             section = f.panel if f.panel in ("test", "tail") else "transfer"

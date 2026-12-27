@@ -11,9 +11,12 @@ from publication import records as r
 from .. import roles
 from . import archive as a, corpus as src, independent as alt, inference, measure as lab
 from . import model, registration as reg, scoring
-from .inventory import entries, inventory as inventory, recover
+from .inventory import entries, inventory as inventory, original_entries, recover, design, HELD
 
 BROKEN = ("digest", "payload", "length", "offset")
+TRAIN_COUNTS = (4320, 2160)
+HOLDOUT_COUNT = 744
+LABEL_COUNTS = {"test": {"test": 2160}, "transfer": {"large": 720, "mixed": 432, "media": 36}}
 
 
 def corrupt(raw, fault):
@@ -163,7 +166,7 @@ def development(phase):
     with lab.Probe(reg.tool("adaptive_probe")) as probe:
         for f, unit in entries(phase, {"development", "validation"}):
             rows[f.panel].extend(evaluate(phase, probe, f, unit)["rows"])
-    r.require((len(rows["development"]), len(rows["validation"])) == (4320, 2160), "training count")
+    r.require((len(rows["development"]), len(rows["validation"])) == TRAIN_COUNTS, "training count")
     if "fit" not in phase.verified:
         start = time.process_time_ns()
         fit = model.fit(rows["development"], rows["validation"])
@@ -177,29 +180,52 @@ def lock(phase):
     model_ref = phase.summary("development")["fit"]
     fit = v.load(model_ref)
     index = {}
-    for f, unit in entries(phase, {"test", "large", "mixed", "media"}):
+    for f, original in original_entries(phase):
         if f.name not in phase.verified:
             # The predictor only receives original bytes and declared probabilities.
             start = time.perf_counter_ns()
-            x = v.read(unit["original"])
+            x = v.read(original)
             vector = model.inputs(x)
             scores = model.lock(vector, f.encodeable, len(x), fit["selectors"])
             raw = v.seal(dict(vector=vector, windows=model.ranges(len(x)), models=model_ref),
                          "Original-only features and read ranges")
             result = v.seal(scores, "Blinded predictions", packed=True)
-            check = v.seal(dict(arm_count=12, input=unit["original"]["sha256"]), "Input lock")
+            check = v.seal(dict(arm_count=12, input=original["sha256"]), "Input lock")
             recipe = v.seal({"edit": "none", "data": "original only"}, "Pre-edit selection")
             rows = []
             for name, item in scores.items():
                 for policy in model.POLICIES:
                     choice = item["choices"].get(policy, policy)
-                    rows.append(a.case(phase.manifest, f"{f.name}-{name}-{policy}", f, choice, unit["original"],
-                                unit["original"], recipe, phase.parameters, raw, result, check, forecast=name,
+                    rows.append(a.case(phase.manifest, f"{f.name}-{name}-{policy}", f, choice, original,
+                                original, recipe, phase.parameters, raw, result, check, forecast=name,
                                 policy=policy, duration=time.perf_counter_ns()-start))
-            phase.save(f.name, dict(raw=raw, predictions=result), rows)
+            phase.save(f.name, dict(raw=raw, original=original, predictions=result), rows)
         index[f.name] = phase.verified[f.name]["value"]
-    r.require(len(index) == 744, "incomplete holdout prediction lock")
-    return dict(fit=model_ref, predictions=index, digest=r.digest(index))
+    r.require(len(index) == HOLDOUT_COUNT, "incomplete holdout prediction lock")
+    return dict(fit=model_ref, predictions=index, digest=r.digest([model_ref, index]))
+
+
+def checked_lock(phase):
+    """Check the entire signed original-only lock before opening a single outcome."""
+    v = phase.vault
+    lock = phase.summary("prediction-lock")
+    fit, index = lock["fit"], lock["predictions"]
+    inventory_record = phase.summary("inventory")
+    members = {k: x for k, x in design(phase.catalog).items() if x.panel in HELD}
+    r.require(r.digest([fit, index]) == lock["digest"] and fit == phase.summary("development")["fit"]
+              and index.keys() == members.keys() and len(index) == HOLDOUT_COUNT, "prediction drift")
+    for name, f in members.items():
+        item = v.load(index[name])
+        raw, scores = v.load(item["raw"]), v.load(item["predictions"])
+        r.require(item["original"] == inventory_record["blind"][name] and raw["models"] == fit and
+                  set(scores) == {*model.forecasts(f.encodeable), "I", "D"}, "incomplete original-only lock")
+        for prediction in scores.values():
+            r.require(set(prediction["choices"]) == {*model.LEARNED, "for_size"} and
+                      all(key in lab.ARMS for key in prediction["choices"].values()) and
+                      set(prediction["scores"]) == set(model.LEARNED) and
+                      all(len(row) == len(lab.ARMS) for row in prediction["scores"].values()),
+                      "missing selector or score")
+    return lock
 
 
 def read_lock(v, frozen, name):
@@ -210,10 +236,9 @@ def read_lock(v, frozen, name):
 def panel(phase):
     from fractions import Fraction as Q
     v = phase.vault
-    frozen = phase.summary("prediction-lock")
-    r.require(r.digest(frozen["predictions"]) == frozen["digest"], "prediction drift")
+    frozen = checked_lock(phase)
     fit = v.load(frozen["fit"])
-    groups = {"test": 2160} if phase.phase == "test" else {"large": 720, "mixed": 432, "media": 36}
+    groups = LABEL_COUNTS[phase.phase]
     rows = defaultdict(list)
     originals = {}
     with lab.Probe(reg.tool("adaptive_probe")) as probe:

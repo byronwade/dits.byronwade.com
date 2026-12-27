@@ -15,7 +15,7 @@ from . import HERE, ROOT, providers, roles
 
 STATE = HERE / ".state" / "operator"
 NAMESPACE = "dits-research-v1"
-SIGNERS = {"review": "scientist", "reject": "scientist", "budget": "finance",
+SIGNERS = {"review": "scientist", "reject": "scientist", "implementation": "implementer", "budget": "finance",
            "execute": "operator", "verify": "verifier", "dispute": "verifier", "settle": "finance"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS trust(id INTEGER PRIMARY KEY CHECK(id=1), nonce TEXT, keys TEXT);
@@ -109,8 +109,11 @@ def connect(state: Path = STATE, *, create=False, inspect_only=False):
 
 
 def enroll(db, keys):
-    r.require(type(keys) is dict and set(keys) == set(SIGNERS.values()),
-              "four distinct public keys required")
+    # Four-key ledgers retain their original non-adaptive scope. Never retrofit
+    # authority into a ledger whose trust root is already sealed.
+    full = set(SIGNERS.values())
+    r.require(type(keys) is dict and set(keys) in (full, full-{"implementer"}),
+              "four provider keys or five independent research keys required")
     authority.validate_keys(keys)
     with ledger.atomic(db):
         r.require(not db.execute("SELECT 1 FROM trust").fetchone(), "immutable trust already installed")
@@ -215,9 +218,15 @@ def decision(db, subject, action, current=None):
                       (subject, action, epoch(db) if current is None else current)).fetchone()
 
 
+def approvals(mode):
+    return ("review", "implementation", "budget", "execute") if mode == "adaptive" else (
+        "review", "budget", "execute")
+
+
 def allowed(db, subject):
-    return not decision(db, subject, "reject") and all(
-        decision(db, subject, key) for key in ("review", "budget", "execute"))
+    mode = db.execute("SELECT json_extract(body,'$.mode') FROM proposals WHERE id=?", (subject,)).fetchone()
+    return bool(mode and not decision(db, subject, "reject") and all(
+        decision(db, subject, key) for key in approvals(mode[0])))
 
 
 def signed_authority(db, subject):
@@ -226,12 +235,12 @@ def signed_authority(db, subject):
     nonce, keys = trust(db)
     current = epoch(db)
     records = []
-    for op in ("review", "budget", "execute"):
+    for op in approvals(plan["mode"]):
         row = decision(db, subject, op, current)
         r.require(row is not None and plan["ledger"] == nonce, "missing trusted authorization")
         message = r.parse(row["message"])
         name = SIGNERS[op]
-        r.require(message["plan"] == plan and message["subject"] == subject and message["epoch"] == current
+        r.require(name in keys and message["plan"] == plan and message["subject"] == subject and message["epoch"] == current
                   and message["purpose"] == NAMESPACE and message["role"] == name and message["action"] == op,
                   "approval scope mismatch")
         signer = authority.verify_signature(name, keys[name], NAMESPACE, row["message"], row["signature"])
@@ -254,10 +263,30 @@ def chain(db, row):
     return value
 
 
+def verified_checkpoint(db, job_id):
+    """Check an independent verdict against the sealed chain, even after a later stop."""
+    row = job(db, job_id)
+    subject = row["fingerprint"]
+    verdict = decision(db, subject, "verify")
+    r.require(row["state"] == "complete" and verdict and not decision(db, subject, "dispute"),
+              "missing independent verification")
+    plan = get(db, subject)
+    r.require(r.parse(row["plan"]) == plan, "different verified job")
+    expected = dict(purpose=NAMESPACE, action="verify", role="verifier", plan=plan,
+                    subject=subject, epoch=verdict["epoch"], evidence=chain(db, row), job=job_id)
+    r.require(r.parse(verdict["message"]) == expected, "verification scope mismatch")
+    key = trust(db)[1]["verifier"]
+    actor = authority.verify_signature("verifier", key, NAMESPACE, verdict["message"], verdict["signature"])
+    r.require(actor == verdict["actor"], "independent verifier changed")
+    return r.parse(db.execute("SELECT result FROM checkpoints WHERE job=? AND step=?",
+                              (job_id, row["step"]-1)).fetchone()[0])
+
+
 def challenge(db, subject, action, detail=None):
     r.require(action in SIGNERS, "unknown approval")
     plan = get(db, subject)
     role = SIGNERS[action]
+    r.require(role in trust(db)[1], "decision requires its own enrolled signer")
     prior = {name: decision(db, subject, name) for name in SIGNERS}
     r.require(not prior["reject"], "rejected proposal")
     row = db.execute("SELECT * FROM jobs WHERE fingerprint=?", (subject,)).fetchone()
@@ -267,11 +296,13 @@ def challenge(db, subject, action, detail=None):
         if action == "review" and plan["mode"] == "adaptive":
             from .adaptive import require_disposition
             require_disposition(plan)
-    elif action in ("budget", "execute"):
-        r.require(prior["review"] and (action == "budget" or prior["budget"]),
-                  "review and funding must precede execution")
+    elif action in ("implementation", "budget", "execute"):
+        order = approvals(plan["mode"])
+        r.require(action in order and all(prior[k] for k in order[:order.index(action)]),
+                  "missing prerequisite decision or invalid scope")
         r.require(not prior[action] and plan["expires"] > now(), "duplicate or expired authority")
-        extra["acknowledge"] = ("zero API, bounded local resources" if plan["mode"] == "adaptive" else
+        extra["acknowledge"] = ("reviewed frozen implementation, independent checker and software fixtures"
+            if action == "implementation" else "zero API, bounded local resources" if plan["mode"] == "adaptive" else
             "approved provider scope, rates and disclosure, credits eligible, no overages, "
             "no automatic purchases, no additional fees, free input counting if applicable")
     elif action == "settle":

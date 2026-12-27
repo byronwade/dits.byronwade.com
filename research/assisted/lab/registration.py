@@ -27,7 +27,7 @@ REQUIREMENTS = HERE / "assisted/requirements-lab.txt"
 PHASES = ("inventory", "controls", "development", "prediction-lock", "test", "transfer", "tail",
           "timing", "verification", "replication", "adjudication")
 SECTIONS = ("predecessors", "prior_art", "arms", "lineage", "analysis", "resources", "preservation", "assignment")
-NAMES = ("author", "reviewer", "custodian", "verifier", "operator")
+NAMES = ("author", "reviewer", "implementation_reviewer", "custodian", "verifier", "operator")
 APPROVAL = "dits-custody-v1"
 PAGE = "1482f9bb8899479cf6a2ba671ec076f2c5f3d93fccf6bd1a1fe183707af254d6"
 COMMAND = ["python", "-B", "-E", "-m", "research.assisted", "run-phase"]
@@ -121,6 +121,7 @@ def template(code, phase, parent):
 
 
 def check_consent(info, code, phase, parent, keys):
+    r.require("implementer" in keys, "adaptive execution needs a separate implementation reviewer")
     expected = template(code, phase, parent)
     r.require(info.keys() == expected.keys(), "unexpected custody fields")
     for k in ("phase", "predecessor", "revision", "protocol", "engineering_response", "tools", "environment",
