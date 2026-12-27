@@ -13,6 +13,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 const windows = process.platform === "win32";
 const cli = resolve(process.env.DITS_TEST_CLI || "../../target/dits-mcp-install/bin/" + (windows ? "dits.exe" : "dits"));
 const archive = resolve(process.env.DITS_TEST_ZIP || "../../dist/dits-chatgpt-plugin.zip");
+const standalone = resolve(process.env.DITS_TEST_MCP_ZIP || join(dirname(archive), "dits-mcp-0.1.0.zip"));
 const target = realpathSync(resolve("../../target"));
 const scratch = mkdtempSync(join(target, "desktop-test-"));
 const plugin = join(scratch, "clean installation");
@@ -76,13 +77,14 @@ const hash = (file) => createHash("sha256").update(readFileSync(file)).digest("h
 const inventory = (root) => Object.fromEntries(readdirSync(root, { recursive: true, withFileTypes: true })
   .filter(e => e.isFile()).map(e => [join(e.parentPath, e.name), hash(join(e.parentPath, e.name))]));
 
-async function session(t, { mode = "legacy", file = config, ask } = {}) {
+async function session(t, { mode = "legacy", file = config, ask, install = plugin } = {}) {
   const client = new Client({ name: "dits-fixture", version: "1" }, {
     capabilities: ask ? { elicitation: { form: {} } } : {}, versionNegotiation: { mode },
   });
   if (ask) client.setRequestHandler("elicitation/create", async request => ask(request.params));
   const transport = new StdioClientTransport({
-    command: process.execPath, args, cwd: plugin,
+    command: process.execPath, cwd: install,
+    args: install === plugin ? args : [join(install, "server/dist/dits-mcp.cjs")],
     env: { ...env, DITS_MCP_CONFIG: file }, stderr: "pipe",
   });
   t.after(async () => client.close());
@@ -98,6 +100,33 @@ async function session(t, { mode = "legacy", file = config, ask } = {}) {
   };
   return { client, call, ok };
 }
+
+test("standalone release ZIP installs independently and defaults to read-only", async t => {
+  const install = join(scratch, "standalone MCP");
+  const file = join(scratch, "standalone grants.json");
+  const members = ["LICENSE", "LICENSE-MIT", "README.md", "server/dist/THIRD_PARTY.txt", "server/dist/dits-mcp.cjs"];
+  const names = JSON.parse(execFileSync("python", ["-I", "-c",
+    "import json,sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(json.dumps(sorted(z.namelist())))",
+    standalone], opts));
+  assert.deepEqual(names, members);
+  execFileSync("python", ["-I", "-m", "zipfile", "-e", standalone, install], opts);
+  for (const member of members) assert.equal(hash(join(install, member)), hash(join(plugin, member)));
+  const before = [inventory(film), inventory(sound)];
+  execFileSync(process.execPath, [join(install, "server/dist/dits-mcp.cjs"), "setup", cli, ...grants],
+    { ...opts, cwd: install, env: { SystemRoot: process.env.SystemRoot, DITS_MCP_CONFIG: file } });
+  const { client, ok, call } = await session(t, { install, file });
+  assert.equal((await client.listTools()).tools.length, 17);
+  const caps = await ok("capabilities");
+  assert.ok(caps.telemetryOptOut);
+  assert.equal(new Set(caps.operations).size, 12);
+  assert.ok(!caps.operations.some(name => name.startsWith("dits_create_")));
+  assert.equal((await ok("select_repository", { repository: "sound" })).repository, "sound");
+  assert.match((await ok("history", { repository: "sound" })).result, /Separate mix/);
+  assert.match((await ok("status")).result, /notes.txt/);
+  assert.equal((await call("history", { repository: "other" })).isError, true);
+  assert.equal((await call("create_branch", { name: "blocked" })).isError, true);
+  assert.deepEqual([inventory(film), inventory(sound)], before);
+});
 
 test("clean plugin ZIP, enrolled selection, real Dits reads and immutable working trees", async t => {
   const { client, ok } = await session(t);

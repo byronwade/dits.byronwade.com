@@ -1,0 +1,11 @@
+{
+  "candidate": "0.1.0",
+  "packageSource": "2d5fa5c07032a32e8e420f724ce0583493a92651",
+  "algorithm": "ECDSA-P256-SHA256",
+  "publicSpkiDerBase64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDlhSIhiyvSIAg60sm0ZPgt18zXzkOlYI9Ir/MhkO2tU14hhjpUWVFngV3nhHe18HVT9hAEcJ9BCkCBf9uyjs1Q==",
+  "signaturesDerBase64": {
+    "dits-chatgpt-plugin.zip": "MEQCIC29wU8xmscKXipt9CWj0Ej2baUVFtHur/MsjvK/63LDAiAa0hoxaKnUiuDYlfwzXIb1fqA8Ex6WyLT/PtzCDZOErQ==",
+    "dits-mcp-0.1.0.zip": "MEUCIBwJK5eWG0elzOYkLMm35v9M926oNrg89+2b3NK3UQAMAiEAreueVEaXR8Z1c+Ax8Iyi7Ms+l4lUItl74PWcBN9bfZs=",
+    "SHA256SUMS": "MEUCIQDn/RtscEtjNbwIbTORMOImG99rel+fI/eNAzvflRE0WQIgf1eGkR9ZOmXOtaE5gtpXlIRtHBvFYfzSDcFEVudjRtI="
+  }
+}

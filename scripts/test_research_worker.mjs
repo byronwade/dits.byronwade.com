@@ -1,5 +1,6 @@
 // Test the actual OpenNext output under workerd with no provider or remote access.
 // Run from the repository root after an OpenNext build. No upload path exists.
+import { isDeepStrictEqual } from "node:util";
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
@@ -14,11 +15,22 @@ const output = resolve(root, "target");
 const channel = process.argv[2];
 if (process.argv.length > 3 || (channel && !["chrome", "msedge"].includes(channel)))
   throw Error("Optional browser must be chrome or msedge");
-if (config.main !== ".open-next/worker.js" || !existsSync(resolve(web, config.main)) ||
-    config.assets.directory !== ".open-next/assets" || config.assets.binding !== "ASSETS" ||
-    config.services.length !== 1 || config.services[0].service !== config.name ||
-    config.services[0].binding !== "WORKER_SELF_REFERENCE")
-  throw Error("Build OpenNext first and check Worker bindings");
+// Never let the publication job replace the public gateway, attach routes,
+// expose an origin hostname or acquire a new binding without explicit review.
+const origin = "dits-byronwade-com-origin";
+if (!isDeepStrictEqual(config, {
+  $schema: "../../node_modules/wrangler/config-schema.json",
+  main: ".open-next/worker.js", name: origin,
+  workers_dev: false, preview_urls: false, keep_names: false,
+  compatibility_date: "2026-12-20",
+  compatibility_flags: ["nodejs_compat", "global_fetch_strictly_public"],
+  assets: { directory: ".open-next/assets", binding: "ASSETS" },
+  images: { binding: "IMAGES" },
+  services: [{ binding: "WORKER_SELF_REFERENCE", service: origin }],
+  placement: { mode: "smart" },
+  observability: { enabled: true, head_sampling_rate: 1 },
+})) throw Error("Unexpected publication origin or Worker settings");
+if (!existsSync(resolve(web, config.main))) throw Error("Build OpenNext first");
 mkdirSync(output, { recursive: true });
 const parent = realpathSync(output);
 const tmp = mkdtempSync(resolve(parent, "worker-check-"));
@@ -46,6 +58,7 @@ try {
     name: config.name, modules: true, scriptPath: resolve(tmp, "worker.js"), modulesRoot: tmp,
     compatibilityDate: config.compatibility_date, compatibilityFlags: config.compatibility_flags,
     assets: { ...config.assets, directory: resolve(web, config.assets.directory), routerConfig: { has_user_worker: true } },
+    images: config.images,
     serviceBindings: { WORKER_SELF_REFERENCE: kCurrentWorker },
     outboundService: () => new Response("External requests disabled", { status: 403 }),
   }));

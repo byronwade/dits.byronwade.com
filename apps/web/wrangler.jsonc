@@ -1,9 +1,14 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
+  "$schema": "../../node_modules/wrangler/config-schema.json",
   "main": ".open-next/worker.js",
-  "name": "dits",
+  "name": "dits-byronwade-com-origin",
+  "workers_dev": false,
+  "preview_urls": false,
+  "placement": { "mode": "smart" },
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "images": { "binding": "IMAGES" },
   "keep_names": false,
-  "compatibility_date": "2025-09-01",
+  "compatibility_date": "2026-12-20",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
     "directory": ".open-next/assets",
@@ -12,7 +17,7 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "dits"
+      "service": "dits-byronwade-com-origin"
     }
   ]
 }
