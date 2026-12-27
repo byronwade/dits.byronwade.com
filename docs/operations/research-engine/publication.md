@@ -6,7 +6,9 @@ Use this private CLI to turn a registered investigation into an approved,
 versioned website edition. The scientific record stays in the [research
 system](../../../research/RECORDS.md). No command here starts the worker,
 authorizes a research budget or calls a model. The [boundary decision](../../adr/0015-local-tools-and-publication.md)
-and [verification report](../../testing/desktop-publication.md) describe the implementation.
+and [integration record](../../testing/desktop-publication.md) describe the implementation.
+Consult [release readiness](../../testing/release-readiness.md) and the
+[production checklist](../production-release-checklist.md) before promotion.
 
 ## Install and inspect
 

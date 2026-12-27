@@ -287,3 +287,112 @@ tests also passed on Linux with networking disabled and the required
 tracked golden vectors. The [verification report](../../testing/desktop-publication.md)
 records coverage and unresolved gates. The branch remains on release hold.
 There was no push, production deployment, submission or scientific work.
+
+## 2026-12-26 — Release security and compatibility review
+
+The integration review started at `7482030d`. The CLI dependency and lock
+change in `66cd8b22` removed Chrono from the active workspace under
+[ADR 0016](../../adr/0016-utc-timestamp-compatibility.md). Its status,
+architecture, concepts, roadmap, user guide, stored timestamp samples
+and historical verifier changed together. Existing commits and scientific
+artifacts required no rewrite. The unchanged RustSec gate passed against
+389 locked dependencies. No new exception was added.
+
+The Windows host checks and CI installation were updated in `f834e3e0`.
+LF checkout rules preserve the catalog and compatibility corpus. The
+`87b90e04` benchmark change keeps the raw storage totals after a shrinking
+index invalidated a CI run. The evidence, diagnosis and successful rerun
+are in the [release report](../../testing/release-readiness.md#comparative-ci-measurement).
+No website measurements were replaced.
+
+At `1f90041d` both original commit writers matched all 28 IDs and four full
+objects. The verifier compared 146,097 calendar days, and both previous
+executables exchanged repositories, media, stashes and reflogs with the
+candidate. Windows passed 735 workspace tests. Linux passed 768 default
+and 771 all-feature tests. The `919dd4f6` native archive script and workflow
+produced repeatable ZIPs and tarballs from identical input bytes. Each
+extracted binary passed its smoke test. The release and security jobs
+remain separate from the scientific engine.
+
+`8e7a9ad2` added offline checks for fresh console input and unattended
+expiry. In a disposable signed-out profile a 90-second timeout canceled
+the write, preserved the fixture and removed the temporary installation.
+The signed-in host passed skill discovery, 17 tools, two grants and 12
+reads. Both live write decisions remained pending at that checkpoint.
+The owner confirmed the submitting organization's prerequisites. No
+plugin submission, production deployment or scientific execution occurred.
+
+The Windows build at `bbaea828` removed embedded private source paths
+and pinned the final CLI code generation order. It updated the builder,
+CI, native release workflow and regression tests. The Unix job pins the
+build timestamp from Git for vendored OpenSSL. See the [native build
+evidence](../../testing/release-readiness.md#windows-reproduction-and-local-paths).
+
+Cross-system inspection exposed a write to the embedded Git configuration.
+`8f289393` corrected `show`, added non-writing status and diff reads,
+required those flags in the desktop adapter and added CLI, SDK and
+desktop regression fixtures. The two 0.1.0 ZIPs changed. Earlier
+copies stay available for diagnosis only. Both archived commit writers
+and the 146,097-day check passed again. Windows workspace and nextest
+each passed 737 tests. Linux passed 770 default tests and strict
+all-feature lint. Native Windows all-feature lint still needs FUSE.
+No scientific, web or audit source changed.
+
+Both fresh Windows and Linux x64 pairs at `8f289393` reproduced their
+respective executables and archives. Linux passed 773 all-feature tests
+without a kernel mount. All six Windows release benchmark tests passed.
+The cross-platform exchange check compared eight archives and confirmed
+that the earlier reader alone changed the test repository configuration.
+At `2a4e217a` the top-level CLI shell harness, optional chunking fixtures
+and test guide changed after four optional failures. Both Linux binaries
+then passed seven standard and 30 optional checks with the original
+thresholds. See [integration coverage](../../testing/release-readiness.md#linux-integration-coverage)
+for the fixture evidence and limits.
+
+The final plugin ZIP passed the signed-in host's discovery, selection,
+stale-cache, safe error, configuration and cleanup checks. Eight SDK tests
+passed. The signed-out host exercised both edit decisions in both orders.
+The window in the operator session exited at the startup limit without
+a signed-in decision. The visible app's Plugins navigation and Back control
+worked. The [production checklist](../production-release-checklist.md)
+keeps human confirmation, provider review, production signing and release
+authority separate. Rechecking the protected history recovered all 134
+checkpoint hashes. The publication restore matched all nine tables in
+memory and refused an untrusted promotion. No production dispatch occurred.
+
+The final offline replay of the comparative CI profile on the corrected
+Linux CLI measured eight available rows and met all four FACR thresholds.
+The website source was unchanged. Edge retested both local builds, including
+the packaged Worker. Search, the four preview entries, responsive navigation,
+benchmark bytes, versioned catalog and manifest checks passed. All 48
+distinct SHA-256 values in the [release report](../../testing/release-readiness.md)
+were verified against the artifacts, canonical data and installed host.
+
+The default Linux runner passed 17 scripts and the separate network
+failure suite passed 13 local checks. Its subtest skips and coverage
+limits are in the report. The signed-in operator identified a mismatch
+using an older command. Both executable versions said `0.1.5`. An
+isolated comparison confirmed the two missing safe operations. At
+`84282fc4` the desktop test explains the mismatch and rejects duplicate
+operation names. Both permission levels rejected the older executable,
+and the current one passed clean, signed-in read and simulated confirmation
+checks. No release package changed.
+
+At `fc1c663d` the Windows test gained isolated mouse dialogs. A
+keyboard attempt canceled on queued input. An initial in-process dialog
+crashed before either action. The verified test cache and disposable
+repositories were removed. Six relay tests passed, including a simulated
+dialog crash. In the first isolated run both requests were declined.
+The check rejected that pair and confirmed cleanup. The next signed-in
+run completed at 2026-12-27 01:26:15 UTC. The operator accepted the branch
+and declined the tag. Both outcomes, the checkout and cleanup passed.
+No simulated answers were used in the signed-in runs. The signed-out
+host independently exercised both orders using test input.
+
+The [release report](../../testing/release-readiness.md) classifies the
+remaining decisions. The approved catalog, all 134 historical checkpoints
+and the original launcher edit were preserved. The updated installation,
+operator and production guides describe the remaining graphical walkthrough,
+signing, release authorization and rollback checks. The documentation and
+test changes leave the candidate ZIPs and release permissions unchanged.
+No plugin submission, production deployment, merge or research run occurred.

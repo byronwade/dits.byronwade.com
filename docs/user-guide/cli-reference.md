@@ -24,6 +24,15 @@ Verbosity, color, repository selection and JSON output are command-specific
 where supported. The [desktop adapter](../../integrations/dits-mcp/README.md)
 requires help output advertising the opt-out.
 
+For inspections use `dits --no-telemetry status --no-refresh` or
+`dits --no-telemetry diff --no-refresh -- path/to/file`. These operations
+can read the file cache but keep updates in memory. If the index is damaged,
+status reports an error and leaves the file available for diagnosis. Standard
+`dits status` can refresh the cache and move a damaged index aside. The
+desktop adapter withholds status or file comparison when its command help
+lacks `--no-refresh`. `dits show` reads commit details without initializing
+or updating embedded Git configuration.
+
 Output wording is not a stable machine-readable API. Scripts should check exit
 status and avoid parsing decorative console output unless a command explicitly
 documents a structured format.

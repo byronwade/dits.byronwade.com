@@ -11,8 +11,9 @@ a supported desktop thread.
 ## Rebuild from a clean checkout
 
 Use PowerShell, a supported Node installation, Python 3.12 and the Rust MSVC
-toolchain. The integration has a separate npm lock. Use an empty installation
-prefix and retain the original ZIP if you are comparing releases.
+toolchain on Windows x64. Use the default Cargo target directory and
+a fresh shell without compiler overrides. The integration has a separate
+npm lock. Retain the original ZIP if you are comparing releases.
 
 ```powershell
 python -m venv target/plugin-verify
@@ -25,8 +26,19 @@ npm.cmd --prefix integrations/dits-mcp run build
 & $py -B scripts/validate_plugin.py --zip dist/dits-chatgpt-plugin.zip
 & $py -B scripts/test_plugin_packaging.py -v
 & $py -B -E scripts/test_desktop_prompts.py -v
-cargo install --locked --path apps/cli --root target/desktop-cli --bin dits
-$env:DITS_TEST_CLI = (Resolve-Path target/desktop-cli/bin/dits.exe).Path
+& $py -I -B scripts/build_windows_release.py x86_64-pc-windows-msvc
+if ($LASTEXITCODE) { throw 'Windows build failed' }
+$built = (Resolve-Path 'target/x86_64-pc-windows-msvc/release/dits.exe').Path
+foreach ($command in 'status', 'diff') {
+    $helpText = & $built $command --help
+    if ($LASTEXITCODE -or -not ($helpText -match '--no-refresh')) { throw 'Read guard unavailable' }
+}
+$install = New-Item -ItemType Directory -Path "target/desktop-cli-$([guid]::NewGuid())" -ErrorAction Stop
+$env:DITS_TEST_CLI = Join-Path $install.FullName 'dits.exe'
+Copy-Item -LiteralPath $built -Destination $env:DITS_TEST_CLI -ErrorAction Stop
+if ((Get-FileHash -LiteralPath $built).Hash -ne (Get-FileHash -LiteralPath $env:DITS_TEST_CLI).Hash) {
+    throw 'Staged executable differs from the release build'
+}
 npm.cmd --prefix integrations/dits-mcp test
 Get-FileHash dist/dits-chatgpt-plugin.zip,dist/dits-mcp-0.1.0.zip
 ```
@@ -51,9 +63,11 @@ $hostExe = Join-Path $app.InstallLocation 'app/resources/codex.exe'
 
 Keep the read-only check above as a separate control. Use a native install
 outside the repositories. Cargo can hard-link the executable in its build
-directory. Enrollment rejects hard links. Use `cargo install` as above or
-copy the exact release executable to a new empty installation directory,
-compare the SHA-256 values, then enroll the single-link copy.
+directory. Enrollment rejects hard links. The steps above copy the
+exact release executable to a new installation directory and compare
+the SHA-256 values before the test enrolls the single-link copy.
+Check the [release requirements](../docs/operations/production-release-checklist.md#check-the-artifacts)
+before considering distribution.
 
 With the operator present and already signed in to the Windows desktop app,
 run from the repository root in the same terminal as the previous steps.
@@ -64,22 +78,36 @@ Never copy an authentication file or provide a key to the script.
 $desktopProfile = Join-Path $HOME '.codex'
 & $py -B -E scripts/test_desktop_interactive.py $hostExe $env:DITS_TEST_CLI --profile $desktopProfile --read-only
 if ($LASTEXITCODE) { throw 'Signed-in read checks failed' }
-& $py -B -E scripts/test_desktop_interactive.py $hostExe $env:DITS_TEST_CLI --profile $desktopProfile
+& $py -B -E scripts/test_desktop_interactive.py $hostExe $env:DITS_TEST_CLI --profile $desktopProfile --click
 if ($LASTEXITCODE) { throw 'Signed-in operator check incomplete' }
 ```
 
-The second command temporarily disables classic Windows console QuickEdit
-to keep mouse selection from freezing the test. It restores the original
-input mode on exit. It waits up to ten minutes for Enter before opening a
-temporary installation. It creates two disposable repositories, enables
-reference creation only for this test and relays native host confirmation
-forms to the terminal. Inspect the repository, action, name and full commit
-on each form. Exercise one `accept` and one `decline` within 90 seconds of
-each prompt. Input queued before a form appears, a blank answer or
-inactivity through the 90-second deadline cancels the check. A failed,
-expired or interrupted prompt requires inspection before a new run. Never automate the human
-response. No checkout, model turn, directory upload or persistent plugin
-installation is involved.
+If the check reports missing status or file comparison, compare the
+enrolled CLI's SHA-256 to the [tested executable](../docs/testing/release-readiness.md#deliverable-checksums).
+Some earlier `0.1.5` builds lack `--no-refresh`. Confirm the flag with
+both help checks above and stage the corrected single-file installation.
+Do not override the capability checks or reuse an expired answer.
+
+The second command runs a local operator test. It uses Windows Python
+with Tk and a separate [dialog process](../scripts/desktop_prompt.py)
+for each choice. Click **Begin checks** within ten minutes. Allow the
+read checks to finish. Inspect the action, full commit, repository
+`desktop` and name on each request. The targets are the disposable
+`desktop-check` branch and `desktop-review` tag. Exercise one **Accept**
+and one **Decline**. The buttons become active after one second. Each
+request expires after 90 seconds. Escape or closing the dialog cancels.
+A crash, timeout or invalid reply cannot authorize a write.
+
+For the keyboard-only alternative, omit `--click`. Press Enter to begin.
+Wait for each request before typing `accept` or `decline` in the same
+terminal. Queued input, blank answers and timeouts cancel the request.
+The driver temporarily disables classic Windows console QuickEdit and
+restores the prior mode on normal or handled exit.
+
+Inspect any failed, expired or interrupted test before starting another.
+Never automate the operator's answers. The test enables only reference
+creation on its disposable repositories. It does not check out a branch,
+call a model, upload a directory or leave a permanent plugin installation.
 
 The driver verifies the installed files against the ZIP, stages a unique
 temporary cache entry, selects ChatGPT login for this process and disables
@@ -87,7 +115,9 @@ unrelated configured integrations there. It checks for a registered skill,
 17 tools, correct repository selection, safe errors and unchanged reads.
 A successful edit requires a matching on-disk ref and a fresh MCP listing.
 A decline must leave the fixture unchanged. Check for the final cleanup
-message and exit zero. The host can contact its normal account service.
+message and exit zero. Two identical choices leave the acceptance check
+incomplete even if each worked. Review the result before starting a fresh
+session. The host can contact its normal account service.
 Record the host version and outcomes without recording account data.
 This checks the desktop host protocol. The visible app's installation
 flow and conversation presentation require a separate UI check.

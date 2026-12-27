@@ -16,7 +16,10 @@ repository, a research ledger and a public report have different readers.
 The optional [desktop process](../../integrations/dits-mcp/README.md) uses
 the official MCP SDK over stdio. The operator pins the native binary and
 enrolls named roots. The adapter intersects runtime help with a closed set
-of argument builders. A confirmed reference edit binds the target commit,
+of argument builders. Status and working or staged file comparisons
+require `--no-refresh`. This prevents implicit cache writes and index
+repair under a read grant. If this flag is absent, discovery withholds
+the corresponding operation. A confirmed reference edit binds the target commit,
 repository identity, name and operation to a short-lived, single-use prompt.
 The product has no MCP, plugin, Python or provider dependency.
 

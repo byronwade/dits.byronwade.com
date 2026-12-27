@@ -122,6 +122,12 @@ flag for other subcommands. It skips command usage recording for one
 invocation and preserves the user's saved preference. Confirm the flag in
 `dits --help` before using an older distribution.
 
+`dits show` opens the embedded Git store read-only. The source CLI accepts
+`dits status --no-refresh` and `dits diff --no-refresh` to keep file cache
+updates in memory. Status with this flag reports index damage without
+moving the damaged file. The desktop adapter requires the flag for
+status and single-file comparisons. Ordinary CLI caching is unchanged.
+
 ## Experimental or feature-gated
 
 - The [local MCP integration](../integrations/dits-mcp/README.md) wraps the
@@ -131,7 +137,8 @@ invocation and preserves the user's saved preference. Confirm the flag in
   is a local package candidate pending a separate distribution decision.
   The CLI timestamp change cleared the RustSec maintenance warning under
   the existing audit policy.
-  No plugin submission or public availability is claimed.
+  No plugin submission or public availability is claimed. See the
+  [candidate verification record](testing/release-readiness.md).
 - The [research publisher](operations/research-engine/publication.md) projects
   approved DITS records into the Next.js research section. The initial catalog
   covers three computational investigations, including a rejected hypothesis,

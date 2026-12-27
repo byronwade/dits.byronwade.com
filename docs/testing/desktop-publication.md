@@ -6,10 +6,10 @@
 disposable deployments. These results do not authorize production changes,
 plugin distribution, research spending or a V1 release.
 
-**Release on hold.** The dependency audit still denies one maintenance
-warning. See [the compatibility gate](#security-and-compatibility) before
-considering any promotion. The integration, desktop candidate and existing
-scientific release have separate acceptance decisions.
+**Historical decision for the original integration.** The security hold
+below applied to the pre-migration CLI. [The current release review](release-readiness.md)
+records its resolution, the latest test results and the remaining external
+decisions. Keep this record for comparison.
 
 ## Baseline and preservation
 
@@ -103,7 +103,7 @@ matches and one denied warning**. The command still exited 1. No audit
 exception was added. These are dependency matches and do not establish which
 code paths are reachable in a given binary.
 
-**Migration blocker.** [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
+**Migration blocker at the original review.** [RUSTSEC-2026-0543](https://rustsec.org/advisories/RUSTSEC-2026-0543.html)
 lists `chrono` 0.4.45 as unmaintained with no fixed upgrade. The timestamp
 in [Commit](../../apps/cli/src/core/commit.rs) is a serialized `DateTime<Utc>`.
 The exact RFC 3339 bytes enter both current and legacy identity checks.

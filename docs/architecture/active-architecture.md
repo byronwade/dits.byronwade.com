@@ -25,7 +25,10 @@ root build and must not define canonical object or commit semantics.
 web playground.
 
 The [optional MCP adapter](../../integrations/dits-mcp/README.md) is a separate
-Node process. It depends on a pinned CLI. No AI packages enter the Rust workspace.
+Node process. It depends on a pinned CLI. The status and file comparison
+adapters require `--no-refresh` on their respective commands. It keeps
+derived cache changes in memory and blocks status index recovery. No AI
+packages enter the Rust workspace.
 The [scientific publisher](../operations/research-engine/publication.md) reads
 pinned research records and writes one sanitized website input. A public build
 requires neither the authoring ledger nor a research runtime. The
