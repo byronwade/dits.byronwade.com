@@ -133,7 +133,8 @@ pub fn unstage(workspace: &Workspace, paths: &[String], source: Option<Hash>) ->
     Ok(())
 }
 
-/// Roll back incomplete in-place updates left by a stopped command.
+/// Roll back incomplete in-place updates or checkouts left by a stopped
+/// command.
 pub fn recover() -> Result<()> {
     let workspace = Workspace::open_read_only()?;
     let paths = workspace.repo.recover_updates()?;
@@ -141,7 +142,7 @@ pub fn recover() -> Result<()> {
         println!("Recovered '{}'", workspace.display(path));
     }
     if paths.is_empty() {
-        println!("No interrupted in-place updates.");
+        println!("No interrupted updates or checkouts.");
     }
     Ok(())
 }

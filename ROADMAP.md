@@ -88,8 +88,11 @@ repeated full-directory scans.
 - [ ] Make status incremental with a verified stat cache and optional monitor
   hints
   ([#49](https://github.com/byronwade/dits.byronwade.com/issues/49)).
-- [ ] Skip verified-unchanged files and publish checkout transactions atomically
-  ([#50](https://github.com/byronwade/dits.byronwade.com/issues/50)).
+- [x] Skip verified-unchanged files and publish checkout transactions atomically
+  ([#50](https://github.com/byronwade/dits.byronwade.com/issues/50)) — two-phase
+  staged checkout with automatic rollback, WAL crash-recovery journal via
+  `dits recover`, batched directory sync, Windows rename retries, failure
+  injection tests, and no-op/sparse/full checkout benchmarks.
 - [ ] Establish a reproducible end-to-end performance lab and CI budgets
   ([#51](https://github.com/byronwade/dits.byronwade.com/issues/51)).
 - [ ] Introduce immutable versioned packs with independently verifiable records

@@ -30,14 +30,23 @@ use std::{
 };
 
 use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
 
 use super::{
-    atomic::{rename_with_retry, sync_directory, temporary_path_in},
+    atomic::{rename_with_retry, replace_file, sync_directory, temporary_path_in},
     materialize::{with_executable, PreparedFile},
+    recipe::invalid,
     repository::{CheckoutResult, RepoError, Repository},
     stat_cache::StatCache,
 };
-use crate::core::{FileMode, FileStatus, Hash, Index, IndexEntry, Manifest, ManifestEntry};
+use crate::{
+    core::{FileMode, FileStatus, Hash, Index, IndexEntry, Manifest, ManifestEntry},
+    util::{metadata_component, validate_repo_relative_path},
+};
+
+const CHECKOUT_JOURNAL_VERSION: u32 = 1;
+const CHECKOUT_JOURNAL_FILE: &str = "checkout.tx.json";
+const MAX_CHECKOUT_JOURNAL_BYTES: u64 = 16 * 1024 * 1024;
 
 /// What to do about local changes that a transition would overwrite.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -657,7 +666,7 @@ impl Repository {
         let mut write_destinations = BTreeSet::new();
 
         for (path, entry) in &plan.writes {
-            let full_path = self.resolve_worktree_path(path)?;
+            let full_path = self.resolve_write_destination(path)?;
             write_destinations.insert(full_path.clone());
             #[cfg(unix)]
             if let Some(base) = plan.patch_bases.get(path) {
@@ -713,35 +722,106 @@ impl Repository {
             }
         }
 
-        // Phase 2: park removals and overwritten files, publish staged files,
-        // and roll back automatically if any publication step fails.
-        let mut tx = CheckoutTx::new(created_dirs);
+        // Phase 2: persist a write-ahead checkout journal for multi-file
+        // transitions, park removals and overwritten files, publish staged
+        // files, and roll back automatically if any publication step fails.
+        let mut planned_removals: Vec<(&str, PathBuf, PathBuf)> = Vec::new();
+        for path in &plan.removals {
+            let full_path = self.resolve_worktree_path(path)?;
+            if fs::symlink_metadata(&full_path).is_ok() {
+                let backup_dir = if has_ancestor_in(&full_path, &write_destinations) {
+                    self.work_dir()
+                } else {
+                    full_path.parent().unwrap_or_else(|| self.work_dir())
+                };
+                let backup = temporary_path_in(backup_dir);
+                planned_removals.push((*path, full_path, backup));
+            }
+        }
+
+        let mut planned_writes: Vec<(&str, PreparedFile, Option<PathBuf>, bool)> =
+            Vec::with_capacity(prepared_writes.len());
+        for (path, prepared) in prepared_writes {
+            let destination = prepared.destination().to_path_buf();
+            let (backup, was_dir) = match fs::symlink_metadata(&destination) {
+                Ok(meta) if meta.is_file() => {
+                    let parent = destination.parent().unwrap_or_else(|| self.work_dir());
+                    (Some(temporary_path_in(parent)), false)
+                },
+                Ok(meta) if meta.is_dir() => (None, true),
+                _ => (None, false),
+            };
+            planned_writes.push((path, prepared, backup, was_dir));
+        }
+
+        let journal_path = if total > 1 {
+            let mut removals = Vec::with_capacity(planned_removals.len());
+            for (path, _, backup) in &planned_removals {
+                removals.push(JournalRemoval {
+                    path:   (*path).to_string(),
+                    backup: self.journal_rel_path(backup)?,
+                });
+            }
+            let mut writes = Vec::with_capacity(planned_writes.len() + blocked_writes.len());
+            for (path, prepared, backup, was_dir) in &planned_writes {
+                let rel_backup = match backup {
+                    Some(path) => Some(self.journal_rel_path(path)?),
+                    None => None,
+                };
+                writes.push(JournalWrite {
+                    path:    (*path).to_string(),
+                    staged:  Some(self.journal_rel_path(prepared.temporary())?),
+                    backup:  rel_backup,
+                    was_dir: *was_dir,
+                });
+            }
+            for (path, _) in &blocked_writes {
+                writes.push(JournalWrite {
+                    path:    (*path).to_string(),
+                    staged:  None,
+                    backup:  None,
+                    was_dir: false,
+                });
+            }
+            let mut rel_created = Vec::with_capacity(created_dirs.len());
+            for dir in &created_dirs {
+                rel_created.push(self.journal_rel_path(dir)?);
+            }
+            let journal = CheckoutJournal {
+                version: CHECKOUT_JOURNAL_VERSION,
+                removals,
+                writes,
+                created_dirs: rel_created,
+            };
+            let path = checkout_journal_path(self.state_dir());
+            if let Err(err) = write_checkout_journal(&path, &journal) {
+                drop(planned_writes);
+                remove_created_dirs(&created_dirs);
+                return Err(err);
+            }
+            Some(path)
+        } else {
+            None
+        };
+
+        let mut tx = CheckoutTx::new(created_dirs, journal_path);
         #[cfg_attr(not(unix), allow(unused_mut))]
         let mut files_patched = 0usize;
         #[cfg_attr(not(unix), allow(unused_mut))]
         let mut bytes_patched = 0u64;
         let publish_res: Result<(), RepoError> = (|| {
-            for path in &plan.removals {
-                let full_path = self.resolve_worktree_path(path)?;
-                if fs::symlink_metadata(&full_path).is_ok() {
-                    let backup_dir = if has_ancestor_in(&full_path, &write_destinations) {
-                        self.work_dir()
-                    } else {
-                        full_path.parent().unwrap_or_else(|| self.work_dir())
-                    };
-                    let backup = temporary_path_in(backup_dir);
-                    rename_with_retry(&full_path, &backup)?;
-                    tx.parked_removals.push((full_path.clone(), backup));
-                    if let Some(parent) = full_path.parent() {
-                        tx.touched_dirs.insert(parent.to_path_buf());
-                    }
+            for (_, full_path, backup) in planned_removals {
+                rename_with_retry(&full_path, &backup)?;
+                tx.parked_removals.push((full_path.clone(), backup));
+                if let Some(parent) = full_path.parent() {
+                    tx.touched_dirs.insert(parent.to_path_buf());
                 }
             }
 
-            for (path, prepared) in prepared_writes {
+            for (path, prepared, preallocated_backup, _) in planned_writes {
                 on_publish(path)?;
                 let destination = prepared.destination().to_path_buf();
-                let backup = tx.prepare_destination(&destination)?;
+                let backup = tx.prepare_destination_with(&destination, preallocated_backup)?;
                 tx.published_writes.push((destination.clone(), backup));
                 if let Some(parent) = prepared.publish_without_dir_sync()? {
                     tx.touched_dirs.insert(parent);
@@ -753,7 +833,7 @@ impl Repository {
                 let full_path = self.resolve_worktree_path(path)?;
                 ensure_parent_dirs(self.work_dir(), &full_path, &mut tx.created_dirs)?;
                 let prepared = self.stage_entry(entry, &full_path)?;
-                let backup = tx.prepare_destination(&full_path)?;
+                let backup = tx.prepare_destination_with(&full_path, None)?;
                 tx.published_writes.push((full_path.clone(), backup));
                 if let Some(parent) = prepared.publish_without_dir_sync()? {
                     tx.touched_dirs.insert(parent);
@@ -770,7 +850,7 @@ impl Repository {
                     let full_path = self.resolve_worktree_path(path)?;
                     ensure_parent_dirs(self.work_dir(), &full_path, &mut tx.created_dirs)?;
                     let prepared = self.stage_entry(entry, &full_path)?;
-                    let backup = tx.prepare_destination(&full_path)?;
+                    let backup = tx.prepare_destination_with(&full_path, None)?;
                     tx.published_writes.push((full_path.clone(), backup));
                     if let Some(parent) = prepared.publish_without_dir_sync()? {
                         tx.touched_dirs.insert(parent);
@@ -919,6 +999,57 @@ impl Repository {
             None => Ok(Manifest::new()),
         }
     }
+
+    /// Resolve a checkout destination, allowing a leaf symbolic link when its
+    /// parent directories contain no symlinks (so `Discard` can unlink it).
+    fn resolve_write_destination(&self, path: &str) -> Result<PathBuf, RepoError> {
+        match self.resolve_worktree_path(path) {
+            Ok(full) => Ok(full),
+            Err(original) => match self.occupant(path)? {
+                Occupant::Present(_, meta) if meta.is_symlink() => {
+                    let canonical_root = self.work_dir().canonicalize()?;
+                    if let Some((parent, name)) = path.rsplit_once('/') {
+                        let safe_parent = crate::util::safe_join_repo_path(&canonical_root, parent)
+                            .map_err(|err| RepoError::InvalidPath {
+                                path:   path.to_string(),
+                                reason: err.to_string(),
+                            })?;
+                        Ok(safe_parent.join(name))
+                    } else {
+                        Ok(canonical_root.join(path))
+                    }
+                },
+                _ => Err(original),
+            },
+        }
+    }
+
+    /// Convert a path under `work_dir` (canonicalized or not, including
+    /// Windows `\\?\` prefixes) into a portable repo-relative string.
+    fn journal_rel_path(&self, full_path: &Path) -> Result<String, RepoError> {
+        if let Ok(rel) = self.repo_path(full_path) {
+            return Ok(rel);
+        }
+        let canonical_root = self.work_dir().canonicalize()?;
+        let normalized_full =
+            match (full_path.parent().and_then(|p| p.canonicalize().ok()), full_path.file_name()) {
+                (Some(parent), Some(name)) => parent.join(name),
+                _ => full_path.to_path_buf(),
+            };
+        let relative =
+            normalized_full
+                .strip_prefix(&canonical_root)
+                .map_err(|_| RepoError::InvalidPath {
+                    path:   full_path.display().to_string(),
+                    reason: "path is outside the working tree".to_string(),
+                })?;
+        let relative = relative.to_str().ok_or_else(|| RepoError::InvalidPath {
+            path:   relative.display().to_string(),
+            reason: "the name is not valid Unicode, so it cannot be recorded for every platform"
+                .to_string(),
+        })?;
+        Ok(crate::util::normalize_separators(relative))
+    }
 }
 
 /// Remove a directory tree that contains nothing but directories.
@@ -950,10 +1081,21 @@ fn ensure_parent_dirs(
     let Some(parent) = destination.parent() else {
         return Ok(());
     };
-    let Ok(relative) = parent.strip_prefix(work_dir) else {
+    let canonical_root = work_dir.canonicalize().ok();
+    let relative = parent.strip_prefix(work_dir).ok().or_else(|| {
+        canonical_root
+            .as_ref()
+            .and_then(|root| parent.strip_prefix(root).ok())
+    });
+    let Some(relative) = relative else {
         return Ok(());
     };
-    let mut current = work_dir.to_path_buf();
+    let base = if parent.starts_with(work_dir) {
+        work_dir
+    } else {
+        canonical_root.as_deref().unwrap_or(work_dir)
+    };
+    let mut current = base.to_path_buf();
     for component in relative.components() {
         current.push(component.as_os_str());
         match fs::symlink_metadata(&current) {
@@ -985,6 +1127,225 @@ fn has_ancestor_in(path: &Path, candidates: &BTreeSet<PathBuf>) -> bool {
     false
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+struct CheckoutJournal {
+    version:      u32,
+    removals:     Vec<JournalRemoval>,
+    writes:       Vec<JournalWrite>,
+    created_dirs: Vec<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct JournalRemoval {
+    path:   String,
+    backup: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct JournalWrite {
+    path:    String,
+    staged:  Option<String>,
+    backup:  Option<String>,
+    was_dir: bool,
+}
+
+pub(super) fn checkout_journal_path(state_dir: &Path) -> PathBuf {
+    state_dir.join("updates").join(CHECKOUT_JOURNAL_FILE)
+}
+
+pub(super) fn has_checkout_journal(state_dir: &Path) -> Result<bool, RepoError> {
+    let path = checkout_journal_path(state_dir);
+    match fs::symlink_metadata(&path) {
+        Ok(meta) if meta.is_file() => Ok(true),
+        Ok(_) => Err(invalid("checkout journal must be a regular file")),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(err) => Err(err.into()),
+    }
+}
+
+fn write_checkout_journal(path: &Path, journal: &CheckoutJournal) -> Result<(), RepoError> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| invalid("checkout journal has no parent directory"))?;
+    fs::create_dir_all(parent)?;
+    let bytes = serde_json::to_vec(journal)?;
+    if bytes.len() as u64 > MAX_CHECKOUT_JOURNAL_BYTES {
+        return Err(invalid("checkout journal exceeds maximum allowed size"));
+    }
+    replace_file(parent, path, &bytes)?;
+    Ok(())
+}
+
+fn remove_checkout_journal(path: &Path) {
+    let _ = fs::remove_file(path);
+    if let Some(parent) = path.parent() {
+        sync_directory(parent);
+    }
+}
+
+fn validate_journal_repo_path(work_dir: &Path, rel: &str) -> Result<PathBuf, RepoError> {
+    validate_repo_relative_path(rel)
+        .map_err(|reason| RepoError::InvalidPath { path: rel.to_string(), reason })?;
+    if metadata_component(rel).is_some() {
+        return Err(invalid("checkout journal references repository metadata"));
+    }
+    Ok(work_dir.join(rel))
+}
+
+fn validate_journal_temp_path(work_dir: &Path, rel: &str) -> Result<PathBuf, RepoError> {
+    let full = validate_journal_repo_path(work_dir, rel)?;
+    let is_temp = full
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(super::is_temporary_name);
+    if !is_temp {
+        return Err(invalid("checkout journal references a non-temporary file"));
+    }
+    Ok(full)
+}
+
+impl Repository {
+    /// Roll back an interrupted multi-file checkout journal left in
+    /// `state_dir/updates/checkout.tx.json`.
+    pub(super) fn recover_checkout_journal(&self) -> Result<Vec<String>, RepoError> {
+        let path = checkout_journal_path(self.state_dir());
+        let meta = match fs::symlink_metadata(&path) {
+            Ok(meta) => meta,
+            Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(err) => return Err(err.into()),
+        };
+        if !meta.is_file() {
+            return Err(invalid("checkout journal must be a regular file"));
+        }
+        if meta.len() > MAX_CHECKOUT_JOURNAL_BYTES {
+            return Err(invalid("checkout journal exceeds maximum allowed size"));
+        }
+        let bytes = fs::read(&path)?;
+        let journal: CheckoutJournal = serde_json::from_slice(&bytes)
+            .map_err(|err| invalid(format!("invalid checkout journal: {err}")))?;
+        if journal.version != CHECKOUT_JOURNAL_VERSION {
+            return Err(invalid("unsupported checkout journal version"));
+        }
+
+        // Validate every path before mutating anything on disk.
+        let mut removals = Vec::with_capacity(journal.removals.len());
+        for item in &journal.removals {
+            removals.push((
+                item.path.clone(),
+                validate_journal_repo_path(self.work_dir(), &item.path)?,
+                validate_journal_temp_path(self.work_dir(), &item.backup)?,
+            ));
+        }
+        let mut writes = Vec::with_capacity(journal.writes.len());
+        for item in &journal.writes {
+            let staged = match &item.staged {
+                Some(rel) => Some(validate_journal_temp_path(self.work_dir(), rel)?),
+                None => None,
+            };
+            let backup = match &item.backup {
+                Some(rel) => Some(validate_journal_temp_path(self.work_dir(), rel)?),
+                None => None,
+            };
+            writes.push((
+                item.path.clone(),
+                validate_journal_repo_path(self.work_dir(), &item.path)?,
+                staged,
+                backup,
+                item.was_dir,
+            ));
+        }
+        let mut created_dirs = Vec::with_capacity(journal.created_dirs.len());
+        for rel in &journal.created_dirs {
+            created_dirs.push(validate_journal_repo_path(self.work_dir(), rel)?);
+        }
+
+        let mut recovered = Vec::new();
+        let mut touched_dirs = BTreeSet::new();
+
+        for (rel, dest, staged, backup, was_dir) in writes.into_iter().rev() {
+            let backup_exists = backup
+                .as_ref()
+                .is_some_and(|p| fs::symlink_metadata(p).is_ok());
+            if backup_exists {
+                let backup = backup.expect("checked backup");
+                if let Ok(m) = fs::symlink_metadata(&dest) {
+                    if m.is_file() || m.is_symlink() {
+                        fs::remove_file(&dest)?;
+                    }
+                }
+                if let Some(parent) = dest.parent() {
+                    fs::create_dir_all(parent)?;
+                    touched_dirs.insert(parent.to_path_buf());
+                }
+                rename_with_retry(&backup, &dest)?;
+                if let Some(s) = staged {
+                    let _ = fs::remove_file(s);
+                }
+                recovered.push(rel);
+            } else if was_dir {
+                if let Ok(m) = fs::symlink_metadata(&dest) {
+                    if m.is_file() || m.is_symlink() {
+                        fs::remove_file(&dest)?;
+                    }
+                }
+                fs::create_dir_all(&dest)?;
+                if let Some(parent) = dest.parent() {
+                    touched_dirs.insert(parent.to_path_buf());
+                }
+                if let Some(s) = staged {
+                    let _ = fs::remove_file(s);
+                }
+                recovered.push(rel);
+            } else if backup.is_some() {
+                if let Some(s) = staged {
+                    let _ = fs::remove_file(s);
+                }
+            } else {
+                let staged_exists = staged
+                    .as_ref()
+                    .is_some_and(|p| fs::symlink_metadata(p).is_ok());
+                if staged_exists {
+                    let _ = fs::remove_file(staged.expect("checked staged"));
+                } else if let Ok(m) = fs::symlink_metadata(&dest) {
+                    if m.is_file() {
+                        fs::remove_file(&dest)?;
+                        if let Some(parent) = dest.parent() {
+                            touched_dirs.insert(parent.to_path_buf());
+                        }
+                        recovered.push(rel);
+                    }
+                }
+            }
+        }
+
+        for (rel, dest, backup) in removals.into_iter().rev() {
+            if fs::symlink_metadata(&backup).is_ok() {
+                if let Some(parent) = dest.parent() {
+                    fs::create_dir_all(parent)?;
+                    touched_dirs.insert(parent.to_path_buf());
+                }
+                if let Ok(m) = fs::symlink_metadata(&dest) {
+                    if m.is_dir() {
+                        remove_empty_directories(&dest)?;
+                    }
+                }
+                rename_with_retry(&backup, &dest)?;
+                recovered.push(rel);
+            }
+        }
+
+        remove_created_dirs(&created_dirs);
+        for dir in touched_dirs {
+            sync_directory(&dir);
+        }
+        remove_checkout_journal(&path);
+
+        recovered.sort();
+        recovered.dedup();
+        Ok(recovered)
+    }
+}
+
 struct CheckoutTx {
     parked_removals:    Vec<(PathBuf, PathBuf)>,
     removed_empty_dirs: Vec<PathBuf>,
@@ -994,10 +1355,11 @@ struct CheckoutTx {
     applied_chmods:     Vec<(PathBuf, fs::Permissions)>,
     created_dirs:       Vec<PathBuf>,
     touched_dirs:       BTreeSet<PathBuf>,
+    journal_path:       Option<PathBuf>,
 }
 
 impl CheckoutTx {
-    fn new(created_dirs: Vec<PathBuf>) -> Self {
+    fn new(created_dirs: Vec<PathBuf>, journal_path: Option<PathBuf>) -> Self {
         Self {
             parked_removals: Vec::new(),
             removed_empty_dirs: Vec::new(),
@@ -1007,10 +1369,15 @@ impl CheckoutTx {
             applied_chmods: Vec::new(),
             created_dirs,
             touched_dirs: BTreeSet::new(),
+            journal_path,
         }
     }
 
-    fn prepare_destination(&mut self, destination: &Path) -> io::Result<Option<PathBuf>> {
+    fn prepare_destination_with(
+        &mut self,
+        destination: &Path,
+        preallocated_backup: Option<PathBuf>,
+    ) -> io::Result<Option<PathBuf>> {
         let metadata = match fs::symlink_metadata(destination) {
             Ok(metadata) => metadata,
             Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -1035,10 +1402,18 @@ impl CheckoutTx {
             fs::remove_file(destination)?;
             return Ok(None);
         }
-        let parent = destination.parent().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "checkout path has no parent directory")
-        })?;
-        let backup = temporary_path_in(parent);
+        let backup = match preallocated_backup {
+            Some(path) => path,
+            None => {
+                let parent = destination.parent().ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "checkout path has no parent directory",
+                    )
+                })?;
+                temporary_path_in(parent)
+            },
+        };
         rename_with_retry(destination, &backup)?;
         Ok(Some(backup))
     }
@@ -1079,11 +1454,26 @@ impl CheckoutTx {
             }
         }
         remove_created_dirs(&self.created_dirs);
+        if clean {
+            if let Some(path) = self.journal_path {
+                remove_checkout_journal(&path);
+            }
+        }
         clean
     }
 
     fn commit(self, work_dir: &Path) {
-        let mut sync_dirs = self.touched_dirs;
+        // 1. Make published renames durable before clearing the WAL.
+        for dir in &self.touched_dirs {
+            sync_directory(dir);
+        }
+        // 2. Commit point: remove checkout.tx.json and sync updates/.
+        if let Some(path) = &self.journal_path {
+            remove_checkout_journal(path);
+        }
+        // 3. Delete backups and prune emptied parent dirs.
+        let canon_root = work_dir.canonicalize().ok();
+        let mut pruned_parents = BTreeSet::new();
         for (_, backup) in &self.parked_removals {
             let _ = fs::remove_file(backup);
         }
@@ -1095,16 +1485,19 @@ impl CheckoutTx {
         for (original, _) in &self.parked_removals {
             let mut dir = original.parent();
             while let Some(current) = dir {
-                if current == work_dir || fs::remove_dir(current).is_err() {
+                if current == work_dir
+                    || canon_root.as_deref() == Some(current)
+                    || fs::remove_dir(current).is_err()
+                {
                     break;
                 }
                 if let Some(parent) = current.parent() {
-                    sync_dirs.insert(parent.to_path_buf());
+                    pruned_parents.insert(parent.to_path_buf());
                 }
                 dir = current.parent();
             }
         }
-        for dir in sync_dirs {
+        for dir in pruned_parents {
             sync_directory(&dir);
         }
     }
@@ -1177,5 +1570,124 @@ mod tests {
             assert!(!super::super::is_temporary_name(&name), "leftover temp file: {name}");
         }
         assert!(repo.status().unwrap().is_clean());
+    }
+
+    #[test]
+    fn simulated_crash_mid_checkout_blocks_writers_until_dits_recover_restores_all() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = Repository::init(dir.path()).unwrap();
+
+        fs::write(dir.path().join("same.bin"), b"same-content").unwrap();
+        fs::write(dir.path().join("shared.bin"), b"main-shared").unwrap();
+        fs::write(dir.path().join("only-main.bin"), b"only-main").unwrap();
+        repo.add(".").unwrap();
+        repo.commit("main base").unwrap();
+
+        repo.create_branch("feature").unwrap();
+        repo.checkout_branch("feature").unwrap();
+        fs::remove_file(dir.path().join("only-main.bin")).unwrap();
+        fs::write(dir.path().join("shared.bin"), b"feature-shared").unwrap();
+        fs::create_dir_all(dir.path().join("deep/sub")).unwrap();
+        fs::write(dir.path().join("deep/sub/new.bin"), b"feature-new").unwrap();
+        repo.add(".").unwrap();
+        repo.commit("feature change").unwrap();
+        repo.checkout_branch("main").unwrap();
+
+        // Simulate a hard kill mid-Phase-2: only-main.bin is parked,
+        // shared.bin was replaced (with backup), deep/sub/new.bin is staged.
+        let removal_backup = temporary_path_in(dir.path());
+        fs::rename(dir.path().join("only-main.bin"), &removal_backup).unwrap();
+
+        let shared_backup = temporary_path_in(dir.path());
+        fs::rename(dir.path().join("shared.bin"), &shared_backup).unwrap();
+        fs::write(dir.path().join("shared.bin"), b"feature-shared").unwrap();
+
+        fs::create_dir_all(dir.path().join("deep/sub")).unwrap();
+        let new_staged = temporary_path_in(&dir.path().join("deep/sub"));
+        fs::write(&new_staged, b"feature-new").unwrap();
+
+        let journal = CheckoutJournal {
+            version:      CHECKOUT_JOURNAL_VERSION,
+            removals:     vec![JournalRemoval {
+                path:   "only-main.bin".to_string(),
+                backup: repo.journal_rel_path(&removal_backup).unwrap(),
+            }],
+            writes:       vec![
+                JournalWrite {
+                    path:    "shared.bin".to_string(),
+                    staged:  Some(
+                        repo.journal_rel_path(&temporary_path_in(dir.path()))
+                            .unwrap(),
+                    ),
+                    backup:  Some(repo.journal_rel_path(&shared_backup).unwrap()),
+                    was_dir: false,
+                },
+                JournalWrite {
+                    path:    "deep/sub/new.bin".to_string(),
+                    staged:  Some(repo.journal_rel_path(&new_staged).unwrap()),
+                    backup:  None,
+                    was_dir: false,
+                },
+            ],
+            created_dirs: vec!["deep".to_string(), "deep/sub".to_string()],
+        };
+        let journal_path = checkout_journal_path(repo.state_dir());
+        write_checkout_journal(&journal_path, &journal).unwrap();
+
+        // Writers must fail closed until recovery runs.
+        assert!(repo.add(".").is_err());
+        assert!(repo.checkout_branch("feature").is_err());
+
+        let recovered = repo.recover_updates().unwrap();
+        assert!(recovered.contains(&"only-main.bin".to_string()));
+        assert!(recovered.contains(&"shared.bin".to_string()));
+        assert!(!journal_path.exists());
+        assert_eq!(fs::read(dir.path().join("same.bin")).unwrap(), b"same-content");
+        assert_eq!(fs::read(dir.path().join("shared.bin")).unwrap(), b"main-shared");
+        assert_eq!(fs::read(dir.path().join("only-main.bin")).unwrap(), b"only-main");
+        assert!(!dir.path().join("deep").exists());
+        for entry in walkdir::WalkDir::new(dir.path()) {
+            let entry = entry.unwrap();
+            let name = entry.file_name().to_string_lossy();
+            assert!(!super::super::is_temporary_name(&name), "leftover temp file: {name}");
+        }
+        assert!(repo.status().unwrap().is_clean());
+        assert!(repo.recover_updates().unwrap().is_empty());
+    }
+
+    #[test]
+    fn corrupt_or_escaping_checkout_journal_is_rejected_without_touching_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = Repository::init(dir.path()).unwrap();
+        fs::write(dir.path().join("shared.bin"), b"keep-me").unwrap();
+        let journal_path = checkout_journal_path(repo.state_dir());
+
+        let escaping = CheckoutJournal {
+            version:      CHECKOUT_JOURNAL_VERSION,
+            removals:     vec![JournalRemoval {
+                path:   "../outside.bin".to_string(),
+                backup: repo
+                    .journal_rel_path(&temporary_path_in(dir.path()))
+                    .unwrap(),
+            }],
+            writes:       Vec::new(),
+            created_dirs: Vec::new(),
+        };
+        write_checkout_journal(&journal_path, &escaping).unwrap();
+        assert!(repo.recover_updates().is_err());
+        assert_eq!(fs::read(dir.path().join("shared.bin")).unwrap(), b"keep-me");
+
+        let non_temp = CheckoutJournal {
+            version:      CHECKOUT_JOURNAL_VERSION,
+            removals:     vec![JournalRemoval {
+                path:   "other.bin".to_string(),
+                backup: "shared.bin".to_string(),
+            }],
+            writes:       Vec::new(),
+            created_dirs: Vec::new(),
+        };
+        write_checkout_journal(&journal_path, &non_temp).unwrap();
+        assert!(repo.recover_updates().is_err());
+        assert_eq!(fs::read(dir.path().join("shared.bin")).unwrap(), b"keep-me");
     }
 }

@@ -285,3 +285,97 @@ fn bench_mp4_structure_edit_dedup() {
         add.new_chunks
     );
 }
+
+#[test]
+#[ignore]
+fn bench_repo_checkout_noop_sparse_full() {
+    const FILES: usize = 200;
+    const FILE_SIZE: usize = 64 * 1024;
+    const ITERS: u64 = 3;
+
+    let temp = tempdir().unwrap();
+    let repo = Repository::init(temp.path()).unwrap();
+    for i in 0..FILES {
+        let dir = temp.path().join(format!("dir{}", i % 10));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut buf = make_bytes(FILE_SIZE);
+        buf[0] = (i & 0xFF) as u8;
+        buf[1] = 1;
+        std::fs::write(dir.join(format!("file_{i:03}.bin")), buf).unwrap();
+    }
+    repo.add(".").unwrap();
+    repo.commit("main 200 files").unwrap();
+
+    // Sparse branch modifies 1 of 200 files.
+    repo.create_branch("sparse").unwrap();
+    repo.checkout_branch("sparse").unwrap();
+    let mut sparse_buf = make_bytes(FILE_SIZE);
+    sparse_buf[0] = 42;
+    sparse_buf[1] = 2;
+    std::fs::write(temp.path().join("dir2/file_042.bin"), sparse_buf).unwrap();
+    repo.add(".").unwrap();
+    repo.commit("sparse 1 file").unwrap();
+
+    // Full branch modifies all 200 files.
+    repo.checkout_branch("main").unwrap();
+    repo.create_branch("full").unwrap();
+    repo.checkout_branch("full").unwrap();
+    for i in 0..FILES {
+        let dir = temp.path().join(format!("dir{}", i % 10));
+        let mut buf = make_bytes(FILE_SIZE);
+        buf[0] = (i & 0xFF) as u8;
+        buf[1] = 3;
+        std::fs::write(dir.join(format!("file_{i:03}.bin")), buf).unwrap();
+    }
+    repo.add(".").unwrap();
+    repo.commit("full 200 files").unwrap();
+    repo.checkout_branch("main").unwrap();
+
+    // Warm up no-op.
+    let noop = repo.checkout_branch("main").unwrap();
+    assert_eq!((noop.files_restored, noop.files_removed), (0, 0));
+
+    let t_noop = Instant::now();
+    for _ in 0..ITERS {
+        let r = repo.checkout_branch("main").unwrap();
+        assert_eq!((r.files_restored, r.files_removed), (0, 0));
+    }
+    let noop_ms = t_noop.elapsed().as_secs_f64() * 1000.0;
+
+    let mut sparse_ms = 0.0;
+    for _ in 0..ITERS {
+        let t0 = Instant::now();
+        let r = repo.checkout_branch("sparse").unwrap();
+        sparse_ms += t0.elapsed().as_secs_f64() * 1000.0;
+        assert_eq!((r.files_restored, r.files_removed), (1, 0));
+        let back = repo.checkout_branch("main").unwrap();
+        assert_eq!((back.files_restored, back.files_removed), (1, 0));
+    }
+
+    let mut full_ms = 0.0;
+    for _ in 0..ITERS {
+        let t0 = Instant::now();
+        let r = repo.checkout_branch("full").unwrap();
+        full_ms += t0.elapsed().as_secs_f64() * 1000.0;
+        assert_eq!((r.files_restored, r.files_removed), (FILES, 0));
+        let back = repo.checkout_branch("main").unwrap();
+        assert_eq!((back.files_restored, back.files_removed), (FILES, 0));
+    }
+
+    let total_bytes = FILES * FILE_SIZE;
+    emit_wall_ms("rust.dits-repo", "checkout 200 files (no-op)", ITERS, noop_ms, Some(total_bytes));
+    emit_wall_ms(
+        "rust.dits-repo",
+        "checkout 200 files (1-file sparse)",
+        ITERS,
+        sparse_ms,
+        Some(FILE_SIZE),
+    );
+    emit_wall_ms(
+        "rust.dits-repo",
+        "checkout 200 files (200-file full)",
+        ITERS,
+        full_ms,
+        Some(total_bytes),
+    );
+}

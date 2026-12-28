@@ -35,20 +35,22 @@ fn pending(state: &Path) -> Result<Vec<PathBuf>, RepoError> {
 
 impl Repository {
     pub(super) fn check_updates(&self) -> Result<(), RepoError> {
-        if !pending(self.state_dir())?.is_empty() {
+        if !pending(self.state_dir())?.is_empty()
+            || super::worktree::has_checkout_journal(self.state_dir())?
+        {
             return Err(invalid(
-                "an interrupted in-place update needs recovery. Run 'dits recover' in this \
+                "an interrupted update or checkout needs recovery. Run 'dits recover' in this \
                  working tree",
             ));
         }
         Ok(())
     }
 
-    /// Roll back any unfinished byte writes under this working tree. This
-    /// deliberately bypasses the normal pending-journal check, under lock.
+    /// Roll back any unfinished byte writes or checkouts under this working
+    /// tree. This bypasses the normal pending-journal check, under lock.
     pub fn recover_updates(&self) -> Result<Vec<String>, RepoError> {
         let _lock = self.recovery_lock()?;
-        let mut recovered = Vec::new();
+        let mut recovered = self.recover_checkout_journal()?;
         for path in pending(self.state_dir())? {
             recovered.push(self.recover_one(&path)?);
         }

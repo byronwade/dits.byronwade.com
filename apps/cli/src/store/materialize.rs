@@ -84,8 +84,9 @@ impl StagedFile {
             io::Error::new(io::ErrorKind::InvalidInput, "checkout path has no parent directory")
         })?;
         let temporary = temporary_path_in(parent);
-        let existing = fs::metadata(destination)
+        let existing = fs::symlink_metadata(destination)
             .ok()
+            .filter(|metadata| metadata.is_file())
             .map(|metadata| metadata.permissions());
 
         let mut options = OpenOptions::new();
@@ -126,6 +127,10 @@ pub(crate) struct PreparedFile {
 impl PreparedFile {
     pub(crate) fn destination(&self) -> &Path {
         &self.destination
+    }
+
+    pub(crate) fn temporary(&self) -> &Path {
+        &self.temporary
     }
 
     /// Rename the staged file into place without syncing its parent directory
