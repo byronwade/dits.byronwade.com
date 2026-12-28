@@ -296,24 +296,41 @@ impl Repository {
         version: &Version,
         cache: &mut StatCache,
     ) -> Result<PathState, RepoError> {
+        Ok(self.tracked_path_state(path, version, cache)?.1)
+    }
+
+    /// Single-`occupant` check returning `(is_gone, PathState)` so `status`
+    /// avoids redundant `symlink_metadata` calls for tracked entries.
+    pub(crate) fn tracked_path_state(
+        &self,
+        path: &str,
+        version: &Version,
+        cache: &mut StatCache,
+    ) -> Result<(bool, PathState), RepoError> {
         let (full_path, metadata) = match self.occupant(path)? {
-            Occupant::Nothing => return Ok(PathState::Missing),
-            Occupant::BlockedBy(..) => return Ok(PathState::Obstructed),
+            Occupant::Nothing => return Ok((true, PathState::Missing)),
+            Occupant::BlockedBy(_, metadata) => {
+                return Ok((metadata.is_file(), PathState::Obstructed))
+            },
+            Occupant::Present(_, metadata) if metadata.is_dir() => {
+                return Ok((true, PathState::Obstructed))
+            },
             Occupant::Present(full_path, metadata) => (full_path, metadata),
         };
         if !metadata.is_file() {
-            return Ok(PathState::Obstructed);
+            return Ok((false, PathState::Obstructed));
         }
         if metadata.len() != version.size
-            || cache.content_hash(path, &full_path)? != version.content_hash
+            || cache.content_hash_with_metadata(path, &full_path, &metadata)?
+                != version.content_hash
         {
-            return Ok(PathState::Modified);
+            return Ok((false, PathState::Modified));
         }
         #[cfg(unix)]
         if is_executable(&metadata) != version.executable {
-            return Ok(PathState::ModeChanged);
+            return Ok((false, PathState::ModeChanged));
         }
-        Ok(PathState::Clean)
+        Ok((false, PathState::Clean))
     }
 
     /// Whether the file at `path` may be executed. `None` if there is no file

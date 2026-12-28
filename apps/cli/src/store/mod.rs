@@ -69,8 +69,9 @@ pub use ingest::{roundtrip_mp4, CompletedIngestFile, IngestTransaction};
 pub use linked::WorkingTree;
 pub use peer::Peer;
 pub use receive::{ReceiveMode, SyncReport};
-pub use stat_cache::hash_file;
 pub(crate) use stat_cache::Fingerprint;
+pub use stat_cache::{hash_file, StatCacheMetrics};
+pub use status::{MonitorHint, StatusMetrics};
 #[allow(unused_imports)]
 pub use {
     locks::{Lock, LockError, LockStore},

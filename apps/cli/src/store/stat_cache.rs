@@ -33,7 +33,7 @@ use super::atomic::replace_file;
 use crate::core::{Hash, Hasher};
 
 const CACHE_FILE: &str = "stat-cache";
-const CACHE_VERSION: u32 = 2;
+const CACHE_VERSION: u32 = 3;
 const MAX_CACHE_BYTES: u64 = 256 * 1024 * 1024;
 
 /// Safety margin for filesystems with sub-second timestamps. Linux updates them
@@ -263,6 +263,18 @@ fn nanoseconds(time: SystemTime) -> i128 {
     }
 }
 
+/// Counters recorded during a `StatCache` scan for diagnostics and testing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StatCacheMetrics {
+    pub cache_hits:          usize,
+    pub cache_misses:        usize,
+    pub coarse_fallbacks:    usize,
+    pub unsettled_fallbacks: usize,
+    pub bytes_hashed:        u64,
+    pub stat_checks:         usize,
+    pub hint_fallbacks:      usize,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Record {
     fingerprint:  Fingerprint,
@@ -273,32 +285,51 @@ struct Record {
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Records {
-    version: u32,
-    files:   BTreeMap<String, Record>,
+    version:            u32,
+    generation:         u64,
+    ignore_fingerprint: Option<Fingerprint>,
+    untracked:          BTreeMap<String, u64>,
+    leftovers:          Vec<String>,
+    files:              BTreeMap<String, Record>,
 }
 
 /// Cached hashes for one working tree.
 #[derive(Debug)]
 pub(crate) struct StatCache {
-    dits_dir: PathBuf,
-    files:    BTreeMap<String, Record>,
-    dirty:    bool,
+    dits_dir:           PathBuf,
+    generation:         u64,
+    ignore_fingerprint: Option<Fingerprint>,
+    untracked:          BTreeMap<String, u64>,
+    leftovers:          Vec<String>,
+    files:              BTreeMap<String, Record>,
+    metrics:            StatCacheMetrics,
+    dirty:              bool,
 }
 
 impl StatCache {
     pub(crate) fn load(dits_dir: &Path) -> Self {
-        let files = Self::read(&dits_dir.join(CACHE_FILE)).unwrap_or_default();
-        Self { dits_dir: dits_dir.to_path_buf(), files, dirty: false }
+        let loaded = Self::read(&dits_dir.join(CACHE_FILE)).unwrap_or_default();
+        Self {
+            dits_dir:           dits_dir.to_path_buf(),
+            generation:         loaded.generation,
+            ignore_fingerprint: loaded.ignore_fingerprint,
+            untracked:          loaded.untracked,
+            leftovers:          loaded.leftovers,
+            files:              loaded.files,
+            metrics:            StatCacheMetrics::default(),
+            dirty:              false,
+        }
     }
 
-    fn read(path: &Path) -> Option<BTreeMap<String, Record>> {
-        if fs::metadata(path).ok()?.len() > MAX_CACHE_BYTES {
+    fn read(path: &Path) -> Option<Records> {
+        let meta = fs::symlink_metadata(path).ok()?;
+        if !meta.is_file() || meta.len() > MAX_CACHE_BYTES {
             return None;
         }
         let data = fs::read(path).ok()?;
         let records: Records =
             crate::util::deserialize_bincode_with_limit(&data, MAX_CACHE_BYTES).ok()?;
-        (records.version == CACHE_VERSION).then_some(records.files)
+        (records.version == CACHE_VERSION).then_some(records)
     }
 
     /// Persist new records. Failure is ignored: the cache is an optimization,
@@ -307,14 +338,93 @@ impl StatCache {
         if !self.dirty {
             return;
         }
-        let records = Records { version: CACHE_VERSION, files: std::mem::take(&mut self.files) };
+        let records = Records {
+            version:            CACHE_VERSION,
+            generation:         self.generation,
+            ignore_fingerprint: self.ignore_fingerprint,
+            untracked:          std::mem::take(&mut self.untracked),
+            leftovers:          std::mem::take(&mut self.leftovers),
+            files:              std::mem::take(&mut self.files),
+        };
         if let Ok(data) = bincode::serialize(&records) {
             if data.len() as u64 <= MAX_CACHE_BYTES {
                 let _ = replace_file(&self.dits_dir, &self.dits_dir.join(CACHE_FILE), &data);
             }
         }
+        self.ignore_fingerprint = records.ignore_fingerprint;
+        self.untracked = records.untracked;
+        self.leftovers = records.leftovers;
         self.files = records.files;
         self.dirty = false;
+    }
+
+    pub(crate) fn metrics(&self) -> StatCacheMetrics {
+        self.metrics
+    }
+
+    pub(crate) fn record_hint_fallback(&mut self) {
+        self.metrics.hint_fallbacks += 1;
+    }
+
+    pub(crate) fn record_hint_hit(&mut self) {
+        self.metrics.cache_hits += 1;
+    }
+
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation
+    }
+
+    pub(crate) fn has_full_snapshot(&self) -> bool {
+        self.generation > 0
+    }
+
+    pub(crate) fn cached_untracked(&self) -> (&BTreeMap<String, u64>, &[String]) {
+        (&self.untracked, &self.leftovers)
+    }
+
+    pub(crate) fn ignore_fingerprint(&self) -> Option<Fingerprint> {
+        self.ignore_fingerprint
+    }
+
+    /// Return the cached hash only if it is settled and safe to trust without
+    /// re-statting under a validated filesystem-monitor hint.
+    pub(crate) fn verified_clean_hash(&self, path: &str) -> Option<Hash> {
+        let record = self.files.get(path)?;
+        record
+            .fingerprint
+            .settled_at(record.observed_ns)
+            .then_some(record.content_hash)
+    }
+
+    pub(crate) fn record_full_snapshot(
+        &mut self,
+        ignore_fp: Option<Fingerprint>,
+        untracked: BTreeMap<String, u64>,
+        leftovers: Vec<String>,
+    ) {
+        self.generation = self.generation.wrapping_add(1).max(1);
+        self.ignore_fingerprint = ignore_fp;
+        self.untracked = untracked;
+        self.leftovers = leftovers;
+        self.dirty = true;
+    }
+
+    pub(crate) fn update_untracked_snapshot(
+        &mut self,
+        untracked: BTreeMap<String, u64>,
+        leftovers: Vec<String>,
+    ) {
+        self.untracked = untracked;
+        self.leftovers = leftovers;
+        self.dirty = true;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn force_unsettled_for_test(&mut self, path: &str) {
+        if let Some(record) = self.files.get_mut(path) {
+            record.observed_ns = record.fingerprint.newest_ns();
+            self.dirty = true;
+        }
     }
 
     /// Drop records for paths that `keep` rejects.
@@ -334,6 +444,7 @@ impl StatCache {
     }
 
     /// Path-aware lookup capturing Windows `FILE_ID_INFO` and `ChangeTime`.
+    #[allow(dead_code)]
     pub(crate) fn lookup_path(
         &self,
         path: &str,
@@ -346,20 +457,49 @@ impl StatCache {
         .then_some(record.content_hash)
     }
 
-    /// Hash of the file at `full_path`, read only if the cache cannot answer.
-    pub(crate) fn content_hash(&mut self, path: &str, full_path: &Path) -> io::Result<Hash> {
-        let before = fs::metadata(full_path)?;
-        if let Some(hash) = self.lookup_path(path, full_path, &before) {
-            return Ok(hash);
+    /// Hash of the file at `full_path`, reusing caller-supplied metadata to
+    /// avoid a redundant `stat()`.
+    pub(crate) fn content_hash_with_metadata(
+        &mut self,
+        path: &str,
+        full_path: &Path,
+        before: &Metadata,
+    ) -> io::Result<Hash> {
+        self.metrics.stat_checks += 1;
+        let fingerprint = Fingerprint::of_path(full_path, before);
+        if let Some(record) = self.files.get(path) {
+            if record.fingerprint == fingerprint {
+                if record.fingerprint.settled_at(record.observed_ns) {
+                    self.metrics.cache_hits += 1;
+                    return Ok(record.content_hash);
+                }
+                self.metrics.unsettled_fallbacks += 1;
+                if record.fingerprint.margin() == COARSE_CLOCK_MARGIN {
+                    self.metrics.coarse_fallbacks += 1;
+                }
+            }
         }
         let observed_ns = nanoseconds(SystemTime::now());
-        let (hash, _) = hash_file(full_path)?;
-        // Only remember the hash if the file held still while it was read.
-        let fingerprint = Fingerprint::of_path(full_path, &before);
-        if Fingerprint::of_path(full_path, &fs::metadata(full_path)?) == fingerprint {
-            self.insert(path, Record { fingerprint, observed_ns, content_hash: hash });
+        let (hash, bytes) = hash_file(full_path)?;
+        self.metrics.cache_misses += 1;
+        self.metrics.bytes_hashed += bytes;
+        // Only remember the hash if the file held still while it was read and
+        // was not swapped for a symlink.
+        if let Ok(after) = fs::symlink_metadata(full_path) {
+            if after.is_file() && Fingerprint::of_path(full_path, &after) == fingerprint {
+                self.insert(path, Record { fingerprint, observed_ns, content_hash: hash });
+            }
         }
         Ok(hash)
+    }
+
+    /// Hash of the file at `full_path`, read only if the cache cannot answer.
+    pub(crate) fn content_hash(&mut self, path: &str, full_path: &Path) -> io::Result<Hash> {
+        let before = fs::symlink_metadata(full_path)?;
+        if !before.is_file() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "path is not a regular file"));
+        }
+        self.content_hash_with_metadata(path, full_path, &before)
     }
 
     /// Remember a hash that is already known, for example because Dits has just
@@ -579,6 +719,50 @@ mod tests {
         fs::write(temp.path().join(CACHE_FILE), v1_bytes).unwrap();
         let mut cache = StatCache::load(temp.path());
         assert_eq!(cache.content_hash("clip.bin", &file).unwrap(), Hasher::hash(b"frames"));
+    }
+
+    #[test]
+    fn metrics_track_hits_misses_and_coarse_unsettled_fallbacks() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("clip.bin");
+        fs::write(&file, b"frames").unwrap();
+        settle(&file);
+
+        let mut cache = StatCache::load(temp.path());
+        assert_eq!(cache.content_hash("clip.bin", &file).unwrap(), Hasher::hash(b"frames"));
+        assert_eq!(cache.metrics().cache_misses, 1);
+        assert_eq!(cache.metrics().cache_hits, 0);
+        assert_eq!(cache.metrics().bytes_hashed, 6);
+
+        assert_eq!(cache.content_hash("clip.bin", &file).unwrap(), Hasher::hash(b"frames"));
+        assert_eq!(cache.metrics().cache_hits, 1);
+        assert_eq!(cache.metrics().cache_misses, 1);
+
+        let meta = fs::metadata(&file).unwrap();
+        let actual_fp = Fingerprint::of_path(&file, &meta);
+        let mut coarse_cache = StatCache::load(temp.path());
+        coarse_cache.insert(
+            "clip.bin",
+            Record {
+                fingerprint:  actual_fp,
+                observed_ns:  actual_fp.newest_ns(),
+                content_hash: Hasher::hash(b"stale"),
+            },
+        );
+        assert_eq!(coarse_cache.content_hash("clip.bin", &file).unwrap(), Hasher::hash(b"frames"));
+        assert_eq!(coarse_cache.metrics().unsettled_fallbacks, 1);
+        assert_eq!(coarse_cache.metrics().cache_misses, 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinked_stat_cache_is_ignored() {
+        let temp = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let target = outside.path().join("real-cache");
+        fs::write(&target, b"fake").unwrap();
+        std::os::unix::fs::symlink(&target, temp.path().join(CACHE_FILE)).unwrap();
+        assert!(StatCache::read(&temp.path().join(CACHE_FILE)).is_none());
     }
 
     #[cfg(windows)]

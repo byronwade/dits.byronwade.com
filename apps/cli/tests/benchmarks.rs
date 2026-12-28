@@ -379,3 +379,101 @@ fn bench_repo_checkout_noop_sparse_full() {
         Some(total_bytes),
     );
 }
+
+#[test]
+#[ignore]
+fn bench_repo_status_cold_warm_hint() {
+    use std::collections::BTreeSet;
+
+    use dits::store::MonitorHint;
+
+    const FILES: usize = 1_000;
+    const FILE_SIZE: usize = 8 * 1024;
+
+    let temp = tempdir().unwrap();
+    let repo = Repository::init(temp.path()).unwrap();
+    for i in 0..FILES {
+        let dir = temp.path().join(format!("dir{:02}", i % 20));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut buf = make_bytes(FILE_SIZE);
+        buf[0] = (i & 0xFF) as u8;
+        buf[1] = ((i >> 8) & 0xFF) as u8;
+        std::fs::write(dir.join(format!("file_{i:04}.bin")), buf).unwrap();
+    }
+    repo.add(".").unwrap();
+    repo.commit("1000 files").unwrap();
+
+    // Wait briefly so timestamps are past the fine-clock margin.
+    std::thread::sleep(std::time::Duration::from_millis(30));
+
+    let _ = std::fs::remove_file(repo.state_dir().join("stat-cache"));
+    let t_cold = Instant::now();
+    let (s_cold, m_cold) = repo.status_with_hint(MonitorHint::FullScan, true).unwrap();
+    let cold_ms = t_cold.elapsed().as_secs_f64() * 1000.0;
+    assert!(s_cold.is_clean());
+    assert_eq!(m_cold.stat_cache.cache_misses, FILES);
+    assert_eq!(m_cold.stat_cache.bytes_hashed, (FILES * FILE_SIZE) as u64);
+
+    let t_warm = Instant::now();
+    let (s_warm, m_warm) = repo.status_with_hint(MonitorHint::FullScan, true).unwrap();
+    let warm_ms = t_warm.elapsed().as_secs_f64() * 1000.0;
+    assert!(s_warm.is_clean());
+    assert_eq!(m_warm.stat_cache.cache_misses, 0);
+    assert_eq!(m_warm.stat_cache.bytes_hashed, 0);
+    assert_eq!(m_warm.stat_cache.cache_hits, FILES);
+
+    let edited_rel = "dir05/file_0045.bin";
+    let mut edited = make_bytes(FILE_SIZE);
+    edited[0] ^= 0xFF;
+    std::fs::write(temp.path().join(edited_rel), edited).unwrap();
+
+    let t_edit_full = Instant::now();
+    let (s_edit_full, m_edit_full) = repo.status_with_hint(MonitorHint::FullScan, true).unwrap();
+    let edit_full_ms = t_edit_full.elapsed().as_secs_f64() * 1000.0;
+    assert_eq!(s_edit_full.modified, vec![edited_rel]);
+    assert_eq!(m_edit_full.stat_cache.cache_misses, 1);
+
+    let mut edited2 = make_bytes(FILE_SIZE);
+    edited2[0] ^= 0xAA;
+    std::fs::write(temp.path().join(edited_rel), edited2).unwrap();
+    let hint_paths: BTreeSet<String> = [edited_rel.to_string()].into_iter().collect();
+    let t_hint = Instant::now();
+    let (s_hint, m_hint) = repo
+        .status_with_hint(
+            MonitorHint::ChangedPaths { token: m_edit_full.cache_token, paths: hint_paths },
+            true,
+        )
+        .unwrap();
+    let hint_ms = t_hint.elapsed().as_secs_f64() * 1000.0;
+    assert!(m_hint.used_hint);
+    assert_eq!(m_hint.stat_cache.stat_checks, 1);
+    assert_eq!(m_hint.stat_cache.cache_misses, 1);
+    assert_eq!(m_hint.stat_cache.hint_fallbacks, 0);
+    assert_eq!(s_hint.modified, vec![edited_rel]);
+
+    let t_overflow = Instant::now();
+    let (s_overflow, m_overflow) = repo.status_with_hint(MonitorHint::Overflow, true).unwrap();
+    let overflow_ms = t_overflow.elapsed().as_secs_f64() * 1000.0;
+    assert!(!m_overflow.used_hint);
+    assert_eq!(m_overflow.stat_cache.hint_fallbacks, 1);
+    assert_eq!(s_overflow.modified, vec![edited_rel]);
+
+    let total_bytes = FILES * FILE_SIZE;
+    emit_wall_ms("rust.dits-repo", "status 1000 files (cold)", 1, cold_ms, Some(total_bytes));
+    emit_wall_ms("rust.dits-repo", "status 1000 files (warm no-op)", 1, warm_ms, Some(0));
+    emit_wall_ms(
+        "rust.dits-repo",
+        "status 1000 files (warm 1-edit full scan)",
+        1,
+        edit_full_ms,
+        Some(FILE_SIZE),
+    );
+    emit_wall_ms("rust.dits-repo", "status 1000 files (hint 1-edit)", 1, hint_ms, Some(FILE_SIZE));
+    emit_wall_ms(
+        "rust.dits-repo",
+        "status 1000 files (overflow fallback)",
+        1,
+        overflow_ms,
+        Some(FILE_SIZE),
+    );
+}
