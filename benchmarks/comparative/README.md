@@ -9,6 +9,15 @@ We make Dits, so nobody has to believe us. The rules are in
 [PROTOCOL.md](PROTOCOL.md), every number can be downloaded, and one command repeats
 the whole comparison.
 
+## Restore checks before timing
+
+The [December 29 setup log](archive/2026-12-29-adapter-checks.json) records
+the two tiny test folders, versions and errors. Dits 0.1.7 reported success
+on the last checkout while leaving a deleted file in both folders. The
+development build passed both checks. The first LayerFS attempt lacked
+the separate Linux mount bundle and passed after it was installed. These
+checks catch setup problems and do not contribute to performance scores.
+
 ## What it measures
 
 Five questions get a score: how much disk space the history takes, how long saving
