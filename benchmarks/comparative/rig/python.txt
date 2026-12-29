@@ -1,0 +1,5 @@
+breezy==3.3.26
+duplicity==3.2.2
+dvc==3.68.0
+mercurial==7.2.6
+rdiff-backup==2.2.7

@@ -1,0 +1,47 @@
+# sha256, file name, address. Newest stable releases on 2026-12-29.
+# git-annex offers its Linux build under an address that always holds the newest one (10.20261221
+# here), so a later build of this image stops at the checksum until this line is updated.
+0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7 restic.bz2 https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
+9b1f53cbf7f6f41fcef278915178af7de897465101c3459f7a7a93c01edfdde0 rustic.tar.gz https://github.com/rustic-rs/rustic/releases/download/v0.12.1/rustic-v0.12.1-x86_64-unknown-linux-gnu.tar.gz
+6f8de476db2d6123e887c5ebf8b29e2f5d3f4d67d7ef64acbe5c700d9aef13de borg.tgz https://github.com/borgbackup/borg/releases/download/1.4.5/borg-linux-glibc235-x86_64-gh.tgz
+416d0f84a3dbb321a8b2d8f0997b1a0a6e915babe79ee76fa6e4d2bd1e1c5178 kopia.tar.gz https://github.com/kopia/kopia/releases/download/v0.23.1/kopia-0.23.1-linux-x64.tar.gz
+fd55d983f9fdb21fad951b30871ac97e319f00cb9a2ad24abbaf425531406a88 desync.tar.gz https://github.com/folbricht/desync/releases/download/v1.3.1/desync_1.3.1_linux_amd64.tar.gz
+e72cf723a4a660438862282e8aecf3885fc8123e88bfcad534cf6b941a354b75 git-lfs.tar.gz https://github.com/git-lfs/git-lfs/releases/download/v3.8.1/git-lfs-linux-amd64-v3.8.1.tar.gz
+8b9f6a597d9c06a6e12cc4462438ce0b19c8bf493344423f8d66a099601ffd2e jj.tar.gz https://github.com/jj-vcs/jj/releases/download/v0.48.0/jj-v0.48.0-x86_64-unknown-linux-musl.tar.gz
+b32d78ddae4ef83531f81a55c4dda8941a86938fc3cb063f0ee07395c234e90b oxen.tar.gz https://github.com/Oxen-AI/Oxen/releases/download/v0.72.1/oxen-linux-x86_64.tar.gz
+67c6237eb26ef2cb864941e8444b8877fa6531a0fc9b2a332653b455ea2831b4 plakar.tar.gz https://github.com/PlakarKorp/plakar/releases/download/v1.1.8/plakar_1.1.8_linux_amd64.tar.gz
+682f965b3abeae0a5ca0e1d64f35558679bad2fc79d5f6df34c7e82a52f9788c sapling.tar.xz https://github.com/facebook/sapling/releases/download/0.2.20261103-145137%2B6282ac56/sapling-0.2.20261103-145137%2B6282ac56-linux-x64.tar.xz
+ae3dee9dfa8e590fd7ebf65060c376fb446700b705591fb645f0dd5997820be1 zpaqfranz.tar.gz https://github.com/fcorbelli/zpaqfranz/archive/refs/tags/66.8.tar.gz
+628963bf2ee9108a97260fa5eef44acd9ec94369b76090a957c9182b3abbb558 hdiffpatch.zip https://github.com/sisong/HDiffPatch/releases/download/v5.1.3/hdiffpatch_v5.1.3_bin_linux64.zip
+2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8 zstd.tar.gz https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz
+e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725 git.tar.xz https://www.kernel.org/pub/software/scm/git/git-2.98.0.tar.xz
+dfb7b1e5270c7def971ccbd5938b0c03b1b5bd60b6674a2d8a74a9560839fb8c subversion.tar.bz2 https://downloads.apache.org/subversion/subversion-1.15.0.tar.bz2
+c9d2bf9d150dff1076eae1b0b822ed3cde892e1273f78b040c4f8ace1b59dd40 fossil.tar.gz https://fossil-scm.org/home/uv/fossil-linux-x64-2.28.tar.gz
+f07340b06324b583e130280a0da0f7e3c3d78ed1b48c944ab10d28b52274eb04 lore.tar.gz https://github.com/EpicGames/lore/releases/download/v0.16.0/lore-v0.16.0-x86_64-unknown-linux-gnu.tar.gz
+c1069095ac72e2e981649e1f217af165722b8ad756133815a22fc458509aac61 git-annex.tar.gz https://downloads.kitenet.net/git-annex/linux/current/git-annex-standalone-amd64.tar.gz
+3ffe5c8bf9da8c291972939959517f98b41f7c62476557bcc00ffa6b54752fe4 bup.tar.gz https://github.com/bup/bup/archive/refs/tags/0.34.1.tar.gz
+e78bd1455091dfe4dd5f06773fe4333665424454a7274217cb0c26a2995552aa xdelta3.tar.gz https://github.com/jmacd/xdelta/releases/download/v3.3.0/xdelta3-3.3.0-linux-x86_64.tar.gz
+5480981a3244af06b3d08aca0694a5099d56c7bd13cd066938302bd0c5097488 duplicati.zip https://github.com/duplicati/duplicati/releases/download/v2.4.1.2_stable_2026-11-30/duplicati-2.4.1.2_stable_2026-11-30-linux-x64-cli.zip
+3ab76827dded13cf935a1886216145e6316b74fbe981e4cb4b298db8fa01c117 duplicacy https://github.com/gilbertchen/duplicacy/releases/download/v3.3.1/duplicacy_linux_x64_3.3.1
+edd787df229363276188271ff3283a652a66039afd36c183dd997e1c7dbd894e vykar.tar.gz https://github.com/borgbase/vykar/releases/download/v0.31.0/vykar-v0.31.0-x86_64-unknown-linux-gnu.tar.gz
+5e7bf581746e89bceb8f07ee0737e8e507ce8502a939354a24da1411c4dc8446 rsync.tar.gz https://download.samba.org/pub/rsync/src/rsync-3.5.3.tar.gz
+84221a3abd5b91228f15f8e6065c335a336237b5738197b75bf419eea561a194 wimlib.tar.gz https://wimlib.net/downloads/wimlib-1.14.5.tar.gz
+547b7b7f4d2e44bf91b6fc554664850c69563701deab9fd9cd7e21f694c88ea6 squashfs.tar.gz https://github.com/plougher/squashfs-tools/archive/refs/tags/4.7.5.tar.gz
+db8016ea70c4453cf0f99ea6f13d40de893fb4a41252e0472f360740b4927b40 dar https://dar.edrusb.org/dar.linux.free.fr/Releases/Dar_static/dar_static_2.8.6_x86_64_GNU_Linux/dar_static
+6b396f7b9ce33c3c18985e0ff529a0ac4b08fe55f4a8164a48278e7a7edb0684 dar_manager https://dar.edrusb.org/dar.linux.free.fr/Releases/Dar_static/dar_static_2.8.6_x86_64_GNU_Linux/dar_manager_static
+d21add5ffaabfdbacfe267be3d6dfefb739935f07ae8e105ff0d3c1c32c6efb9 ostree.tar.xz https://github.com/ostreedev/ostree/releases/download/v2026.8/libostree-2026.8.tar.xz
+927f964c5b9ad44e613f3814e1d9f80fa1290d45eedac346c44719edc7888bae dits-release.tar.gz https://github.com/byronwade/dits/releases/download/v0.1.7/dits-linux-x64.tar.gz
+510dfeeaba4558253eadf313a48285da3ecc3cceaa5ac2ad28089d13da422f0c got-portable.tar.gz https://gameoftrees.org/releases/portable/got-portable-0.133.tar.gz
+138948b8ab4f2823fcf82695e06bdea90bdd15d47a2f225ac76f378c217b31b7 darcs.tar.gz https://hackage.haskell.org/package/darcs-2.18.6/darcs-2.18.6.tar.gz
+20986f62cf17278d8625d07c4364945a444ac6fcf0159804de1b71140b085ef9 hugescm.tar.gz https://github.com/antgroup/hugescm/releases/download/v0.30.0/zeta-0.30.0-linux-amd64.tar.gz
+0e5a85f78d62c31da3e69ea6bf5e401fd7e07c24f020a939f703f7b3fe611d1f libra.tar.gz https://github.com/libra-tools/libra/archive/refs/tags/v0.30.812.tar.gz
+98da20788e35ce5eac4b9b75aae20ab5d6fe4ea049bbcc520afdef720b992d66 dvn.tar.gz https://github.com/mgao6767/dvn/releases/download/v0.8.0/dvn-x86_64-unknown-linux-gnu.tar.gz
+1dc0c1cf3343f7ef69f48f2f08bec31d4994f714f87a6c09f157be8e4144e7fa fvs2.tar.gz https://github.com/fvs-lab/fvs2/archive/refs/tags/v0.11.0.tar.gz
+06e7540e078d8a06ccfae6706fbf7e84ac6ce1baa2303e230775aecc89e7c5e3 furl.tar.gz https://github.com/lobsterco/furl/releases/download/v0.7.0/furl_0.7.0_linux_amd64.tar.gz
+a21ae5633a269bcd7e90cf767e48225633795e99d831742cbf3397064fee7712 go.tar.gz https://go.dev/dl/go1.25.14.linux-amd64.tar.gz
+b1455ecafbf0692ddafe1d71002a96f2ce2d77f4deae602678261ce033f97bc8 xorriso.tar.gz https://ftp.gnu.org/gnu/xorriso/xorriso-1.5.8.pl02.tar.gz
+390b3954d22a86b68a4534cd27ec9427b0310e7c7b06011cd1cd8cb3a7f1f980 v2 https://v2.video/releases/v0.12.9/v2-linux-amd64
+92defa961f26c104d4d71c1d4347efdbe065b08494c7c54be837571d11544f51 gat.tar.gz https://github.com/getgat-dev/gat/releases/download/v0.1.0/gat-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
+a8858b59cb8df4a885782450fbdfe571eaea0cdf22ce03bd6566bf35d4c15560 layerfs.tar.gz https://github.com/Ephemeral-AI-Lab/layerfs/releases/download/v2.0.1/layerfs-v2.0.1-linux-x86_64.tar.gz
+94b3199660350530438be8bebf51e1e995d0bfae57184294c2f35b9a128378ca kubo.tar.gz https://github.com/ipfs/kubo/releases/download/v0.43.2/kubo_v0.43.2_linux-amd64.tar.gz
+43e739d5a101db9994a6c539c41aacbdde9d368794c75f0623b5b4eaff12c3e2 kit.tar.gz https://github.com/kitops-ml/kitops/releases/download/v1.17.0/kitops-linux-x86_64.tar.gz
