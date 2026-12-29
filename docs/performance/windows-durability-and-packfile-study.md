@@ -4,7 +4,8 @@
 
 - **Date:** 2026-12-27 (`git_sha: 5c019e5efecac966568e6840c74e30ff07f2a425`)
 - **Design contract:** [ADR 0018](../adr/0018-experimental-packfile-v1-and-batch-durability.md)
-- **Machine-readable artifact:** [`benchmarks/packfile-durability.json`](../../benchmarks/packfile-durability.json)
+- **Original artifact** [December 27 measurements](https://github.com/byronwade/dits.byronwade.com/blob/52c8df5cc7451a5fc9b47c38069bc5cf6769e616/benchmarks/packfile-durability.json)
+- **Latest artifact** [December 29 measurements](../../benchmarks/packfile-durability.json)
 - **Harness:** [`apps/cli/tests/packfile_bench.rs`](../../apps/cli/tests/packfile_bench.rs)
   and [`scripts/bench/run-pack-study.mjs`](../../scripts/bench/run-pack-study.mjs)
 - **Related issues:** `#38` (Packfiles & rebuildable indexes, still open) and `#51` (longitudinal benchmark CI)
@@ -15,6 +16,23 @@
 > fanout files on a single local Windows NTFS workstation. They do not measure
 > multi-pack GC, `dits add` end-to-end overhead, network transfer, or Linux/macOS
 > packfile performance.
+
+## December 29 repeat
+
+The same standalone test ran at [revision 52c8df5c](https://github.com/byronwade/dits.byronwade.com/commit/52c8df5cc7451a5fc9b47c38069bc5cf6769e616)
+on a shared Windows NTFS workstation with an AMD Ryzen 9 5950X, Rust 1.91.1
+and Node 25.9.0. Container builds were active. Each write time is the
+median of three repetitions, in milliseconds. The packed variant makes
+one sync call for the pack and another for the index.
+
+| Input | Loose, sync per file | Loose, no sync | Pack and index | Read 64 and verify | Rebuild index |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 512 pieces, 32 MiB | 4,538.13 | 2,271.72 | 309.41 | 11.61 | 61.40 |
+| 2,000 pieces, 15.625 MiB | 13,259.82 | 6,969.51 | 152.70 | 10.08 | 59.34 |
+
+The pack writer took less time on both inputs and used more space. The
+test isolates the experimental writer. The default repository still uses
+loose objects. The original December 27 measurements follow for context.
 
 ## Environment & Method
 

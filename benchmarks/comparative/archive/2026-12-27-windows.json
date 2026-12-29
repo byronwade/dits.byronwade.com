@@ -1,0 +1,486 @@
+{
+  "meta": {
+    "profile": "ci",
+    "generated_at": "2026-12-27T18:17:45.406Z",
+    "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+    "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+    "assumptions_url": "/benchmarks#methodology",
+    "tool_versions": {
+      "git-lfs": "present",
+      "restic": "n/a",
+      "borg": "n/a",
+      "xdelta3": "n/a",
+      "dits-generic": "present",
+      "dits-facr": "present"
+    }
+  },
+  "records": [
+    {
+      "workload": "reexport",
+      "workload_label": "Re-export a finished clip",
+      "tier": "baseline",
+      "tool": "git-lfs",
+      "dataset": {
+        "bytes": 35978734,
+        "codec": "prores",
+        "label": "Re-export a finished clip"
+      },
+      "metrics": {
+        "stored_bytes": 35979324,
+        "wire_bytes": 35979324,
+        "wall_ms": 3610.4834,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": 0
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0.01,
+        "cost_egress_usd_per_1k": 3.02,
+        "upload_seconds_at_line": 5.5
+      },
+      "tool_version": "git-lfs",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": true
+    },
+    {
+      "workload": "reexport",
+      "workload_label": "Re-export a finished clip",
+      "tier": "bleeding-edge",
+      "tool": "restic",
+      "dataset": {
+        "bytes": 35978734,
+        "codec": "prores",
+        "label": "Re-export a finished clip"
+      },
+      "metrics": {
+        "stored_bytes": null,
+        "wire_bytes": null,
+        "wall_ms": null,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": null
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "restic",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": false
+    },
+    {
+      "workload": "reexport",
+      "workload_label": "Re-export a finished clip",
+      "tier": "bleeding-edge",
+      "tool": "borg",
+      "dataset": {
+        "bytes": 35978734,
+        "codec": "prores",
+        "label": "Re-export a finished clip"
+      },
+      "metrics": {
+        "stored_bytes": null,
+        "wire_bytes": null,
+        "wall_ms": null,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": null
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "borg",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": false
+    },
+    {
+      "workload": "reexport",
+      "workload_label": "Re-export a finished clip",
+      "tier": "bleeding-edge",
+      "tool": "xdelta3",
+      "dataset": {
+        "bytes": 35978734,
+        "codec": "prores",
+        "label": "Re-export a finished clip"
+      },
+      "metrics": {
+        "stored_bytes": null,
+        "wire_bytes": null,
+        "wall_ms": null,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": null
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "xdelta3",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": false
+    },
+    {
+      "workload": "reexport",
+      "workload_label": "Re-export a finished clip",
+      "tier": "dits-generic",
+      "tool": "dits-generic",
+      "dataset": {
+        "bytes": 35978734,
+        "codec": "prores",
+        "label": "Re-export a finished clip"
+      },
+      "metrics": {
+        "stored_bytes": 36260756,
+        "store_sizes": {
+          "before": {
+            "repository_bytes": 36492380,
+            "index_bytes": 266789
+          },
+          "after": {
+            "repository_bytes": 72753136,
+            "index_bytes": 273061
+          }
+        },
+        "wire_bytes": 36260756,
+        "wall_ms": 7504.5882,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": 0
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0.01,
+        "cost_egress_usd_per_1k": 3.04,
+        "upload_seconds_at_line": 5.5
+      },
+      "tool_version": "dits-generic",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": true
+    },
+    {
+      "workload": "metadata",
+      "workload_label": "Rename / metadata fix",
+      "tier": "bleeding-edge",
+      "tool": "restic",
+      "dataset": {
+        "bytes": 14306502,
+        "codec": "h264",
+        "label": "Rename / metadata fix"
+      },
+      "metrics": {
+        "stored_bytes": null,
+        "wire_bytes": null,
+        "wall_ms": null,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": null
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "restic",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": false
+    },
+    {
+      "workload": "metadata",
+      "workload_label": "Rename / metadata fix",
+      "tier": "bleeding-edge",
+      "tool": "borg",
+      "dataset": {
+        "bytes": 14306502,
+        "codec": "h264",
+        "label": "Rename / metadata fix"
+      },
+      "metrics": {
+        "stored_bytes": null,
+        "wire_bytes": null,
+        "wall_ms": null,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": null
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "borg",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": false
+    },
+    {
+      "workload": "metadata",
+      "workload_label": "Rename / metadata fix",
+      "tier": "bleeding-edge",
+      "tool": "xdelta3",
+      "dataset": {
+        "bytes": 14306502,
+        "codec": "h264",
+        "label": "Rename / metadata fix"
+      },
+      "metrics": {
+        "stored_bytes": null,
+        "wire_bytes": null,
+        "wall_ms": null,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": null
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "xdelta3",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": false
+    },
+    {
+      "workload": "metadata",
+      "workload_label": "Rename / metadata fix",
+      "tier": "dits-generic",
+      "tool": "dits-generic",
+      "dataset": {
+        "bytes": 14306502,
+        "codec": "h264",
+        "label": "Rename / metadata fix"
+      },
+      "metrics": {
+        "stored_bytes": 4596,
+        "store_sizes": {
+          "before": {
+            "repository_bytes": 14558272,
+            "index_bytes": 111802
+          },
+          "after": {
+            "repository_bytes": 14452678,
+            "index_bytes": 1612
+          }
+        },
+        "wire_bytes": 4596,
+        "wall_ms": 1471.0288,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": 100
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "dits-generic",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": true
+    },
+    {
+      "workload": "facr-regrade",
+      "workload_label": "Re-color a few frames",
+      "tier": "dits",
+      "tool": "dits-facr",
+      "dataset": {
+        "bytes": 0,
+        "codec": "synthetic",
+        "label": "FACR demo clip"
+      },
+      "metrics": {
+        "stored_bytes": null,
+        "wire_bytes": null,
+        "wall_ms": 1450.6027,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": 98.3
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "dits-facr",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": true
+    },
+    {
+      "workload": "stream",
+      "workload_label": "Edit 2s of a stream",
+      "tier": "dits",
+      "tool": "dits-facr",
+      "dataset": {
+        "bytes": 0,
+        "codec": "synthetic",
+        "label": "FACR demo clip"
+      },
+      "metrics": {
+        "stored_bytes": 815104,
+        "wire_bytes": 815104,
+        "dedup_pct": 77.7,
+        "wall_ms": 81074.5225,
+        "peak_rss_bytes": null,
+        "restore_ms": null
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0.07,
+        "upload_seconds_at_line": 0.1
+      },
+      "tool_version": "dits-facr",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": true
+    },
+    {
+      "workload": "trim",
+      "workload_label": "Trim / cut a clip",
+      "tier": "dits",
+      "tool": "dits-facr",
+      "dataset": {
+        "bytes": 14306466,
+        "codec": "h264",
+        "label": "Trim / cut a clip"
+      },
+      "metrics": {
+        "stored_bytes": 0,
+        "wire_bytes": 0,
+        "wall_ms": 116.7906,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": 100
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "dits-facr",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": true
+    },
+    {
+      "workload": "photo",
+      "workload_label": "Non-destructive photo edit",
+      "tier": "dits",
+      "tool": "dits-facr",
+      "dataset": {
+        "bytes": 96648,
+        "codec": "png",
+        "label": "Non-destructive photo edit"
+      },
+      "metrics": {
+        "stored_bytes": 0,
+        "wire_bytes": 0,
+        "wall_ms": 131.3941,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": 100
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "dits-facr",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": true
+    },
+    {
+      "workload": "grade-all",
+      "workload_label": "Color-grade the whole clip",
+      "tier": "bleeding-edge",
+      "tool": "restic",
+      "dataset": {
+        "bytes": 15106582,
+        "codec": "h264",
+        "label": "Color-grade the whole clip"
+      },
+      "metrics": {
+        "stored_bytes": null,
+        "wire_bytes": null,
+        "wall_ms": null,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": null
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 0,
+        "upload_seconds_at_line": 0
+      },
+      "tool_version": "restic",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": false
+    },
+    {
+      "workload": "grade-all",
+      "workload_label": "Color-grade the whole clip",
+      "tier": "dits-generic",
+      "tool": "dits-generic",
+      "dataset": {
+        "bytes": 15106582,
+        "codec": "h264",
+        "label": "Color-grade the whole clip"
+      },
+      "metrics": {
+        "stored_bytes": 15229867,
+        "store_sizes": {
+          "before": {
+            "repository_bytes": 14558276,
+            "index_bytes": 111803
+          },
+          "after": {
+            "repository_bytes": 29788143,
+            "index_bytes": 116195
+          }
+        },
+        "wire_bytes": 15229867,
+        "wall_ms": 8161.0833,
+        "peak_rss_bytes": null,
+        "restore_ms": null,
+        "dedup_pct": 0
+      },
+      "derived": {
+        "cost_storage_usd_yr": 0,
+        "cost_egress_usd_per_1k": 1.28,
+        "upload_seconds_at_line": 2.3
+      },
+      "tool_version": "dits-generic",
+      "run_timestamp": "2026-12-27T18:17:45.406Z",
+      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+      "machine": "win32 x64 AMD Ryzen 9 5950X 16-Core Processor",
+      "available": true
+    }
+  ],
+  "cumulative": [],
+  "scaling": []
+}
