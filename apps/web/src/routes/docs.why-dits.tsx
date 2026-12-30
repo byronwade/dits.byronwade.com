@@ -31,22 +31,22 @@ const alternatives = [
   {
     option: "Git LFS",
     chooseWhen: "Hosting compatibility and a familiar pointer workflow matter most.",
-    ditsQuestion: "Does reuse within changing binary content matter for the workload?",
+    ditsQuestion: "How much of each large file stays byte-identical after your typical edit?",
   },
   {
     option: "Xet",
-    chooseWhen: "Open Git-compatible CDC, CAS, deduplication, and large-data workflows fit the job.",
-    ditsQuestion: "Can explicit media structure and derivation add value above that substrate?",
+    chooseWhen: "You need Git-compatible storage that reuses chunks across large files.",
+    ditsQuestion: "Does separating media from metadata help on your actual files?",
   },
   {
     option: "Perforce or Unity Version Control",
     chooseWhen: "The team needs mature locks, administration, partial workspaces, and support now.",
-    ditsQuestion: "Is an open local-first format valuable enough for an early pilot?",
+    ditsQuestion: "Which parts of your project can you safely evaluate offline?",
   },
   {
     option: "LucidLink, Frame.io, or a cloud drive",
     chooseWhen: "Fast access, review, approval, or simple sharing is the primary job.",
-    ditsQuestion: "Does exact history and reproducible derivation solve a separate pain?",
+    ditsQuestion: "Can you recover the exact source files behind a reviewed version?",
   },
 ] as const;
 
@@ -56,26 +56,38 @@ function WhyDitsPage() {
       <DocPageHeader
         eyebrow="Evaluation"
         title="Why evaluate Dits?"
-        description="Dits is a focused experiment in open, local-first history for large media and asset pipelines—not a universal replacement for mature source, storage, or review systems."
+        description="A creative project can span camera files, edit decisions and code. Dits keeps their history together on your machine, so you can return to the set of files that produced a particular cut."
       />
 
-      <Callout type="warning" title="Alpha, not production-ready" className="not-prose my-6">
+      <Callout type="warning" title="Protect your originals during the alpha" className="not-prose my-6">
         Use a disposable or independently backed-up project and verify restored
-        bytes. There is no working team remote, hosted service, or production
-        support commitment.
+        bytes. The CLI is local first. Compatible source builds can receive a branch from a trusted
+        source experimentally. Hosted collaboration and network push are unavailable.
       </Callout>
 
-      <h2>The reason to try it</h2>
-
+      <h2>Go back to the files behind a cut</h2>
       <p>
-        Try Dits if your project mixes Git-shaped history with large, frequently
-        changing binary assets and you want to help test a model that can
-        eventually connect exact source to edits, dependencies, and renditions.
-        The present value is local history and storage experimentation; the
-        differentiated long-term hypothesis is reproducible asset derivation.
+        Say the client likes the timing from Tuesday and the colors from Thursday.
+        When timing and color live in separate files, you can keep the camera original,
+        the timing file and the grade in a single history. Check out Tuesday’s branch,
+        inspect what changed, then try a new combination on a separate branch.
+      </p>
+      <p>
+        Dits records the files you give it. It cannot recover the timeline from a finished
+        movie. Keep the project file, settings and scripts alongside the source.
+        The <Link to="/docs/getting-started">two-commit example</Link> shows how to
+        verify what you get back.
+      </p>
+      <h2>Look at the edit you make most often</h2>
+      <p>
+        Correcting metadata can leave the media bytes intact. A new export can change the
+        whole stream. Try both on a copy of your own material, measure how much storage the
+        next commit adds and compare the result with your current workflow.
+        The <Link to="/benchmarks" hash="media">media measurements</Link> show why the
+        same tool can produce very different results.
       </p>
 
-      <h2>The reason to wait</h2>
+      <h2>When to wait</h2>
 
       <p>
         Wait if you need reliable multi-user synchronization, enterprise policy,
@@ -87,7 +99,7 @@ function WhyDitsPage() {
       <h2>Choose for the job</h2>
 
       <div className="not-prose my-8 overflow-x-auto rounded-xl border border-border">
-        <Table>
+        <Table scrollLabel="When to choose each tool">
           <TableHeader>
             <TableRow>
               <TableHead>Option</TableHead>
@@ -99,30 +111,27 @@ function WhyDitsPage() {
             {alternatives.map((alternative) => (
               <TableRow key={alternative.option}>
                 <TableCell className="font-medium">{alternative.option}</TableCell>
-                <TableCell>{alternative.chooseWhen}</TableCell>
-                <TableCell>{alternative.ditsQuestion}</TableCell>
+                <TableCell className="min-w-48 whitespace-normal">{alternative.chooseWhen}</TableCell>
+                <TableCell className="min-w-48 whitespace-normal">{alternative.ditsQuestion}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
 
-      <h2>What Dits does not uniquely own</h2>
-
+      <h2>Why edits are part of the research</h2>
       <p>
-        Content-defined chunking, a content-addressed store, chunk-level
-        deduplication, Git integration, binary locks, streaming access, and review
-        workflows all exist elsewhere. In particular, Xet already combines Git,
-        CDC, CAS, and deduplication in an open Rust implementation.
+        Tools already exist for splitting files, storing matching pieces once and keeping a history.
+        Dits brings these together for mixed projects. The next question is whether a receiver
+        with the source can rebuild an exact result from a small, verifiable instruction.
+      </p>
+      <p>
+        <Link to="/how-it-works" hash="media-research">Selected experimental edits</Link> work
+        this way on prepared inputs. A general record of every edit, dependency and output
+        remains a design goal. Keeping the original files is still essential.
       </p>
 
-      <p>
-        Dits earns differentiation only if an explicit media and asset graph makes
-        outputs easier to reproduce, changes easier to understand, and derived
-        storage easier to manage. That claim still needs public workflow evidence.
-      </p>
-
-      <h2>A good alpha evaluation</h2>
+      <h2>How to run a useful trial</h2>
 
       <ol>
         <li>Choose disposable or independently backed-up representative data.</li>

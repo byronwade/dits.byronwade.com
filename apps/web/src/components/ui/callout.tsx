@@ -23,22 +23,22 @@ const calloutConfig: Record<CalloutType, CalloutConfig> = {
   note: {
     icon: Info,
     label: "Note",
-    className: "border-l-2 border-l-info bg-info/5 text-info",
+    className: "bg-info/5 text-info",
   },
   tip: {
     icon: Lightbulb,
     label: "Tip",
-    className: "border-l-2 border-l-brand bg-brand/5 text-brand",
+    className: "bg-brand/5 text-brand",
   },
   warning: {
     icon: TriangleAlert,
     label: "Warning",
-    className: "border-l-2 border-l-warning bg-warning/5 text-warning",
+    className: "bg-warning/5 text-warning",
   },
   important: {
     icon: CircleAlert,
     label: "Important",
-    className: "border-l-2 border-l-destructive bg-destructive/5 text-destructive",
+    className: "bg-destructive/5 text-destructive",
   },
 };
 
@@ -58,9 +58,9 @@ export function Callout({
   const { icon: Icon, label, className: toneClassName } = calloutConfig[type];
 
   return (
-    <Alert className={cn(toneClassName, className)}>
+    <Alert className={cn("gap-y-1 border-0 px-4 py-3", toneClassName, className)}>
       {/* Icon must be a direct child so Alert's grid layout engages. */}
-      <Icon />
+      <Icon aria-hidden="true" />
       <AlertTitle>{title ?? label}</AlertTitle>
       <AlertDescription className="text-foreground/80">
         {children}

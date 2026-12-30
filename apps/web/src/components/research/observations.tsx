@@ -5,7 +5,7 @@ import { labels, number, points, url } from "@/lib/research/reading";
 
 export function Pairs({ report }: { report: Study }) {
   return (
-    <Table>
+    <Table scrollLabel="Reused bytes for each input">
       <TableCaption>Reused bytes per edit. The photo is a separate fixture. Δ is the difference in percentage points.</TableCaption>
       <TableHeader>
         <TableRow>
@@ -37,7 +37,7 @@ export function Pairs({ report }: { report: Study }) {
 
 export function Comparison({ trials }: { trials: Trial[] }) {
   return (
-    <Table>
+    <Table scrollLabel="Differences by insertion point">
       <TableCaption>Paired differences in percentage points, with the photo excluded from the panel mean.</TableCaption>
       <TableHeader>
         <TableRow>

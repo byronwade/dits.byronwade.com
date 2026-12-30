@@ -1,161 +1,71 @@
-"use client";
-
-import { Link } from "@tanstack/react-router";
-
-import { useLocation } from "@tanstack/react-router";
-import { LifeBuoy, Bug } from "lucide-react";
-import { GithubIcon } from "@/components/icons/github-icon";
+import { Link, useLocation } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
+import { Wordmark } from "@/components/header";
 import { getProduct } from "@/lib/products";
+import { legalLinks } from "@/lib/navigation";
 
-const communityLinks = [
-  {
-    title: "GitHub",
-    href: "https://github.com/byronwade/dits.byronwade.com",
-    icon: GithubIcon,
-    label: "View Dits on GitHub",
-  },
-  {
-    title: "Support",
-    href: "https://github.com/byronwade/dits.byronwade.com/blob/main/SUPPORT.md",
-    icon: LifeBuoy,
-    label: "Read the Dits support guide",
-  },
-  {
-    title: "Report Issues",
-    href: "https://github.com/byronwade/dits.byronwade.com/issues/new/choose",
-    icon: Bug,
-    label: "Report an issue on GitHub",
-  },
+const repo = "https://github.com/byronwade/dits.byronwade.com";
+const projectLinks = [
+  { title: "GitHub", href: repo },
+  { title: "Report an issue", href: repo + "/issues/new/choose" },
+  { title: "Support guide", href: repo + "/blob/main/SUPPORT.md" },
+  { title: "Research agenda", href: repo + "/blob/main/RESEARCH.md" },
 ];
 
-const legalLinks = [
-  { title: "License (Apache-2.0 / MIT)", href: "/license" }, // AGENTS.md: Non-breaking spaces
-  { title: "Privacy Policy", href: "/privacy" },
-  { title: "Contact", href: "/contact" },
-];
-
-/**
- * Footer component — product-aware: the Documentation and Resources columns
- * follow the active product (media vs. AI), derived from the path so the footer
- * stays prop-less. Community + legal are shared across both surfaces.
- *
- * AGENTS.md guidelines:
- * - MUST: Links are links (using <a>/<Link>)
- * - MUST: Visible focus rings on interactive elements
- * - MUST: Icon-only buttons have descriptive aria-label (icons have text labels here)
- * - MUST: Use non-breaking spaces where appropriate
- * - MUST: Decorative icons are aria-hidden
- */
 export function Footer() {
-  const pathname = useLocation({ select: (location) => location.pathname });
-  const product = getProduct(pathname);
-
+  const product = getProduct(useLocation({ select: (location) => location.pathname }));
   return (
-    <footer className="border-t border-border bg-card" role="contentinfo">
-      <div className="container py-12 md:py-16">
-        <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-          <div className="col-span-2 md:col-span-1">
-            <Link
-              to={product.home}
-              preload={false}
-              className="flex w-fit items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              aria-label={`${product.name} - Go to homepage`}
-            >
-              <img
-                src="/dits.png"
-                alt="Dits Logo"
-                width={32}
-                height={32}
-                className="h-8 w-8 object-contain"
-              />
-              <span className="font-bold text-foreground">{product.name}</span>
-            </Link>
-            <p className="mt-4 text-sm text-muted-foreground">
+    <footer className="site-footer bg-muted/45">
+      <div className="site-width py-12 md:py-16">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+          <div className="col-span-full lg:col-span-1">
+            <Wordmark product={product} />
+            <p className="mt-3 max-w-72 text-sm leading-6 text-muted-foreground">
               {product.id === "ai"
-                ? "A research track exploring how Dits could version models, datasets, and derived research artifacts. Not a separate shipped product."
-                : "Open, local-first version control for cinema, virtual production, game worlds, and large binary pipelines. Local alpha today; collaboration on the roadmap."}
+                ? "Research on model and dataset history. AI workflows are still proposals."
+                : "Open-source, local-first version control for large media, game assets and code."}
             </p>
-            <p className="mt-3 text-sm">
-              <a
-                href="https://github.com/byronwade/dits.byronwade.com/blob/main/RESEARCH.md"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                Research agenda
-              </a>
-            </p>
+            <p className="mt-5 font-mono text-xs text-muted-foreground">v0.1.5 alpha · Apache-2.0 / MIT</p>
           </div>
-          <div>
-            <h4 className="font-semibold text-foreground mb-4" id="footer-docs">Documentation</h4>
-            <ul className="space-y-2 text-sm" aria-labelledby="footer-docs">
-              {product.footer.documentation.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    to={link.href}
-                    preload={false}
-                    className="inline-block rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    {link.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-semibold text-foreground mb-4" id="footer-resources">Resources</h4>
-            <ul className="space-y-2 text-sm" aria-labelledby="footer-resources">
-              {product.footer.resources.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    to={link.href}
-                    preload={false}
-                    className="inline-block rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    {link.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-semibold text-foreground mb-4" id="footer-community">Community</h4>
-            <ul className="space-y-2 text-sm" aria-labelledby="footer-community">
-              {communityLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    to={link.href}
-                    preload={false}
-                    className="inline-flex items-center gap-2 rounded py-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${link.label} (opens in new tab)`}
-                  >
-                    {/* AGENTS.md: Decorative icons are aria-hidden, text labels provided */}
-                    {link.icon && <link.icon className="h-4 w-4" aria-hidden="true" />}
-                    {link.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {[
+            {
+              title: product.id === "ai" ? "Research" : "Documentation",
+              links: product.footer.documentation,
+            },
+            { title: "Explore", links: product.footer.resources },
+            { title: "Project", links: projectLinks },
+          ].map(({ title, links }) => (
+            <nav aria-label={title + " links"} key={title}>
+              <h2 className="mb-2 text-sm font-medium">{title}</h2>
+              <ul>
+                {links.map(({ title: name, href }) => (
+                  <li key={href}>
+                    {href.startsWith("https:") ? (
+                      <a href={href} target="_blank" rel="noopener noreferrer">
+                        {name}
+                        <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                        <span className="sr-only">(opens in a new tab)</span>
+                      </a>
+                    ) : (
+                      <Link to={href} preload={false}>
+                        {name}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
         </div>
-        <div className="mt-8 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-4">
-          <nav className="flex flex-wrap gap-4 text-sm text-muted-foreground" aria-label="Legal">
-            {legalLinks.map((link) => (
-              <Link
-                key={link.href}
-                to={link.href}
-                preload={false}
-                className="rounded px-1 py-1 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                {link.title}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 text-sm text-muted-foreground">
+          <p>© {new Date().getFullYear()} Dits</p>
+          <nav aria-label="Legal" className="flex gap-5">
+            {[...legalLinks, { title: "Contact", href: "/contact" }].map((item) => (
+              <Link key={item.href} to={item.href} preload={false}>
+                {item.title}
               </Link>
             ))}
           </nav>
-          <p className="text-xs timecode text-muted-foreground">
-            DITS v0.1.5 ALPHA · FORMAT V1 · APACHE-2.0 / MIT · &copy;&nbsp;{new Date().getFullYear()}
-          </p>
         </div>
       </div>
     </footer>

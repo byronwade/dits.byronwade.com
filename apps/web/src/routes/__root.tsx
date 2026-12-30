@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 import { ErrorBoundary } from "@/components/error-boundary";
 import NotFound from "@/components/not-found";
 import { ThemeProvider, themeScript } from "@/components/theme-provider";
+import { alphaScript } from "@/components/alpha-banner";
 import { ThemeHotkey } from "@/components/theme-toggle";
 import { safeJsonLd } from "@/lib/safe-json-ld";
 import { generateOrganizationSchema, generateSoftwareApplicationSchema, generateSoftwareSourceCodeSchema, generateWebSiteSchema } from "@/lib/seo";
 import "@/styles/fonts.css";
 import "@/styles/globals.css";
+import "@/styles/marketing.css";
 
 const schemas = [
   ["organization-schema", generateOrganizationSchema()],
@@ -54,7 +56,7 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript + ";" + alphaScript }} />
         {schemas.map(([id, schema]) => <script key={id} id={id} type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }} />)}
       </head>
       <body className="antialiased min-h-screen bg-background">

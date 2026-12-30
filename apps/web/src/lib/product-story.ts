@@ -94,33 +94,33 @@ export const MEASURED_BENCHMARKS = [
 
 export const CORE_FAQS = [
   {
-    question: "What is Dits?",
+    question: "What does Dits keep?",
     answer:
-      "Dits is an open, local-first version-control system for large media and asset pipelines. The current alpha focuses on exact local history and chunked content-addressed storage.",
+      "Each commit records a set of files. You can revisit an earlier version of a scene, including its source footage, scripts and settings, as long as you included those files in that commit.",
   },
   {
-    question: "Who is it for first?",
+    question: "Who is the alpha for?",
     answer:
-      "The initial wedge is small and mid-sized game and virtual-production teams that already use Git-shaped workflows beside large binary assets. Post-production and VFX are the next expansion path.",
+      "Game and virtual production teams are the first audience. A scene might depend on a large model, a small script and several textures. Dits lets you record those changes together on your machine.",
+  },
+  {
+    question: "Is Dits safe for my only copy?",
+    answer:
+      "No. Use a disposable project or keep an independent backup. A local repository and its working folder can both be lost with the same drive. Verify the files you restore before relying on the result.",
+  },
+  {
+    question: "Does Dits replace Git?",
+    answer:
+      "For a project made mostly of source code, Git may already do what you need. Dits is worth evaluating when large binary assets change alongside that code. Try the same edit and restore on a copy before changing your workflow.",
   },
   {
     question: "How is this different from Git LFS or Xet?",
     answer:
-      "Git LFS externalizes whole large objects, while Dits chunks binary content. Xet already combines Git, content-defined chunking, a CAS, and deduplication, so those primitives are not Dits's unique claim. Dits is betting on connecting exact history to explicit media edits, dependencies, and renditions.",
-  },
-  {
-    question: "Can my team push and pull today?",
-    answer:
-      "Not as a team workflow. Network push, the separate fetch command, and network clone are disabled. Experimental source builds can receive one branch with sync or pull, by fast-forward only, from a trusted local or HTTP(S) source. push accepts local paths only. P2P fails closed. dits serve has no authentication and binds to 127.0.0.1 by default.",
-  },
-  {
-    question: "Is Dits safe for production?",
-    answer:
-      "No. Dits is alpha software. Try it on disposable or independently backed-up projects, verify checkout results, and report failures with reproducible fixtures.",
+      "Git LFS uses pointers to whole files. Dits splits large binary files into chunks, so two versions can share identical pieces. Xet also uses content-defined chunks. The useful comparison is how much data each approach stores and how reliably it restores your own files.",
   },
   {
     question: "Is Dits open source?",
     answer:
-      "Yes. The repository is dual-licensed under Apache-2.0 OR MIT. The intended model keeps the local engine, durable format, and core protocol open.",
+      "Yes. The repository offers a choice of Apache-2.0 or MIT. You can inspect the source, build the CLI and read both license texts in the repository.",
   },
 ] as const;

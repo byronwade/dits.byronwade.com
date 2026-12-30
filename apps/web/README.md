@@ -10,7 +10,7 @@ TanStack Start renders the site on **one Cloudflare Worker**, `dits-byronwade-co
 Browser ──► Cloudflare static assets     dist/client (CSS, JS, fonts, WASM)
         └─► Cloudflare Worker           dist/server (TanStack Start SSR)
                 ├─ file routes + head metadata + nested layouts
-                └─ server functions ──► committed benchmark JSON
+                └─ server functions ──► committed benchmarks and verified public research
 
 Playground ──► lazy React module ──► dits-wasm ──► dits-core
                                      browser only; files stay on the device
@@ -25,9 +25,12 @@ Playground ──► lazy React module ──► dits-wasm ──► dits-core
 | `src/start.ts` | Response security headers and public HTML caching |
 | `src/lib/metadata.ts` | Titles, descriptions, canonical URLs, social and robots metadata |
 | `src/lib/seo.ts` | Framework-independent metadata and JSON-LD helpers |
-| `src/lib/benchmarks.ts` | Start server functions; bundle evidence into the Worker |
+| `src/lib/navigation.ts` | Product links, active destinations and local search, including CLI queries |
+| `src/lib/benchmarks.ts` | Bundle measurements and public research into the Worker |
+| `src/lib/home-evidence.ts` | Select matched measurements and current published editions for the homepage |
 | `src/components/` | Shared design-system components and documentation chrome |
 | `src/styles/globals.css` | Tailwind v4, semantic design tokens, light/dark/AI themes |
+| `src/styles/marketing.css` | Responsive navigation, marketing pages, diagrams and shared reading styles |
 | `src/wasm/dits/` | Committed generated JS, types, and WASM |
 | `public/` | Images, manifest, benchmark artifacts, `llms.txt`, sitemap, robots policy |
 | `tests/route-contract.json` | Migration contract: every original URL, title, description, redirect |
@@ -50,13 +53,23 @@ Vite uses Cloudflare's local runtime. No Cloudflare login or secret is needed fo
 | `npm run dev` | Vite development server with the local Worker runtime |
 | `npm run test:ci` | Strict TypeScript check, no emitted files |
 | `npm run lint` | ESLint, with zero warnings allowed |
-| `npm test` | Metadata, structured data, and response-policy regressions |
+| `npm test` | Navigation, search, benchmark calculations, research summaries, metadata and response policies |
 | `npm run build` | Production client assets and Cloudflare Worker bundle |
 | `npm run preview` / `npm start` | Serve the production build locally |
-| `npm run test:smoke -- http://127.0.0.1:4173` | Check all 107 routes, metadata, redirects, assets, CSP, and 404 handling against a running preview |
+| `npm run test:smoke -- http://127.0.0.1:4173` | Check 107 routes, shared navigation, homepage evidence links, redirects, assets, metadata, CSP and 404 handling |
 | `npm run build:wasm` | Rebuild the browser engine from the standalone Rust wrapper |
 
 Run dev or build after adding routes to refresh the generated route types. Build before preview; stop preview when finished. The smoke check does not start or stop a server itself.
+
+## Reviewing the public site
+
+Check the built site in light and dark themes at desktop and phone widths, including 390 and 320 pixels. Use the keyboard with reduced motion enabled.
+
+- Open Product and Resources by keyboard and pointer. Tab through their links, use the arrow keys and check that Escape returns focus to the trigger. Resize with a panel open and confirm that the mobile menu works.
+- Open Search site with Ctrl+K or Command+K. Try `dits restore`, an unknown query and Clear search. Follow a result and check the active page. The index stays in the browser.
+- Compare the homepage chart with the linked raw records. The chart compares added repository bytes with a full second copy of the edited file. The original table retains the runner’s rounded savings percentage, which can hide small amounts of overhead.
+- Check each research link against the current public edition. Keep the proposed question separate from completed results and retain negative results. The homepage reads the verified public catalog through the server function.
+- On the playground, try an empty file, a valid file, another chunking profile and a reset. Verify that errors can be dismissed or retried.
 
 ## WASM playground
 

@@ -1,98 +1,116 @@
+import { ArrowRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import type { BenchmarkEntry, BenchmarkHistory, BenchmarkRun } from "@/lib/benchmarks-types";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import type { loadHomeEvidence } from "@/lib/benchmarks";
+import type { MediaEdits } from "@/lib/home-evidence";
 
-function formatNumber(value: number) {
-  if (!Number.isFinite(value)) return "—";
-  return value >= 100 ? value.toFixed(0) : value.toFixed(1);
+const format = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+const bytes = (value: number) => format.format(value) + " B";
+
+export function EditComparison({ edits }: { edits: MediaEdits }) {
+  return (
+    <ul className="space-y-6">
+      {edits.map(({ id, title, size, added, change, changeLabel }) => (
+        <li key={id}>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <span className="font-medium">{title}</span>
+            <strong className="font-mono text-lg font-medium tracking-tight tabular-nums sm:text-xl">
+              {changeLabel}
+            </strong>
+          </div>
+          <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className={change < 0 ? "h-full bg-brand" : "h-full bg-muted-foreground"}
+              style={{ width: Math.min(100, Math.abs(change)) + "%" }}
+            />
+          </div>
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground tabular-nums">
+            <span>Full copy {bytes(size)}</span>
+            <span>Added {bytes(added)}</span>
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
-function formatValue(unit: string, value: number) {
-  if (unit === "mb_per_s") return `${formatNumber(value)} MiB/s`;
-  if (unit === "ops_per_s") return `${formatNumber(value)} ops/s`;
-  if (unit === "ms") return `${formatNumber(value)} ms`;
-  if (unit === "chunks") return `${formatNumber(value)} chunks`;
-  return `${formatNumber(value)}`;
-}
-
-function pick(run: BenchmarkRun | null, name: string) {
-  return run?.results?.find((r) => r.name === name) ?? null;
-}
-
-function keyFor(result: { suite: string; name: string; unit: string }) {
-  return `${result.suite}|${result.name}|${result.unit}`;
-}
-
-function deltaPercent(
-  history: BenchmarkHistory | null,
-  current: BenchmarkEntry,
-) {
-  const key = keyFor(current);
-  const list = history?.benchmarks?.[key];
-  if (!list || list.length < 2) return null;
-  const currentTs = current.timestamp ?? "";
-  const previous = [...list].reverse().find((x) => String(x.timestamp) < String(currentTs));
-  if (!previous) return null;
-  if (!Number.isFinite(previous.value) || previous.value === 0) return null;
-  return ((current.value - previous.value) / previous.value) * 100;
-}
-
-export function BenchmarksHighlights({ run, history }: { run: BenchmarkRun | null; history: BenchmarkHistory | null }) {
-
-  const highlights = [
-    pick(run, "FastCDC stream (32 MiB)") ?? pick(run, "FastCDC chunk (32 MiB)"),
-    pick(run, "BLAKE3 hash (1 MiB)"),
-    pick(run, "add+commit+checkout 32 MiB") ?? pick(run, "getBinaryPath"),
-  ].filter(Boolean) as BenchmarkEntry[];
-
-  if (!run || highlights.length === 0) return null;
-
-  const when = run.meta.timestamp
-    ? new Date(run.meta.timestamp).toLocaleDateString()
-    : null;
+export function BenchmarksHighlights({
+  evidence,
+}: {
+  evidence: Awaited<ReturnType<typeof loadHomeEvidence>>;
+}) {
+  const { example, edits, environment } = evidence;
 
   return (
-    <div className="mt-10">
-      <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
-        <Badge variant="secondary">Benchmarks</Badge>
-        <span className="text-xs">
-          Latest: {when ?? "—"} ·{" "}
-          <Link
-            to="/benchmarks"
-            className="underline underline-offset-4 hover:text-foreground"
-          >
-            View all
-          </Link>
-        </span>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {highlights.map((h) => {
-          const d = deltaPercent(history, h);
-          return (
-            <Card key={`${h.suite}:${h.name}`} className="cinema-bezel rounded-xl bg-card/75">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">{h.name}</CardTitle>
-                <CardDescription className="timecode text-[11px]">{h.suite}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex items-baseline gap-2">
-                  <div className="timecode text-xl font-semibold text-foreground">
-                    {formatValue(h.unit, h.value)}
+    <section className="bg-muted/40" id="benchmarks" aria-labelledby="cost-heading">
+      <div className="site-width chapter">
+        <div className="grid items-start gap-10 lg:grid-cols-[0.96fr_1.04fr] lg:gap-24">
+          <div>
+            <p className="section-label">Local benchmarks</p>
+            <h2 className="section-title" id="cost-heading">
+              What does a second version cost?
+            </h2>
+            {example ? (
+              <>
+                <p className="page-lede">
+                  In one generated MP4, we changed the metadata padding around 16 MiB of data. Dits kept the
+                  media intact. We checked out the new file and compared every byte.
+                </p>
+                <dl className="test-readout">
+                  <div>
+                    <dt>New media chunks</dt>
+                    <dd>{format.format(example.chunks)}</dd>
                   </div>
-                  {d !== null ? (
-                    <span className="timecode text-xs text-brand">
-                      ({d > 0 ? "+" : ""}
-                      {formatNumber(d)}%)
-                    </span>
-                  ) : null}
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
+                  <div>
+                    <dt>Object store growth</dt>
+                    <dd>{bytes(example.bytes)}</dd>
+                  </div>
+                  <div>
+                    <dt>Time to add the edit</dt>
+                    <dd>{format.format(example.time)} ms</dd>
+                  </div>
+                </dl>
+                <p className="evidence-source">
+                  One run · {example.platform} {example.arch} · {example.cpu.trim()} · {example.date} ·{" "}
+                  {example.commit.slice(0, 12)} ·{" "}
+                  <a href="/benchmarks/latest.json" download>
+                    Raw MP4 test
+                  </a>
+                </p>
+              </>
+            ) : (
+              <p className="reading-copy">
+                The MP4 measurements are incomplete. Check the full benchmark record.
+              </p>
+            )}
+          </div>
+          {edits.length > 0 && (
+            <figure className="min-w-0">
+              <figcaption className="mb-6">
+                <h3 className="step-title">How does it compare with a full copy?</h3>
+                <p className="reading-copy">
+                  Each bar shows how much more or less space a second commit used than a full copy of the
+                  edited file. A fresh export can rewrite every chunk.
+                </p>
+              </figcaption>
+              <EditComparison edits={edits} />
+              <p className="evidence-source">
+                Dits generic chunking · {environment.machine} · {environment.date} ·{" "}
+                {environment.commit.slice(0, 12)} ·{" "}
+                <a href="/benchmarks/comparative/ci-latest.json" download>
+                  Raw comparisons
+                </a>
+              </p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                These tests include new history and any increase in the index. The percentages use the exact
+                byte counts shown above.
+              </p>
+            </figure>
+          )}
+        </div>
+        <Link to="/benchmarks" className="text-link mt-6" preload={false}>
+          Compare all workloads and methods <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
       </div>
-    </div>
+    </section>
   );
 }

@@ -95,7 +95,7 @@ Get-FileHash path/to/file -Algorithm SHA256  # PowerShell`}
         only. Do not expose it to the internet or an untrusted LAN.
       </Callout>
 
-      <h2>CLI telemetry</h2>
+      <h2 id="cli-telemetry">CLI telemetry</h2>
       <p>
         CLI telemetry is disabled by default. When explicitly enabled, the current
         client records a limited command event: command name, argument count, flag

@@ -101,19 +101,19 @@
   --secondary: oklch(0.967 0.004 90);
   --secondary-foreground: oklch(0.235 0.006 72);
   --muted: oklch(0.963 0.004 90);
-  --muted-foreground: oklch(0.553 0.01 75);
+  --muted-foreground: oklch(0.505 0.01 75);
   --accent: oklch(0.963 0.004 90);
   --accent-foreground: oklch(0.235 0.006 72);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.51 0.2 27.325);
   --border: oklch(0.92 0.004 85);
   --input: oklch(0.92 0.004 85);
-  --brand: oklch(0.6 0.17 148);
+  --brand: oklch(0.48 0.13 148);
   --brand-foreground: oklch(0.99 0.002 95);
   --brand-muted: oklch(0.96 0.03 148);
   --success: var(--brand);
   --success-foreground: oklch(0.99 0.002 95);
-  --warning: oklch(0.78 0.16 75);
-  --warning-foreground: oklch(0.26 0.05 70);
+  --warning: oklch(0.5 0.12 69);
+  --warning-foreground: oklch(0.99 0.002 95);
   --ring: var(--brand);
   --chart-1: var(--brand);
   --chart-2: oklch(0.556 0.01 75);
@@ -137,7 +137,7 @@
   /* Restored semantic tokens */
   --card-border: oklch(0.90 0.008 95);
   --destructive-foreground: oklch(0.985 0 0);
-  --info: oklch(0.68 0.14 233);
+  --info: oklch(0.475 0.11 233);
   --info-foreground: oklch(0.985 0 0);
   --glow-color: oklch(0.51 0.11 128);
 }
@@ -665,7 +665,7 @@ textarea {
 }
 
 .prose blockquote {
-  @apply border-l-2 border-brand bg-muted/40 rounded-r-md pl-4 pr-4 py-2 my-4 text-muted-foreground;
+  @apply my-4 rounded-lg bg-muted/40 px-4 py-3 text-muted-foreground;
 }
 
 .prose code:not(pre code) {
@@ -977,7 +977,7 @@ textarea {
    distinct accent without any per-component branching.
    ========================================================================== */
 .theme-ai {
-  --brand: oklch(0.58 0.2 264);
+  --brand: oklch(0.5 0.18 264);
   --brand-muted: oklch(0.95 0.035 264);
   --success: var(--brand);
   --ring: var(--brand);

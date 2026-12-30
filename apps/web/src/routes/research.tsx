@@ -8,13 +8,13 @@ import { ResearchNav } from "@/components/research/nav";
 
 function ResearchLayout() {
   return (
-    <div className="min-h-screen bg-background pt-16 text-foreground" data-research-revision={catalog.revision}>
-      <Header inlineNotice />
-      <main id="main-content">
-        <div className="border-b border-border bg-muted/30">
-          <div className="container">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-1 py-2 sm:py-0">
-              <Link to="/research" className="flex items-center gap-2 py-2 text-sm font-semibold">
+    <div className="min-h-screen bg-background text-foreground" data-research-revision={catalog.revision}>
+      <Header />
+      <main id="main-content" tabIndex={-1} className="research-layout min-w-0 focus:outline-none">
+        <div className="border-b border-border">
+          <div className="site-width">
+            <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 py-2 sm:py-0">
+              <Link to="/research" className="hidden min-h-11 items-center gap-2 text-base font-medium md:flex">
                 <BookOpenText className="size-4 text-brand" aria-hidden="true" /> Dits research
               </Link>
               <Suspense>
@@ -23,8 +23,8 @@ function ResearchLayout() {
             </div>
           </div>
         </div>
-        <div className="container">
-          <div className="mx-auto max-w-6xl pb-20">
+        <div className="site-width">
+          <div className="pb-20">
             <Outlet />
           </div>
         </div>

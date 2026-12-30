@@ -16,7 +16,7 @@ export const researchMetadata = (slug: string, title: string, description: strin
 
 export function Heading({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="max-w-3xl pb-9 pt-12 sm:pb-12 sm:pt-16">
+    <div className="research-heading">
       <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
       <p className="mt-4 text-pretty text-lg leading-8 text-muted-foreground">{children}</p>
     </div>
@@ -25,8 +25,8 @@ export function Heading({ title, children }: { title: string; children: ReactNod
 
 export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-20 space-y-5 border-t border-border py-9">
-      <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+    <section id={id} className="scroll-mt-20 space-y-5 border-t border-border py-10 sm:py-14">
+      <h2 className="step-title">{title}</h2>
       {children}
     </section>
   );

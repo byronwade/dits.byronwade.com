@@ -3,6 +3,8 @@
 import * as React from "react";
 import { Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { useCopyText } from "@/lib/use-copy-text";
 
 interface CodeBlockProps {
     code: string;
@@ -63,7 +65,7 @@ export function CodeBlock({
     language = "bash",
     className,
 }: CodeBlockProps) {
-    const [copied, setCopied] = React.useState(false);
+    const { copy, status } = useCopyText(code);
     const element = React.useRef<HTMLDivElement>(null);
     const [highlighted, setHighlighted] = React.useState<{ code: string; language: string; html: string } | null>(null);
     React.useEffect(() => {
@@ -84,62 +86,38 @@ export function CodeBlock({
     }, [code, language]);
     const highlightedCode = highlighted?.code === code && highlighted.language === language ? highlighted.html : escapeHtml(code);
 
-    const handleCopy = async () => {
-        await navigator.clipboard.writeText(code);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-    };
-
     return (
         <div
             ref={element}
             className={cn(
-                "not-prose group relative my-0 overflow-x-auto rounded-lg text-sm leading-relaxed",
+                "code-sample not-prose grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start rounded-lg border border-[var(--code-border)] bg-[var(--code-background)] text-sm leading-relaxed",
                 className
             )}
-            style={{
-                backgroundColor: "var(--code-background)",
-                border: "1px solid var(--code-border)",
-                margin: 0,
-            }}
         >
-            <button
-                type="button"
-                onClick={handleCopy}
-                className={cn(
-                    "absolute top-2 right-2 z-10",
-                    "flex items-center gap-1.5 rounded px-2 py-1 text-xs",
-                    "transition-opacity duration-200",
-                    copied
-                        ? "bg-primary/20 text-primary opacity-100"
-                        : "bg-muted/70 text-muted-foreground opacity-0 hover:bg-muted hover:text-foreground group-hover:opacity-100"
-                )}
-                aria-label={copied ? "Copied!" : "Copy code"}
-            >
-                {copied ? (
-                    <>
-                        <Check className="h-3 w-3" />
-                        <span>Copied!</span>
-                    </>
-                ) : (
-                    <>
-                        <Copy className="h-3 w-3" />
-                        <span>Copy</span>
-                    </>
-                )}
-            </button>
-
             <pre
-                className="m-0 overflow-x-auto px-4 py-0.5 font-mono text-sm leading-relaxed"
-                style={{
-                    backgroundColor: "transparent",
-                }}
+                tabIndex={0}
+                aria-label="Code sample"
+                className="m-0 overflow-x-auto rounded-lg bg-transparent px-4 py-3 font-mono text-sm leading-relaxed"
             >
                 <code
                     className={`hljs language-${language}`}
                     dangerouslySetInnerHTML={{ __html: highlightedCode }}
                 />
             </pre>
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={copy}
+                className="mt-0.5 mr-1 size-11 text-[var(--code-foreground)] hover:bg-[var(--code-border)] hover:text-[var(--code-foreground)]"
+                aria-label={status === "copied" ? "Code copied" : "Copy code"}
+            >
+                {status === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            </Button>
+            <p role="status" className={status === "manual" ? "col-span-full px-4 pb-3 text-sm text-[var(--code-foreground)]" : "sr-only"}>
+                {status === "manual" && "Clipboard unavailable. Select the code above and copy it manually."}
+                {status === "copied" && "Code copied."}
+            </p>
         </div>
     );
 }

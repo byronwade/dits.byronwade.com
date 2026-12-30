@@ -24,8 +24,26 @@ for (const route of routes) {
   } else {
     const body = await response.text();
     assert.doesNotMatch(body, /\u00c2\u00b7|\u00e2\u20ac[\u201c\u201d]/, `${route.path}: UTF-8 punctuation`);
+    const leftAccent = /\bborder-(?:l|s)-(?:\d+|brand|warning|destructive|info)\b/;
+    assert.doesNotMatch(body, leftAccent, `${route.path}: unexpected left accent bar`);
     if (route.path === "/") home = body;
+    if (route.path === "/docs/architecture/security") {
+      assert.ok(body.includes('id="cli-telemetry"'), "Privacy and CLI reference must link to a server-rendered section");
+    }
     assert.match(body, /<html[^>]*lang="en"/, route.path);
+    const header = body.match(/<header\b[^>]*class="site-header[^"]*"[^>]*>([\s\S]*?)<\/header>/)?.[1];
+    assert.ok(header, `${route.path}: shared site header`);
+    assert.match(header, /aria-label="Search site"/, route.path);
+    assert.match(header, /aria-label="Open navigation menu"/, route.path);
+    assert.match(header, /href="\/download"/, route.path);
+    assert.match(body, /href="#main-content"/, route.path);
+    if (!route.path.startsWith("/ai")) {
+      const mainNav = header.match(/<nav aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+      assert.ok(mainNav, `${route.path}: main navigation`);
+      for (const href of ["/docs", "/research", "/playground", "/benchmarks", "/docs/why-dits", "/contact"]) {
+        assert.ok(mainNav.includes(`href="${href}"`), `${route.path}: navigation link to ${href}`);
+      }
+    }
     assert.match(body, /id="main-content"/, route.path);
     if (route.title) assert.ok(body.includes(escape(route.title)), `${route.path}: title`);
     if (route.description) assert.ok(body.includes(escape(route.description)), `${route.path}: description`);
@@ -42,6 +60,22 @@ for (const route of routes) {
   }
   console.log(`${route.status} ${route.path}${route.redirect ? ` -> ${route.redirect}` : ""}`);
 }
+// Check visible content, not just the loader payload or shared navigation.
+const homepage = home.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
+assert.ok(homepage, "Missing homepage content");
+const catalog = JSON.parse(await readFile(new URL("../src/lib/research/catalog.json", import.meta.url), "utf8"));
+const editions = new Map(catalog.editions.map((entry) => [entry.report.id, entry]));
+for (const [id, edition] of editions) {
+  if (edition.report.status === "withdrawn") continue;
+  const href = "/research/" + id + "/v/" + edition.version;
+  assert.ok(homepage.includes('href="' + href + '"'), "Missing current research link for " + id);
+}
+for (const id of ["features", "benchmarks", "research", "recipes"]) {
+  assert.ok(homepage.includes('id="' + id + '"'), "Missing homepage section " + id);
+}
+assert.ok(homepage.includes('href="/benchmarks/latest.json"'), "Missing measurement source");
+assert.ok(homepage.includes('href="/benchmarks/comparative/ci-latest.json"'), "Missing comparison source");
+
 const missing = await fetch(new URL("/this-route-does-not-exist", base));
 assert.equal(missing.status, 404);
 checkHeaders(missing);

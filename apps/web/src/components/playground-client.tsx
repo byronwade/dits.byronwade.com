@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import init, { chunk as wasmChunk, Profile } from "@/wasm/dits/dits_wasm.js";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Upload,
@@ -24,11 +25,11 @@ type ChunkRow = {
   isNew: boolean;
 };
 
-const PROFILES: { key: keyof typeof Profile; label: string; sizes: string }[] = [
-  { key: "Demo", label: "Demo", sizes: "1 / 4 / 16 KB" },
-  { key: "Project", label: "Project", sizes: "4 / 16 / 64 KB" },
-  { key: "Default", label: "Default", sizes: "16 / 64 / 256 KB" },
-  { key: "Media", label: "Media", sizes: "64 / 256 KB / 1 MB" },
+const PROFILES: { key: keyof typeof Profile; label: string; sizes: string; tip: string }[] = [
+  { key: "Demo", label: "Demo", sizes: "1 / 4 / 16 KiB", tip: "Demo aims for 4 KiB chunks so small text edits are easier to see." },
+  { key: "Project", label: "Project", sizes: "4 / 16 / 64 KiB", tip: "Project aims for 16 KiB chunks for scripts, settings and project files." },
+  { key: "Default", label: "Default", sizes: "16 / 64 / 256 KiB", tip: "Default aims for 64 KiB chunks. This is the general CLI profile." },
+  { key: "Media", label: "Media", sizes: "64 KiB / 256 KiB / 1 MiB", tip: "Media aims for 256 KiB chunks. Short samples may fit in just one." },
 ];
 
 // A sample big and varied enough to produce many chunks under the Demo profile,
@@ -53,10 +54,10 @@ function ensureWasm() {
   return wasmReady;
 }
 
-function hueFor(hash: string): number {
+function chunkColor(hash: string): string {
   let h = 0;
   for (let i = 0; i < 8; i++) h = (h * 31 + hash.charCodeAt(i)) % 360;
-  return h;
+  return "var(--chart-" + (h % 5 + 1) + ")";
 }
 
 function toByteNumber(v: number | bigint): number {
@@ -85,7 +86,7 @@ type Ledger = {
 
 export function PlaygroundClient() {
   const [ready, setReady] = useState(false);
-  const [initError, setInitError] = useState<string | null>(null);
+  const [initError, setInitError] = useState(false);
   const [mode, setMode] = useState<"text" | "file">("text");
   const [text, setText] = useState(SAMPLE);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -100,6 +101,16 @@ export function PlaygroundClient() {
     history: [],
   });
   const [justSaved, setJustSaved] = useState(false);
+  const [fileError, setFileError] = useState("");
+  const [reading, setReading] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const fileRequest = useRef(0);
+  const saveTimeout = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => {
+    fileRequest.current++;
+    window.clearTimeout(saveTimeout.current);
+  }, []);
 
   // The "store" — chunk hashes recorded by a prior version in this browser session.
   // Anything not in here is new to this local in-memory store.
@@ -109,7 +120,7 @@ export function PlaygroundClient() {
     let alive = true;
     ensureWasm()
       .then(() => alive && setReady(true))
-      .catch((e) => alive && setInitError(String(e)));
+      .catch(() => alive && setInitError(true));
     return () => {
       alive = false;
     };
@@ -140,10 +151,11 @@ export function PlaygroundClient() {
   useEffect(() => {
     if (!ready) return;
     if (mode === "text") {
-      const data = new TextEncoder().encode(text);
       const t = setTimeout(() => {
+        const data = new TextEncoder().encode(text);
         setBytes(data);
         recompute(data, profileKey);
+        setEditing(false);
       }, 160);
       return () => clearTimeout(t);
     }
@@ -152,26 +164,40 @@ export function PlaygroundClient() {
   }, [text, profileKey, ready, mode]);
 
   const resetSession = useCallback(() => {
+    fileRequest.current++;
+    setReading(false);
+    setEditing(false);
+    setFileError("");
+    setJustSaved(false);
+    setFileName(null);
+    setBytes(new Uint8Array());
+    setChunks([]);
     store.current = new Set();
     setLedger({ saves: 0, newBytes: 0, reusedBytes: 0, history: [] });
   }, []);
 
-  const loadFile = useCallback(
-    async (file: File) => {
-      if (file.size > MAX_BYTES) {
-        setInitError(`That file is ${formatBytes(file.size)} — over the ${formatBytes(MAX_BYTES)} demo cap. Try a smaller one.`);
-        return;
-      }
-      setInitError(null);
-      const buf = new Uint8Array(await file.arrayBuffer());
-      resetSession();
-      setMode("file");
+  const loadFile = async (file: File) => {
+    const request = ++fileRequest.current;
+    setReading(false);
+    setFileError("");
+    if (file.size === 0 || file.size > MAX_BYTES) {
+      setFileError(file.size ? "Choose a file no larger than 50 MiB." : "Choose a file that contains data.");
+      return;
+    }
+    setReading(true);
+    try {
+      const data = new Uint8Array(await file.arrayBuffer());
+      if (request !== fileRequest.current) return;
       setFileName(file.name);
-      setBytes(buf);
-      recompute(buf, profileKey);
-    },
-    [profileKey, recompute, resetSession],
-  );
+      setJustSaved(false);
+      setBytes(data);
+      recompute(data, profileKey);
+    } catch {
+      if (request === fileRequest.current) setFileError("Couldn’t read this file. Try selecting it again.");
+    } finally {
+      if (request === fileRequest.current) setReading(false);
+    }
+  };
 
   // Exact local object-store accounting for the current unsaved version.
   const pending = useMemo(() => {
@@ -220,7 +246,8 @@ export function PlaygroundClient() {
     // Mark everything as known now (no longer "new").
     setChunks((cs) => cs.map((c) => ({ ...c, isNew: false })));
     setJustSaved(true);
-    window.setTimeout(() => setJustSaved(false), 1400);
+    window.clearTimeout(saveTimeout.current);
+    saveTimeout.current = window.setTimeout(() => setJustSaved(false), 1400);
   }, [chunks, pending.newUnique, pending.reusedUnique]);
 
   if (initError && !ready) {
@@ -228,20 +255,21 @@ export function PlaygroundClient() {
       <div className="mx-auto max-w-2xl rounded-xl border border-destructive/40 bg-destructive/5 p-6 text-center">
         <AlertTriangle className="mx-auto mb-3 size-6 text-destructive" aria-hidden="true" />
         <p className="font-medium">The engine couldn&apos;t load in this browser.</p>
-        <p className="mt-1 text-sm text-muted-foreground">{initError}</p>
+        <p className="mt-1 text-sm text-muted-foreground">Check that WebAssembly is available and reload the page to try again.</p>
+        <Button className="mt-4" onClick={() => window.location.reload()}>Reload playground</Button>
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-float">
+    <div className="playground-window overflow-hidden rounded-2xl border border-border bg-card">
       {/* App toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="flex size-2 items-center justify-center">
             <span className={`size-2 rounded-full ${ready ? "bg-brand" : "bg-warning"} ${ready ? "" : "animate-pulse"}`} />
           </span>
-          <span className="text-sm font-semibold">Dits engine</span>
+          <h2 className="text-sm font-semibold">Dits engine</h2>
           <Badge variant="outline" className="hidden gap-1 text-[11px] sm:inline-flex">
             WebAssembly · local
           </Badge>
@@ -251,7 +279,8 @@ export function PlaygroundClient() {
             ariaLabel="Input mode"
             value={mode}
             onChange={(v) => {
-              if (v === "text") resetSession();
+              if (v === mode) return;
+              resetSession();
               setMode(v as "text" | "file");
             }}
             options={[
@@ -262,35 +291,53 @@ export function PlaygroundClient() {
           <Segmented
             ariaLabel="Chunk-size profile"
             value={profileKey}
-            onChange={(v) => setProfileKey(v as keyof typeof Profile)}
+            onChange={(v) => {
+              if (reading || v === profileKey) return;
+              setJustSaved(false);
+              if (mode === "text") setEditing(true);
+              setProfileKey(v as keyof typeof Profile);
+            }}
+            disabled={reading}
             options={PROFILES.map((p) => ({ value: p.key, label: p.label, title: p.sizes }))}
           />
           <button
-            onClick={resetSession}
+            onClick={() => {
+              resetSession();
+              if (mode === "text") {
+                const data = new TextEncoder().encode(text);
+                setBytes(data);
+                recompute(data, profileKey);
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <RotateCcw className="size-3.5" aria-hidden="true" /> Reset
+            <RotateCcw className="size-3.5" aria-hidden="true" /> Reset history
           </button>
         </div>
       </div>
 
       {/* Body: workspace + value inspector */}
-      <div className="grid gap-px bg-border lg:grid-cols-[1.15fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-px bg-border lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {/* LEFT — workspace */}
         <div className="space-y-4 bg-card p-4">
           {mode === "text" ? (
             <div>
               <textarea
                 value={text}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setJustSaved(false);
+                  setEditing(true);
+                }}
                 spellCheck={false}
                 aria-label="Text to chunk"
-                className="h-56 w-full resize-y rounded-xl border border-border bg-background p-4 font-mono text-sm leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="h-56 w-full resize-y rounded-xl border border-border bg-background p-4 font-mono text-base sm:text-sm leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Info className="size-3.5 shrink-0" aria-hidden="true" />
-                Edit any line — watch which chunks change, then{" "}
-                <strong className="text-foreground">Save</strong> to bank the difference. Nothing is uploaded.
+              <p className="mt-2 flex items-start gap-2 text-sm leading-6 text-muted-foreground">
+                <Info className="mt-1 size-4 shrink-0" aria-hidden="true" />
+                <span>{isFirstSave
+                  ? "Record this sample first. Then insert one word in the first line to see which chunks change."
+                  : "Edit another line or undo your change. The map compares your text with every version recorded in this session."}</span>
               </p>
             </div>
           ) : (
@@ -306,36 +353,45 @@ export function PlaygroundClient() {
                 const f = e.dataTransfer.files?.[0];
                 if (f) void loadFile(f);
               }}
-              className={`flex h-56 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed text-center transition-colors ${
+              className={`flex h-56 cursor-pointer px-4 focus-within:ring-2 focus-within:ring-ring flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed text-center transition-colors ${
                 dragging ? "border-brand bg-brand/5" : "border-border hover:border-brand/50"
               }`}
             >
               <input
                 type="file"
                 className="sr-only"
+                aria-label="Choose a local file"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) void loadFile(f);
+                  e.target.value = "";
                 }}
               />
               <Upload className="size-7 text-muted-foreground" aria-hidden="true" />
               <div>
-                <p className="font-medium">{fileName ?? "Drop a file, or click to choose"}</p>
-                <p className="text-sm text-muted-foreground">Up to {formatBytes(MAX_BYTES)}. Stays on your machine.</p>
+                <p className="font-medium wrap-anywhere">{reading ? "Reading file…" : fileName ?? "Drop a file, or click to choose"}</p>
+                <p className="text-sm text-muted-foreground">{isFirstSave ? "Up to 50 MiB. Stays in this browser." : "Choose another file to compare with recorded versions."}</p>
               </div>
             </label>
           )}
 
+          {fileError && (
+            <div role="alert" className="text-sm">
+              <p className="text-destructive">{fileError}</p>
+              {fileName && <p className="mt-1 text-muted-foreground">The map still shows the previous file. Choose a valid file to continue.</p>}
+            </div>
+          )}
+
           {/* Chunk map */}
           <div>
-            <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-              <span>Chunk map — width = size, outline = new since last save</span>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span>Chunk width shows size. Outlines mark new chunks.</span>
               <span>{pending.total} chunks</span>
             </div>
             <div
               className="flex h-12 w-full overflow-hidden rounded-lg border border-border"
               role="img"
-              aria-label={`${pending.total} chunks, ${pending.changedChunks} new since last save`}
+              aria-label={`${pending.total} chunks, ${pending.changedChunks} new unique chunks`}
             >
               {chunks.length === 0 && ready ? (
                 <div className="flex w-full items-center justify-center text-xs text-muted-foreground">no chunks yet</div>
@@ -346,9 +402,9 @@ export function PlaygroundClient() {
                     title={`#${i + 1} · ${formatBytes(c.length)} · ${c.hash.slice(0, 12)}…${c.isNew ? " · NEW" : " · reused"}`}
                     style={{
                       width: `${Math.max((c.length / Math.max(pending.original, 1)) * 100, 0.5)}%`,
-                      backgroundColor: `hsl(${hueFor(c.hash)} 55% 55%)`,
+                      backgroundColor: chunkColor(c.hash),
                     }}
-                    className={`h-full border-r border-background/60 transition-all last:border-r-0 ${
+                    className={`h-full border-r border-background/60 transition-colors last:border-r-0 ${
                       !isFirstSave && c.isNew ? "ring-2 ring-inset ring-foreground" : ""
                     }`}
                   />
@@ -357,8 +413,16 @@ export function PlaygroundClient() {
             </div>
           </div>
 
+          <p className="text-sm leading-6 text-muted-foreground">
+            {PROFILES.find(({ key }) => key === profileKey)?.tip}
+          </p>
+
           {/* Narration */}
-          <Narration pending={pending} isFirstSave={isFirstSave} ready={ready} />
+          {mode === "file" && !fileName ? (
+            <p className="text-sm text-muted-foreground">
+              Record the original, then choose an edited file. Reset history or switch input modes to start over.
+            </p>
+          ) : <Narration pending={pending} isFirstSave={isFirstSave} ready={ready} />}
 
           {/* Chunk table (collapsible) */}
           {chunks.length > 0 && (
@@ -367,7 +431,7 @@ export function PlaygroundClient() {
                 <span>Per-chunk detail</span>
                 <ArrowDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
-              <div className="max-h-72 overflow-auto border-t border-border">
+              <div className="max-h-72 overflow-auto border-t border-border" role="region" aria-label="Chunk details" tabIndex={0}>
                 <table className="w-full text-sm">
                   <thead className="sticky top-0 bg-muted/80 backdrop-blur">
                     <tr className="text-left text-xs uppercase text-muted-foreground">
@@ -385,7 +449,7 @@ export function PlaygroundClient() {
                         <td className="px-4 py-1.5 font-mono text-muted-foreground">{c.offset}</td>
                         <td className="px-4 py-1.5 font-mono">{formatBytes(c.length)}</td>
                         <td className="px-4 py-1.5 font-mono text-xs">
-                          <span className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ backgroundColor: `hsl(${hueFor(c.hash)} 55% 55%)` }} aria-hidden="true" />
+                          <span className="mr-2 inline-block size-2.5 rounded-full align-middle" style={{ backgroundColor: chunkColor(c.hash) }} aria-hidden="true" />
                           {c.hash.slice(0, 16)}…
                         </td>
                         <td className="px-4 py-1.5">
@@ -417,7 +481,7 @@ export function PlaygroundClient() {
             <>
               {/* Exact local object reuse */}
               <div className="rounded-xl border border-border p-4">
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">
                     {isFirstSave ? "First local version" : "Current local reuse"}
                   </h3>
@@ -448,22 +512,21 @@ export function PlaygroundClient() {
                   }
                 />
                 <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                  These values describe exact chunk identities inside this browser
-                  session. They are not repository, media-workflow, storage-cost,
-                  or network-transfer benchmarks.
+                  A repeated chunk counts once per version here. The comparison uses
+                  only this browser session and excludes repository overhead and network traffic.
                 </p>
               </div>
 
               {/* Save action */}
               <button
                 onClick={saveVersion}
-                disabled={chunks.length === 0}
-                className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
+                disabled={!ready || !chunks.length || reading || editing || Boolean(fileError)}
+                className={`flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
                   justSaved ? "bg-brand/15 text-brand" : "bg-primary text-primary-foreground hover:bg-primary/90"
                 }`}
               >
                 <Save className="size-4" aria-hidden="true" />
-                {justSaved
+                {reading || editing ? "Updating chunks…" : justSaved
                   ? "Local version recorded"
                   : isFirstSave
                     ? "Record first local version"
@@ -472,16 +535,16 @@ export function PlaygroundClient() {
 
               {/* Cumulative session */}
               <div className="rounded-xl border border-border p-4">
-                <div className="mb-3 flex items-center justify-between">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">This session</h3>
-                  <span className="text-xs text-muted-foreground">
+                  <span role="status" className="text-xs text-muted-foreground">
                     {ledger.saves} {ledger.saves === 1 ? "save" : "saves"}
                   </span>
                 </div>
                 {ledger.saves === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     Record a version, make a controlled edit, and record it again
-                    to see which exact chunks retain their identities.
+                    to see which exact chunks retain their identities. Reset history clears this comparison.
                   </p>
                 ) : (
                   <>
@@ -553,15 +616,13 @@ function Narration({
         </>
       ) : pending.changedChunks === 0 ? (
         <>
-          No change yet — all <strong>{pending.total} chunks</strong> match
-          the recorded local version, so this session would add{" "}
+          All <strong>{pending.total} chunks</strong> match recorded data, so this version would add{" "}
           <strong className="text-brand">no new chunk bytes</strong>.
         </>
       ) : (
         <>
-          You changed <strong>{pending.changedChunks}</strong> of <strong>{pending.total}</strong> chunks — FastCDC re-found the
-          boundaries by content, so <strong className="text-brand">{survived}% retained the same identity</strong>. The local
-          session would add {pending.changedChunks} new {pending.changedChunks === 1 ? "chunk" : "chunks"} (
+          <strong className="text-brand">{survived}% of the current chunks</strong> match data already recorded in this session.{" "}
+          This version would add {pending.changedChunks} new unique {pending.changedChunks === 1 ? "chunk" : "chunks"} (
           <strong>{formatBytes(pending.newUnique)}</strong> of unique bytes).
         </>
       )}
@@ -572,7 +633,7 @@ function Narration({
 function Meter({ label, valueLabel, pct, tone }: { label: string; valueLabel: string; pct: number; tone: "brand" | "muted" }) {
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between text-xs">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs">
         <span className="text-muted-foreground">{label}</span>
         <span className={`font-semibold tabular-nums ${tone === "brand" ? "text-brand" : "text-foreground"}`}>{valueLabel}</span>
       </div>
@@ -613,12 +674,14 @@ function Segmented({
   options,
   ariaLabel,
   small,
+  disabled,
 }: {
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string; title?: string; icon?: React.ComponentType<{ className?: string }> }[];
   ariaLabel: string;
   small?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <div role="group" aria-label={ariaLabel} className="inline-flex rounded-lg border border-border bg-background p-0.5">
@@ -630,6 +693,7 @@ function Segmented({
             key={o.value}
             type="button"
             title={o.title}
+            disabled={disabled}
             aria-pressed={active}
             onClick={() => onChange(o.value)}
             className={`inline-flex items-center gap-1.5 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
@@ -649,7 +713,7 @@ function HowItWorks() {
   const [tab, setTab] = useState<"how" | "observe" | "limits">("how");
   return (
     <div className="border-t border-border bg-muted/30 p-4">
-      <div className="mb-3 flex items-center gap-1">
+      <div className="mb-3 flex flex-wrap items-center gap-1">
         {(["how", "observe", "limits"] as const).map((t) => (
           <button
             key={t}

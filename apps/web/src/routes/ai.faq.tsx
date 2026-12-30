@@ -1,17 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toHead } from "@/lib/metadata";
-import type { PageMetadata as Metadata } from "@/lib/metadata";
-
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { StatusPill } from "@/components/status-pill";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { toHead, type PageMetadata as Metadata } from "@/lib/metadata";
 import { generateMetadata as genMeta } from "@/lib/seo";
+import { MarketingPage, PageIntro, NextStep } from "@/components/marketing";
+import { QuestionList } from "@/components/question-list";
 
 export const metadata: Metadata = genMeta({
   title: "Dits for AI Research FAQ",
@@ -20,11 +11,11 @@ export const metadata: Metadata = genMeta({
   canonical: "https://dits.byronwade.com/ai/faq",
 });
 
-const faqs = [
+const current = [
   {
     question: "Is Dits for AI a product I can deploy?",
     answer:
-      "No. It is a research lens on the same Dits local engine. There are no AI-specific commands, supported tensor formats, model registry, experiment tracker, remote service, or production support.",
+      "No. These pages explore what the existing local engine might offer to people working with models and datasets. There are no AI-specific commands, supported tensor formats, model registry, experiment tracker, remote service, or production support.",
   },
   {
     question: "Can the local engine store a model or dataset file?",
@@ -39,8 +30,11 @@ const faqs = [
   {
     question: "How does this compare with Hugging Face Xet or DVC?",
     answer:
-      "Xet already provides open Git-compatible content-defined chunking, CAS, and deduplication; DVC provides mature data and pipeline versioning patterns. Dits must prove that its future cross-domain derivation graph adds useful value rather than restating those capabilities.",
+      "Xet uses content-defined chunking to reuse data, and DVC tracks data and pipelines. A fair comparison needs the same inputs, edits and restore checks. Dits has no published head-to-head result for this use case.",
   },
+] as const;
+
+const proposed = [
   {
     question: "What is similarity-addressing?",
     answer:
@@ -65,34 +59,26 @@ const faqs = [
 
 function AiFaqPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main id="main-content" className="pt-16">
-        <section className="border-b border-border">
-          <div className="container py-20 text-center sm:py-28">
-            <StatusPill tone="warning">Research track</StatusPill>
-            <h1 className="mt-6 text-balance text-4xl font-bold tracking-tight sm:text-6xl">
-              Dits for AI research FAQ
-            </h1>
-          </div>
-        </section>
-        <section className="container py-16 sm:py-20">
-          <div className="mx-auto max-w-3xl">
-            <Accordion>
-              {faqs.map((faq, index) => (
-                <AccordionItem key={faq.question} value={`ai-faq-${index}`}>
-                  <AccordionTrigger className="text-left text-base">{faq.question}</AccordionTrigger>
-                  <AccordionContent className="text-base leading-7 text-muted-foreground">
-                    {faq.answer}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+    <MarketingPage>
+      <PageIntro label="AI research · FAQ" title="Questions about model history">
+        Dits can store files locally. Model-aware tools and training workflows remain research questions.
+      </PageIntro>
+      <QuestionList
+        topics={[
+          {
+            title: "Current capabilities",
+            questions: current,
+            guide: { title: "Core product docs", to: "/docs" },
+          },
+          {
+            title: "Research questions",
+            questions: proposed,
+            guide: { title: "Read the notes", to: "/ai/docs" },
+          },
+        ]}
+      />
+      <NextStep title="What would count as evidence?" to="/ai/benchmarks" action="See the gaps" />
+    </MarketingPage>
   );
 }
 

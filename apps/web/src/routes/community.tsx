@@ -1,17 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toHead } from "@/lib/metadata";
-import type { PageMetadata as Metadata } from "@/lib/metadata";
-import { Link } from "@tanstack/react-router";
-
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { GithubIcon } from "@/components/icons/github-icon";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookOpen, Bug, FlaskConical, GitPullRequest, Star } from "lucide-react";
-
+import { toHead, type PageMetadata as Metadata } from "@/lib/metadata";
 import { generateMetadata as genMeta } from "@/lib/seo";
+import {
+  MarketingPage,
+  PageIntro,
+  NextStep,
+  TextLink,
+  StoryList,
+  ChannelList,
+} from "@/components/marketing";
 
 export const metadata: Metadata = genMeta({
   title: "Help Shape Dits - Early Open-Source Project",
@@ -26,193 +23,73 @@ export const metadata: Metadata = genMeta({
   twitter: { card: "summary_large_image" },
 });
 
-const projectLinks = [
+const channels = [
   {
-    title: "Star the project",
-    description: "Follow Dits as the local alpha becomes safer and help other media-pipeline builders discover it.",
-    icon: Star,
-    href: "https://github.com/byronwade/dits.byronwade.com",
-    action: "Star Dits",
-  },
-  {
-    title: "GitHub Issues",
-    description: "Report a reproducible bug or propose a focused improvement. The project has no response-time SLA.",
-    icon: Bug,
+    title: "Report a problem",
+    description:
+      "Include the CLI version, platform, commands and expected result. A small fixture you have permission to share helps others reproduce the problem.",
     href: "https://github.com/byronwade/dits.byronwade.com/issues/new/choose",
-    action: "Choose an issue form",
+    label: "Choose an issue form",
   },
   {
-    title: "Source repository",
-    description: "Read the implementation, tests, roadmap, and contribution history before relying on a claim.",
-    icon: GithubIcon,
+    title: "Explore the source",
+    description:
+      "Follow a change from its issue to its test. The Rust CLI, shared chunking engine and browser playground are all in the same repository.",
     href: "https://github.com/byronwade/dits.byronwade.com",
-    action: "View source",
-  },
-  {
-    title: "Current documentation",
-    description: "Start with the implementation status and maturity labels for the local alpha.",
-    icon: BookOpen,
-    href: "/docs",
-    action: "Read docs",
-  },
-];
-
-const contributionWays = [
-  {
-    icon: FlaskConical,
-    title: "Evaluate the alpha",
-    description: "Use disposable or backed-up media and report exact commands, versions, and results.",
-  },
-  {
-    icon: Bug,
-    title: "Report a reproducible bug",
-    description: "Include minimal steps and sanitized fixtures when licensing and privacy permit.",
-  },
-  {
-    icon: BookOpen,
-    title: "Improve product truth",
-    description: "Correct stale docs, add examples backed by tests, and keep maturity boundaries explicit.",
-  },
-  {
-    icon: GitPullRequest,
-    title: "Contribute tests or code",
-    description: "Focus on integrity, recovery, bounded resources, representative fixtures, and clear contracts.",
+    label: "View source",
   },
 ];
 
 function CommunityPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header />
-      <main id="main-content" className="flex-1 pt-[104px]">
-        <section className="relative overflow-hidden py-20 md:py-28" aria-labelledby="community-heading">
-          <div className="pointer-events-none absolute inset-0 -z-10">
-            <div className="absolute inset-0 bg-grid opacity-60 [mask-image:radial-gradient(70%_60%_at_50%_0%,black,transparent)]" />
-            <div className="absolute inset-x-0 top-0 h-[420px] glow-brand" />
-          </div>
-          <div className="container">
-            <div className="mx-auto max-w-4xl text-center">
-              <Badge variant="outline" className="mb-6">Early open-source alpha</Badge>
-              <h1 id="community-heading" className="text-4xl font-bold tracking-tight md:text-6xl">
-                Help shape <span className="text-gradient-brand">Dits</span>
-              </h1>
-              <p className="mx-auto mt-6 max-w-3xl text-xl text-muted-foreground">
-                Dits is an early local-first project looking for careful evaluators and
-                contributors. It is not yet an established media community, hosted
-                service, or staffed support organization.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="border-t bg-muted/30 py-20 md:py-24">
-          <div className="container">
-            <div className="mx-auto max-w-4xl">
-              <h2 className="mb-4 text-center text-3xl font-bold tracking-tight sm:text-4xl">Project channels</h2>
-              <p className="mx-auto mb-10 max-w-2xl text-center text-muted-foreground">
-                These public GitHub routes are the current places to ask, report, and contribute.
-              </p>
-              <div className="grid gap-6 md:grid-cols-2">
-                {projectLinks.map((item) => {
-                  const external = item.href.startsWith("http");
-                  return (
-                    <Card key={item.title} className="rounded-2xl border bg-card shadow-card">
-                      <CardHeader>
-                        <div className="flex items-center gap-3">
-                          <div className="flex size-10 items-center justify-center rounded-lg bg-brand/10">
-                            <item.icon className="size-5 text-brand" aria-hidden="true" />
-                          </div>
-                          <CardTitle className="text-lg">{item.title}</CardTitle>
-                        </div>
-                      </CardHeader>
-                      <CardContent>
-                        <CardDescription className="mb-4">{item.description}</CardDescription>
-                        <Button
-                          variant="outline"
-                          render={
-                            <Link
-                              to={item.href}
-                              target={external ? "_blank" : undefined}
-                              rel={external ? "noopener noreferrer" : undefined}
-                              preload={false}
-                              aria-label={item.action}
-                            />
-                          }
-                        >
-                          {item.action}
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="border-t py-20 md:py-24">
-          <div className="container">
-            <div className="mx-auto max-w-4xl">
-              <h2 className="mb-4 text-center text-3xl font-bold tracking-tight sm:text-4xl">Useful contributions now</h2>
-              <p className="mx-auto mb-12 max-w-2xl text-center text-muted-foreground">
-                The highest-value work makes the alpha easier to verify, recover, and describe honestly.
-              </p>
-              <div className="grid gap-6 md:grid-cols-2">
-                {contributionWays.map((item) => (
-                  <Card key={item.title} className="flex gap-4 rounded-2xl border bg-card p-5 shadow-card">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand/10">
-                      <item.icon className="size-5 text-brand" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <h3 className="mb-1 font-semibold">{item.title}</h3>
-                      <p className="text-sm text-muted-foreground">{item.description}</p>
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="border-t bg-muted/30 py-20 md:py-24">
-          <div className="container">
-            <Card className="mx-auto max-w-3xl rounded-2xl border bg-card shadow-card">
-              <CardHeader>
-                <CardTitle>Before opening a pull request</CardTitle>
-                <CardDescription>Read the contribution guide, keep scope focused, and run the checks available for your change.</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-4">
-                <Button render={<Link to="/docs/contributing" preload={false} aria-label="Contribution guide" />}>
-                  <BookOpen data-icon="inline-start" />
-                  Contribution guide
-                </Button>
-                <Button
-                  variant="outline"
-                  render={
-                    <a
-                      href="https://github.com/byronwade/dits.byronwade.com"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                       aria-label="Source on GitHub" />
-                  }
-                >
-                  <GithubIcon data-icon="inline-start" />
-                  Source on GitHub
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
-
-        <section className="border-t py-16">
-          <div className="container mx-auto max-w-3xl text-center text-muted-foreground">
-            Dits is dual-licensed under Apache-2.0 or MIT. Review the repository
-            license files before redistributing or contributing.
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+    <MarketingPage>
+      <PageIntro art="branches" label="Community" title="Help shape Dits.">
+        Test a restore, share a reproducible failure or improve a guide. The most useful contributions start
+        with a real project and a safe copy.
+      </PageIntro>
+      <div className="site-width">
+        <ChannelList links={channels} />
+      </div>
+      <section className="site-width chapter story-split">
+        <div>
+          <p className="section-label">Ways to contribute</p>
+          <h2 className="section-title">Start with the work you know.</h2>
+          <TextLink to="/docs" className="mt-5">
+            Read the docs
+          </TextLink>
+        </div>
+        <StoryList
+          entries={[
+            {
+              title: "If you edit footage",
+              description:
+                "Pick a shot you can share and keep an independent copy. Try a metadata edit and a separate re-export. Record which tool made each version. Compare the restored files with those versions byte for byte.",
+            },
+            {
+              title: "If you write documentation",
+              description:
+                "Follow a guide from a clean directory. Where did you first have to guess? Suggest the missing command, the result to look for and a way to recover if it fails.",
+            },
+            {
+              title: "If you work on the code",
+              description:
+                "Start with a small test that reproduces a problem. Show how it fails before the fix and include the command that passes afterward. Recovery, interrupted writes and unusual file layouts are useful places to look.",
+            },
+          ]}
+        />
+      </section>
+      <div className="bg-muted/45">
+        <NextStep
+          title="Before a pull request"
+          action="Contribution guide"
+          to="/docs/contributing"
+          other={{ to: "/contact", title: "Contact the project" }}
+        >
+          Keep the change focused and include your test results. Leave private media and credentials out of
+          public issues.
+        </NextStep>
+      </div>
+    </MarketingPage>
   );
 }
 

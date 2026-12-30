@@ -3,6 +3,7 @@ import { toHead } from "@/lib/metadata";
 import type { PageMetadata as Metadata } from "@/lib/metadata";
 import { Link } from "@tanstack/react-router";
 
+import { CodeBlock } from "@/components/ui/code-block";
 import { DocPageHeader } from "@/components/doc-page-header";
 import { Callout } from "@/components/ui/callout";
 import { generateMetadata as genMeta } from "@/lib/seo";
@@ -39,14 +40,14 @@ function ContributingPage() {
       </ul>
 
       <h2>Before a pull request</h2>
-      <pre><code>{`cargo +nightly fmt --all -- --check
+      <CodeBlock language="bash" code={`cargo +nightly fmt --all -- --check
 cargo test --locked --workspace
 npm --workspace apps/web run lint
 npm --workspace apps/web run test:ci
 npm --workspace apps/web run build
 bash scripts/check-cli-docs.sh
 bash scripts/check-product-truth.sh
-git diff --check`}</code></pre>
+git diff --check`} />
 
       <p>
         Persistent-format, protocol, or broad product changes should begin with

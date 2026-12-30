@@ -1,18 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toHead } from "@/lib/metadata";
-import type { PageMetadata as Metadata } from "@/lib/metadata";
-import { Bug, MessagesSquare, ShieldAlert } from "lucide-react";
-
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { toHead, type PageMetadata as Metadata } from "@/lib/metadata";
 import { generateMetadata as genMeta } from "@/lib/seo";
+import { CodeBlock } from "@/components/ui/code-block";
+import { MarketingPage, PageIntro, ChannelList, TextLink } from "@/components/marketing";
 
 export const metadata: Metadata = genMeta({
   title: "Contact the Dits Open-Source Project",
@@ -23,7 +13,6 @@ export const metadata: Metadata = genMeta({
 
 const options = [
   {
-    icon: Bug,
     title: "Reproducible bugs",
     description:
       "Open an issue with the Dits version, platform, filesystem, exact commands, expected result, and a disposable fixture when possible.",
@@ -31,18 +20,16 @@ const options = [
     href: "https://github.com/byronwade/dits.byronwade.com/issues/new?template=bug-report.yml",
   },
   {
-    icon: MessagesSquare,
     title: "Questions and focused proposals",
     description:
-      "Use the structured GitHub forms for evaluation questions, workflow evidence, and bounded design proposals.",
+      "Describe what you’re trying to do, where the current commands fall short and how you would check that a change helped.",
     label: "Choose an issue form",
     href: "https://github.com/byronwade/dits.byronwade.com/issues/new/choose",
   },
   {
-    icon: ShieldAlert,
     title: "Security reports",
     description:
-      "Open a details-free public contact request so a maintainer can arrange a private follow-up channel.",
+      "Request a private channel first. The initial issue is public. Leave out vulnerability details, logs, credentials and private files.",
     label: "Request private follow-up",
     href: "https://github.com/byronwade/dits.byronwade.com/issues/new?template=security-contact.yml",
   },
@@ -50,51 +37,44 @@ const options = [
 
 function ContactPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main id="main-content" tabIndex={-1} className="pt-[104px]">
-        <section className="container py-16 text-center sm:py-20">
-          <div className="mx-auto max-w-3xl">
-            <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-6xl">
-              Contact the project
-            </h1>
-            <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">
-              Dits is maintained in public as an early open-source project. There
-              is no hosted service, sales team, guaranteed support channel, or SLA.
-            </p>
-          </div>
-        </section>
-
-        <section className="container pb-20">
-          <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-3">
-            {options.map((option) => (
-              <Card key={option.title}>
-                <CardHeader>
-                  <option.icon className="mb-3 size-6 text-brand" aria-hidden="true" />
-                  <CardTitle>{option.title}</CardTitle>
-                  <CardDescription>{option.description}</CardDescription>
-                  <Button
-                    className="mt-4 w-fit"
-                    variant="outline"
-                    render={
-                      <a
-                        href={option.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${option.label} on GitHub (opens in a new tab)`}
-                      />
-                    }
-                  >
-                    {option.label}
-                  </Button>
-                </CardHeader>
-              </Card>
-            ))}
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+    <MarketingPage>
+      <PageIntro art="message" label="Contact" title="Reach the maintainers.">
+        Dits is an early open-source project. Maintainers use GitHub for questions and reports. There is no
+        guaranteed response time.
+      </PageIntro>
+      <div className="site-width">
+        <ChannelList links={options} />
+      </div>
+      <section className="site-width chapter story-split">
+        <div>
+          <p className="section-label">For public bug reports</p>
+          <h2 className="section-title">Help someone repeat the problem.</h2>
+          <p className="reading-copy">
+            Copy this outline for an ordinary bug. Replace real project names and paths with a small,
+            disposable example. Check every line for private information before posting.
+          </p>
+          <TextLink to="/privacy" className="mt-3">
+            How the site handles data
+          </TextLink>
+        </div>
+        <div>
+          <CodeBlock
+            language="plaintext"
+            code={`Dits version (dits --version)
+Operating system and filesystem
+Small example anyone can create
+Commands in the order I ran them
+What I expected
+What happened instead
+How I checked the restored files`}
+          />
+          <p className="reading-copy">
+            For a restore problem, include the exact step where the file first differed. Keep the original
+            safe. Use a separate copy for any further tests.
+          </p>
+        </div>
+      </section>
+    </MarketingPage>
   );
 }
 

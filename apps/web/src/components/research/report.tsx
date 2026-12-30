@@ -174,7 +174,7 @@ function Reproduction({ entry, study }: { entry: Edition; study: Study }) {
         verifier using Python 3.12, Rust 1.97.1 and cached locked dependencies.
         The original Git history must be available locally.
       </p>
-      <pre className="overflow-x-auto rounded-xl bg-muted p-4 font-mono text-sm leading-7">
+      <pre role="region" aria-label="Offline verification commands" tabIndex={0} className="overflow-x-auto rounded-xl bg-muted p-4 font-mono text-sm leading-7">
         <code>{`node research/verify-evidence.mjs\npython -I research/evidence/independent-review.py`}</code>
       </pre>
       <details className="rounded-xl border border-border px-4">

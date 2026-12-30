@@ -20,13 +20,13 @@ function AiDocsOverview() {
       <DocPageHeader
         eyebrow="Dits for AI research"
         title="Research notes"
-        description="A design space for models, datasets, checkpoints, and scientific artifacts—not a second available Dits product."
+        description="Explore what it would take to store, trace and reproduce models and datasets. These notes describe research proposals for the local engine."
       />
 
       <Callout type="note" title="Shared engine" className="not-prose my-6">
-        The only reusable implementation today is the generic local Dits engine
-        documented in the <Link to="/docs">core product docs</Link>. It stores
-        arbitrary exact bytes but has no AI-specific semantics.
+        The only reusable implementation today is the generic local Dits engine documented in the{" "}
+        <Link to="/docs">core product docs</Link>. It stores arbitrary exact bytes but has no AI-specific
+        semantics.
       </Callout>
 
       <h2>Questions worth investigating</h2>
@@ -42,9 +42,9 @@ function AiDocsOverview() {
       <h2>Required evidence</h2>
 
       <p>
-        A useful proposal needs a redistributable corpus, exact workload generator,
-        declared fidelity criteria, storage and decode measurements, recovery
-        tests, and equivalent baselines. Modeled savings are not benchmark results.
+        A useful proposal needs a redistributable corpus, exact workload generator, declared fidelity
+        criteria, storage and decode measurements, recovery tests, and equivalent baselines. Modeled savings
+        are not benchmark results.
       </p>
 
       <h2>Current boundaries</h2>

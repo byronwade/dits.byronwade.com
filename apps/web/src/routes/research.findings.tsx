@@ -53,7 +53,7 @@ function Findings() {
   return (
     <>
       <Heading title="Scientific findings">
-        Search the released observations and the limits of each claim. Support applies only to the tested panel. Reproduction here means a separate computational check.
+        Search the published observations. Each result applies only to the files and edits in its test. A reproduction means the calculation was checked separately. Open a finding to see its scope and the underlying report.
       </Heading>
       <Library items={entries} />
     </>
