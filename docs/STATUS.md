@@ -274,10 +274,13 @@ npm --workspace apps/web run test:ci
 npm --workspace apps/web run build
 ```
 
-The checked-in benchmark evidence is `benchmarks/latest.json` (component plus
-bounded local repository timings) and, for comparative store-growth charts,
-`benchmarks/comparative/latest.json` (showcase profile). Linux CI comparative
-matrix refreshes are recorded at `benchmarks/comparative/ci-latest.json`
-without replacing showcase cumulative/scaling series. CI test counts and
-benchmark values are observations for a specific commit and machine, not
-timeless product properties.
+The [latest engine capture](../benchmarks/latest.json) covers components,
+local repository operations and the npm launcher. The [experimental pack
+writer](../benchmarks/packfile-durability.json) is measured separately.
+The [comparison protocol](../benchmarks/comparative/PROTOCOL.md) covers
+version control, backups and archives on the same inputs. CI checks the
+rules and exercises real Git and Dits restores without requiring either
+product to win. Earlier showcase and CI measurements are preserved in
+the [Apple M2 Pro report](../benchmarks/comparative/archive/2026-06-03-apple-m2-pro.json) and
+[Windows report](../benchmarks/comparative/archive/2026-12-27-windows.json). Results apply only to
+the recorded revision, inputs, machine and workload.

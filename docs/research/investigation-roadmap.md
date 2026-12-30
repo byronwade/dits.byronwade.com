@@ -128,8 +128,8 @@ limitations of the search algorithm. Cap at 8 core-hours, 4 GiB RAM and
 
 **Motivation and gap.** Independent exports can destroy whole-chunk matches.
 [Conditional residuals](../adr/0009-conditional-residuals.md) can encode
-differences from a same-length prediction. The [comparative workloads](../../benchmarks/comparative/README.md)
-include unfavorable full re-exports and grades. Whether structural alignment
+differences from a same-length prediction. The [comparison with other tools](../../benchmarks/comparative/README.md)
+includes an unfavorable full re-export. Whether structural alignment
 helps on unseen sources after all costs remains open.
 
 **Competing predictions.** Aligning container records and predicting stable
@@ -227,7 +227,7 @@ candidate bases, compute a reference cost for every pair with one frozen
 exact encoder. Compare a five-candidate shortlist with recent-version,
 shared-chunk, random and exhaustive search. Include unrelated, shifted,
 near-duplicate and visually similar re-encoded inputs from the
-[comparative workload definitions](../../benchmarks/comparative/workloads.mjs).
+[test definitions of the comparison](../../benchmarks/comparative/corpus/scenarios.mjs).
 Use `gain = max(0, literal cost − exact conditional cost)`. Charge the
 amortized index against recovered gain. Report the ratio of summed net
 gain to exhaustive gain, missed opportunities, candidate reads and lookup

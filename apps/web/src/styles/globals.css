@@ -298,6 +298,19 @@
   }
 }
 
+/* The rings of the report card on /benchmarks draw themselves once. */
+@keyframes field-run {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes ring-sweep {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
 @keyframes cinema-rise {
   from {
     opacity: 0;

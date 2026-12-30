@@ -341,11 +341,10 @@ jobs:
 
   # Performance benchmarks — regression guard for the real benchmark suite.
   # (The old cargo-criterion job was stale: criterion benches were quarantined
-  # to legacy/ on 2026-06-02. This runs the canonical engine benches + the
-  # comparative harness unit tests + a CI-profile smoke that asserts the dits
-  # dedup wins still hold. External CDC tools (restic/borg/xdelta3) aren't
-  # installed here, so the harness skips them gracefully — the dits-only
-  # FACR asserts still run.)
+  # to legacy/ on 2026-06-02.) This runs the canonical engine benches and the
+  # tests of the rules by which Dits is compared with other tools. The comparison
+  # itself needs a quiet computer for many hours, so it does not run here. See
+  # benchmarks/comparative/README.md.
   benchmark:
     name: Performance Benchmark
     runs-on: ubuntu-latest
@@ -363,32 +362,29 @@ jobs:
       - name: Cache Cargo dependencies and compiled outputs
         uses: Swatinem/rust-cache@v2.9.1
 
-      - name: Install FFmpeg + git-lfs
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg git-lfs
-
       - name: Build dits (release)
         run: cargo build --locked --release -p dits
 
-      - name: Comparative harness unit tests
+      - name: Rules of the comparison with other tools
         run: npm run bench:comparative:test
+
+      - name: Reproduce the published comparison from archived commands
+        run: |
+          if [ -f benchmarks/comparative/latest.json ]; then
+            node benchmarks/comparative/test/verify-archive.mjs
+          else
+            cmp -s benchmarks/comparative/archive/2026-12-29-adapter-checks.json apps/web/public/benchmarks/comparative/adapter-checks.json
+            node -e 'const d = JSON.parse(require("fs").readFileSync("apps/web/public/benchmarks/comparative/adapter-checks.json", "utf8")); if (d.outcome.checked !== 50) throw new Error("Expected 50 checked tools");'
+          fi
 
       - name: npm launcher resolver tests
         run: npm test --workspace packages/npm
 
+      - name: Restore the same two revisions with Git and Dits
+        run: node benchmarks/comparative/test/restore-smoke.mjs target/release/dits
+
       - name: Engine micro-benchmarks (FastCDC / BLAKE3 / SHA-256)
         run: cargo test --locked -p dits --release --test benchmarks -- --ignored --nocapture --test-threads=1
-
-      - name: Generate test media
-        run: benchmarks/comparative/media/gen-media.sh small
-
-      - name: Comparative regression smoke (asserts dits dedup wins)
-        run: npm run bench:comparative
-
-      - name: Upload benchmark results
-        uses: actions/upload-artifact@v4
-        with:
-          name: benchmark-results
-          path: benchmarks/comparative/latest.json
 
   # Dependency vulnerability scanning
   dependency-scan:

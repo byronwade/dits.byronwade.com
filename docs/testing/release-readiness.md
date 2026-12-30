@@ -404,8 +404,8 @@ In one run the index fell from 111,809 to 1,614 bytes while the remaining
 files grew by 4,547 bytes. A separate `fsck` and ZIP extraction reproduced
 both revisions, including every byte of both media inputs.
 
-The [measurement notes](../../benchmarks/comparative/README.md#what-it-measures)
-explain the conservative charge for added storage and the raw sizes retained
+The [measurement notes](https://github.com/byronwade/dits.byronwade.com/blob/52c8df5cc7451a5fc9b47c38069bc5cf6769e616/benchmarks/comparative/README.md#what-it-measures)
+of that time explain the conservative charge for added storage and the raw sizes retained
 with each new generic row. Shrinkage outside the index still fails validation.
 The measurement correction left the CLI, published captures, validator
 and all four FACR thresholds unchanged. Use the smoke test as a regression check only.
