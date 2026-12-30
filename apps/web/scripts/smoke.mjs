@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
+import { parse } from "parse5";
 import { securityHeaders } from "../src/lib/response-headers.ts";
+import { contentText, elements } from "./smoke-content.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:4173";
 const routes = JSON.parse(await readFile(new URL("../tests/route-contract.json", import.meta.url), "utf8"));
@@ -49,8 +51,9 @@ for (const route of routes) {
     if (route.title) assert.ok(body.includes(escape(route.title)), `${route.path}: title`);
     if (route.description) assert.ok(body.includes(escape(route.description)), `${route.path}: description`);
     if (route.heading) {
-      const heading = body.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-      assert.equal(heading, escape(route.heading), `${route.path}: visible page heading`);
+      const [heading] = elements(parse(body), "h1");
+      assert.ok(heading, `${route.path}: missing page heading`);
+      assert.equal(contentText(heading).replace(/\s+/g, " "), route.heading, `${route.path}: visible page heading`);
     }
     assert.equal([...body.matchAll(/<link[^>]*rel="canonical"[^>]*>/g)].length, 1, `${route.path}: exactly one canonical URL`);
     assert.match(response.headers.get("Cache-Control"), /s-maxage=3600/);
@@ -62,29 +65,35 @@ for (const route of routes) {
   console.log(`${route.status} ${route.path}${route.redirect ? ` -> ${route.redirect}` : ""}`);
 }
 // Check visible content, not just the loader payload or shared navigation.
-const homepage = home.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1];
+const [homepage] = elements(parse(home), "main");
 assert.ok(homepage, "Missing homepage content");
 const catalog = JSON.parse(await readFile(new URL("../src/lib/research/catalog.json", import.meta.url), "utf8"));
 const editions = new Map(catalog.editions.map((entry) => [entry.report.id, entry]));
 for (const [id, edition] of editions) {
   if (edition.report.status === "withdrawn") continue;
   const href = "/research/" + id + "/v/" + edition.version;
-  assert.ok(homepage.includes('href="' + href + '"'), "Missing current research link for " + id);
+  const [link] = elements(homepage, "a", { href });
+  assert.ok(link, "Missing current research link for " + id);
   if (edition.report.status === "proposed") {
-    const link = [...homepage.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)]
-      .find(([html]) => html.includes('href="' + href + '"'));
-    const question = link?.[1].replace(/<[^>]+>/g, "").trim();
-    assert.equal(question, escape(edition.report.question), "Approved proposal wording for " + id);
+    assert.equal(contentText(link), edition.report.question, "Approved proposal wording for " + id);
   }
 }
-for (const id of ["features", "benchmarks", "research", "recipes"]) {
-  assert.ok(homepage.includes('id="' + id + '"'), "Missing homepage section " + id);
+for (const id of ["features", "research", "recipes"]) {
+  assert.ok(elements(homepage, "section", { id }).length, "Missing homepage section " + id);
 }
-assert.ok(homepage.includes('href="/benchmarks/latest.json"'), "Missing measurement source");
 const run = JSON.parse(await readFile(new URL("../public/benchmarks/latest.json", import.meta.url), "utf8"));
-const chart = homepage.match(/<section[^>]*id="benchmarks"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+const [chart] = elements(homepage, "section", { id: "benchmarks" });
 assert.ok(chart, "Missing benchmark chart");
-const visible = chart.replace(/<[^>]+>/g, "");
+const sources = elements(chart, "p").filter((p) => elements(p, "a", { href: "/benchmarks/latest.json" }).length);
+assert.equal(sources.length, 2, "Both benchmarks must link to their raw measurements");
+const { platform, arch, cpu, timestamp, git_sha } = run.meta;
+for (const source of sources) {
+  const caption = contentText(source);
+  for (const detail of [platform, arch, cpu.trim(), timestamp.slice(0, 10), git_sha.slice(0, 12)]) {
+    assert.ok(caption.includes(detail), "Missing benchmark source detail " + detail);
+  }
+}
+const visible = [...elements(chart, "dd"), ...elements(chart, "strong")].map(contentText);
 const numbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 for (const name of [
   "MP4 metadata edit object store growth",
@@ -98,7 +107,7 @@ for (const name of [
   const value = numbers.format(row.value) + (row.unit === "bytes" ? " B" : " ms");
   assert.ok(visible.includes(value), "Missing homepage measurement for " + name);
 }
-assert.ok(!homepage.includes("/comparative/ci-latest.json"), "Retired comparison link");
+assert.ok(!home.includes("/comparative/ci-latest.json"), "Retired comparison link");
 
 const missing = await fetch(new URL("/this-route-does-not-exist", base));
 assert.equal(missing.status, 404);
