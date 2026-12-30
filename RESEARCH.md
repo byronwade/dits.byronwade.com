@@ -194,9 +194,9 @@ The evaluation rules used by this project are:
    or arbitrary media.
 
 Checked-in evidence includes [`benchmarks/latest.json`](benchmarks/latest.json)
-(component and bounded 32 MiB local repository timings, recorded 2026-08-04 on
-an Intel Xeon Linux runner at commit `15a8bda`), the comparative store-growth
-artifacts under [`benchmarks/comparative/`](benchmarks/comparative/), and the
+(component and local repository timings, recorded 2026-12-29 on a shared
+Windows workstation with an AMD Ryzen 9 5950X at commit `52c8df5c`), the comparison with other
+tools under [`benchmarks/comparative/`](benchmarks/comparative/), and the
 media experiment record cited above. Those numbers are observations for a
 specific commit, machine, and fixture. They are not production-scale,
 network, memory, or universal storage-savings claims. The benchmark policy is

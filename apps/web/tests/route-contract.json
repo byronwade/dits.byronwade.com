@@ -151,8 +151,8 @@
     "path": "/benchmarks",
     "redirect": null,
     "status": 200,
-    "title": "Dits Benchmarks - Reproducible Performance Evidence",
-    "description": "Measured Dits component and local repository benchmarks, their environment and limitations, and the evidence still needed."
+    "title": "Dits benchmarks | Storage, speed and recovery",
+    "description": "Dits engine timings, packfile durability measurements, conformance proofs, and the 50-tool comparative benchmark rules and restore checks."
   },
   {
     "path": "/community",

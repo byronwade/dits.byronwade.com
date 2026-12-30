@@ -1,7 +1,7 @@
 {
   "meta": {
-    "timestamp": "2026-12-27T18:13:54.845Z",
-    "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f",
+    "timestamp": "2026-12-29T19:24:36.716Z",
+    "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616",
     "node": "v25.9.0",
     "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
     "platform": "win32",
@@ -14,59 +14,59 @@
       "name": "BLAKE3 hash (1 MiB)",
       "metric": "throughput",
       "unit": "mb_per_s",
-      "value": 4556.929723029811,
+      "value": 2830.65600452905,
       "iterations": 200,
       "bytes_per_iter": 1048576,
-      "elapsed_ms_total": 43.8892,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 70.655,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-engine",
       "name": "FastCDC chunk (32 MiB)",
       "metric": "throughput",
       "unit": "mb_per_s",
-      "value": 710.6244123469215,
+      "value": 451.147493650099,
       "iterations": 5,
       "bytes_per_iter": 33554432,
-      "elapsed_ms_total": 225.1541,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 354.6512,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-engine",
       "name": "FastCDC stream (32 MiB)",
       "metric": "throughput",
       "unit": "mb_per_s",
-      "value": 571.7185143894403,
+      "value": 540.9943543857905,
       "iterations": 5,
       "bytes_per_iter": 33554432,
-      "elapsed_ms_total": 279.858,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 295.7517,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "re-add MP4 metadata edit (16 MiB)",
       "metric": "latency",
       "unit": "ms",
-      "value": 929.2977,
+      "value": 981.8148,
       "iterations": 1,
-      "elapsed_ms_total": 929.2977,
+      "elapsed_ms_total": 981.8148,
       "bytes_per_iter": 16778580,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "MP4 metadata edit object store growth",
       "metric": "count",
       "unit": "bytes",
-      "value": 2526,
+      "value": 2532,
       "iterations": 1,
-      "elapsed_ms_total": 929.2977,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 981.8148,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
@@ -75,92 +75,128 @@
       "unit": "chunks",
       "value": 0,
       "iterations": 1,
-      "elapsed_ms_total": 929.2977,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 981.8148,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "add 32 MiB binary (streaming)",
       "metric": "latency",
       "unit": "ms",
-      "value": 6256.4433,
+      "value": 3766.6428333333333,
       "iterations": 3,
-      "elapsed_ms_total": 18769.3299,
+      "elapsed_ms_total": 11299.9285,
       "bytes_per_iter": 33554432,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "commit after 32 MiB add",
       "metric": "latency",
       "unit": "ms",
-      "value": 123.16090000000001,
+      "value": 228.05056666666664,
       "iterations": 3,
-      "elapsed_ms_total": 369.4827,
+      "elapsed_ms_total": 684.1516999999999,
       "bytes_per_iter": 33554432,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "checkout 32 MiB binary",
       "metric": "latency",
       "unit": "ms",
-      "value": 1501.1360333333332,
+      "value": 814.4305666666666,
       "iterations": 3,
-      "elapsed_ms_total": 4503.4081,
+      "elapsed_ms_total": 2443.2916999999998,
       "bytes_per_iter": 33554432,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "add+commit+checkout 32 MiB",
       "metric": "latency",
       "unit": "ms",
-      "value": 7880.740233333334,
+      "value": 4809.123966666667,
       "iterations": 3,
-      "elapsed_ms_total": 23642.2207,
+      "elapsed_ms_total": 14427.3719,
       "bytes_per_iter": 33554432,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "add 32 MiB binary throughput",
       "metric": "throughput",
       "unit": "mb_per_s",
-      "value": 5.11472708463609,
+      "value": 8.495628976767419,
       "iterations": 3,
       "bytes_per_iter": 33554432,
-      "elapsed_ms_total": 18769.3299,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 11299.9285,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
+    },
+    {
+      "suite": "rust.dits-repo",
+      "name": "checkout 200 files (no-op)",
+      "metric": "latency",
+      "unit": "ms",
+      "value": 148.0049,
+      "iterations": 3,
+      "elapsed_ms_total": 444.0147,
+      "bytes_per_iter": 13107200,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
+    },
+    {
+      "suite": "rust.dits-repo",
+      "name": "checkout 200 files (1-file sparse)",
+      "metric": "latency",
+      "unit": "ms",
+      "value": 201.12070000000003,
+      "iterations": 3,
+      "elapsed_ms_total": 603.3621,
+      "bytes_per_iter": 65536,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
+    },
+    {
+      "suite": "rust.dits-repo",
+      "name": "checkout 200 files (200-file full)",
+      "metric": "latency",
+      "unit": "ms",
+      "value": 7350.532200000001,
+      "iterations": 3,
+      "elapsed_ms_total": 22051.5966,
+      "bytes_per_iter": 13107200,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "re-add append-ish 33 MiB edit",
       "metric": "latency",
       "unit": "ms",
-      "value": 1499.9869999999999,
+      "value": 2243.7589,
       "iterations": 1,
-      "elapsed_ms_total": 1499.9869999999999,
+      "elapsed_ms_total": 2243.7589,
       "bytes_per_iter": 34603008,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
       "name": "append-ish edit object store growth",
       "metric": "count",
       "unit": "bytes",
-      "value": 2474,
+      "value": 2468,
       "iterations": 1,
-      "elapsed_ms_total": 1499.9869999999999,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 2243.7589,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
@@ -169,9 +205,9 @@
       "unit": "chunks",
       "value": 0,
       "iterations": 1,
-      "elapsed_ms_total": 1499.9869999999999,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 2243.7589,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-repo",
@@ -180,43 +216,103 @@
       "unit": "chunks",
       "value": 0,
       "iterations": 1,
-      "elapsed_ms_total": 1499.9869999999999,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 2243.7589,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
+    },
+    {
+      "suite": "rust.dits-repo",
+      "name": "status 1000 files (cold)",
+      "metric": "latency",
+      "unit": "ms",
+      "value": 977.6029000000001,
+      "iterations": 1,
+      "elapsed_ms_total": 977.6029000000001,
+      "bytes_per_iter": 8192000,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
+    },
+    {
+      "suite": "rust.dits-repo",
+      "name": "status 1000 files (warm no-op)",
+      "metric": "latency",
+      "unit": "ms",
+      "value": 607.7861,
+      "iterations": 1,
+      "elapsed_ms_total": 607.7861,
+      "bytes_per_iter": 0,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
+    },
+    {
+      "suite": "rust.dits-repo",
+      "name": "status 1000 files (warm 1-edit full scan)",
+      "metric": "latency",
+      "unit": "ms",
+      "value": 615.8935,
+      "iterations": 1,
+      "elapsed_ms_total": 615.8935,
+      "bytes_per_iter": 8192,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
+    },
+    {
+      "suite": "rust.dits-repo",
+      "name": "status 1000 files (hint 1-edit)",
+      "metric": "latency",
+      "unit": "ms",
+      "value": 252.41140000000001,
+      "iterations": 1,
+      "elapsed_ms_total": 252.41140000000001,
+      "bytes_per_iter": 8192,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
+    },
+    {
+      "suite": "rust.dits-repo",
+      "name": "status 1000 files (overflow fallback)",
+      "metric": "latency",
+      "unit": "ms",
+      "value": 707.569,
+      "iterations": 1,
+      "elapsed_ms_total": 707.569,
+      "bytes_per_iter": 8192,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "rust.dits-engine",
       "name": "SHA-256 hash (1 MiB)",
       "metric": "throughput",
       "unit": "mb_per_s",
-      "value": 2103.9299307175875,
+      "value": 1562.5805705606695,
       "iterations": 100,
       "bytes_per_iter": 1048576,
-      "elapsed_ms_total": 47.5301,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 63.996700000000004,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "node.packages/npm",
       "name": "getPlatformKey",
       "metric": "throughput",
       "unit": "ops_per_s",
-      "value": 7593960.067920381,
+      "value": 4879629.304321011,
       "iterations": 250000,
-      "elapsed_ms_total": 32.92089999999999,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 51.23339999999999,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     },
     {
       "suite": "node.packages/npm",
       "name": "getBinaryPath",
       "metric": "throughput",
       "unit": "ops_per_s",
-      "value": 566054.3970728195,
+      "value": 144008.89859786216,
       "iterations": 150000,
-      "elapsed_ms_total": 264.9922,
-      "timestamp": "2026-12-27T18:13:54.845Z",
-      "git_sha": "2365acf0bd9cb23bae5f32fc119dd79aafa7b90f"
+      "elapsed_ms_total": 1041.6023,
+      "timestamp": "2026-12-29T19:24:36.716Z",
+      "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616"
     }
   ]
 }

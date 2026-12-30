@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { securityHeaders } from "../src/lib/response-headers.ts";
 
@@ -63,7 +64,20 @@ for (const asset of assets) {
   await response.body.cancel();
   console.log(`200 ${asset}`);
 }
-for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt", "/manifest.json", "/benchmarks/latest.json", "/benchmarks/comparative/latest.json"]) {
+const publicChecks = [
+  "/robots.txt",
+  "/sitemap.xml",
+  "/llms.txt",
+  "/manifest.json",
+  "/benchmarks/latest.json",
+  "/benchmarks/history.json",
+  "/benchmarks/packfile-durability.json",
+  "/benchmarks/comparative/adapter-checks.json",
+];
+if (existsSync(new URL("../public/benchmarks/comparative/latest.json", import.meta.url))) {
+  publicChecks.push("/benchmarks/comparative/latest.json", "/benchmarks/comparative/status.json");
+}
+for (const path of publicChecks) {
   const response = await fetch(new URL(path, base));
   assert.equal(response.status, 200, path);
   checkHeaders(response);

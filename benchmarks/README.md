@@ -17,14 +17,17 @@ This runs:
 
 - Rust ignored benchmark tests in `apps/cli/tests/benchmarks.rs`
   (in-memory FastCDC, streaming FastCDC, BLAKE3/SHA-256, and local
-  add/commit/checkout repository timings)
+  add/commit/checkout timings, sparse restores and 1,000-file status scans)
 - Node benchmark tests (`packages/npm`)
 
-Comparative media store-growth benches are separate:
+On Windows NTFS, `node scripts/bench/run-pack-study.mjs` measures the
+experimental pack writer separately. Its [method and scope](../docs/performance/windows-durability-and-packfile-study.md)
+differ from the default repository operations.
+
+The [comparison with other tools](comparative/README.md) is separate. It needs Docker
+and many hours:
 
 ```bash
-npm run build:cli
-benchmarks/comparative/media/gen-media.sh small
 npm run bench:comparative
 ```
 

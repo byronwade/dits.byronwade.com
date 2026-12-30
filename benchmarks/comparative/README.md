@@ -1,141 +1,142 @@
-# Comparative Benchmarks
+# How Dits compares with other tools
 
-Compare Dits with Git LFS, restic, borg and xdelta3 on declared workloads.
-The [showcase capture](latest.json) records commit `d022ba3f` on an Apple
-M2 Pro. [CI runs](ci-latest.json) have separate metadata and scope.
-Interpret each value with its profile, fixture, tool, method and exclusions.
+These tests compare Dits with version control, backup and archive programs on
+the same computer and files. The [eligibility rules and exclusions](PROTOCOL.md#which-tools-take-part)
+explain which tools we could test. [The dashboard](https://dits.byronwade.com/benchmarks)
+shows results for each workload, including losses and failed restores.
+
+We make Dits, so nobody has to believe us. The rules are in
+[PROTOCOL.md](PROTOCOL.md), every number can be downloaded, and one command repeats
+the whole comparison.
+
+## Restore checks before timing
+
+The [December 29 setup log](archive/2026-12-29-adapter-checks.json) records
+the two tiny test folders, versions and errors. Dits 0.1.7 reported success
+on the last checkout while leaving a deleted file in both folders. The
+development build passed both checks. The first LayerFS attempt lacked
+the separate Linux mount bundle and passed after it was installed. These
+checks catch setup problems and do not contribute to performance scores.
 
 ## What it measures
 
-**Store growth** measures additional logical file bytes when a tool stores
-the edited version on top of the first. Directory-based runners sum file
-lengths before and after. The inputs match within each workload. The
-stream and frame demos report their own byte or reuse accounting.
+Five questions get a score: how much disk space the history takes, how long saving
+takes, how long it takes to get an old version back, how fast a tool notices what
+changed, and how hard the computer has to work. Two more are answered without a
+score: does a tool notice damaged storage, and what is left after a power cut?
 
-The generic Dits runner records both snapshots in `metrics.store_sizes`.
-Each contains `repository_bytes` for the entire `.dits` directory and
-`index_bytes` for its mutable staging index. Subtract the repository totals
-to recover the raw signed change. An index rewrite can free more space
-than the new history consumes. The runner charges growth outside the index
-plus any increase in index length. A decrease outside the index fails the
-measurement. For example, adding 4,547 bytes while the index shrinks by
-110,195 bytes costs 4,547 additional bytes and changes the total by
-−105,648 bytes. Treat `wire_bytes` here as a storage proxy. No network
-transfer is measured. Earlier captures without `store_sizes` used the net
-directory change. Preserve those captures and identify the method before
-comparing results.
+The files are real films, photos, sounds, 3D scenes, games, code and data, each saved
+before and after an edit that people really make. [corpus/SOURCES.md](corpus/SOURCES.md)
+says where they come from.
 
-Workloads (`workloads.mjs`):
-
-| Workload | Edit | What to check |
-| --- | --- | --- |
-| `reexport` | Full NLE-style re-export after a small edit | A new encode can change most bytes. |
-| `metadata` | Rename or container tag | Compare stored overhead and reusable regions. |
-| `facr-regrade` | Recolor a few frames | Account for the prepared frame representation. |
-| `stream` | Edit two seconds of HLS | Count changed segments separately from transport overhead. |
-| `trim` | Non-destructive trim | A reference can avoid a new media payload. Metadata still matters. |
-| `photo` | Non-destructive photo edit | An edit log differs from a fully encoded file. |
-| `grade-all` | Whole-clip grade | Retain unfavorable full rewrites as controls. |
-
-Two extra series are produced by the **showcase** profile only:
-
-- `cumulative` — 15 localized edits to one lossless clip; per-tool store growth over time.
-- `scaling` — the same localized edit on clips of growing size; dedup % vs file size.
+A saved version counts with the disk space it really takes up. A tool's own cache is
+listed separately. The space the second save adds is shown as it is, also when it is
+negative or larger than the file.
 
 ## Run it
 
-From the repo root:
+You need Git, Node 24, Docker, about 40 GB of space for Docker, and a computer
+with as little other activity as possible. Allow at least a day. The exact time
+depends on the machine and the tools. For a repeat of the Windows run use the
+following source revision with the harness in this checkout.
 
 ```bash
-# 1. Build the dits binary (the comparative runners shell out to it)
-npm run build:cli
-
-# 2. Generate the deterministic test media (cached after first run)
-benchmarks/comparative/media/gen-media.sh small     # CI-sized fixtures
-# benchmarks/comparative/media/gen-media.sh full     # larger, for showcase
-
-# 3a. CI profile — fast regression guard, checks the declared FACR thresholds
-npm run bench:comparative
-
-# 3b. Showcase profile — CI matrix PLUS the cumulative + scaling sweeps (slow, manual)
-npm run bench:comparative:showcase
-
-# Unit tests for the harness itself (schema / metrics / cost / runner contract)
-npm run bench:comparative:test
+npm run bench:comparative -- build prove --revision 52c8df5cc7451a5fc9b47c38069bc5cf6769e616
 ```
 
-## Profiles, and the footgun
+Inspect the restore checks before timing. A nonzero exit can indicate a broken
+adapter or a genuine product failure. In our checks the published Dits 0.1.7
+left a deleted file behind on both small projects. Keep this release in the
+comparison and count incorrect restores as failures. Investigate any new
+failure before continuing.
 
-| Profile | Produces | When to run |
-|---------|----------|-------------|
-| `ci` (`bench:comparative`) | matrix `records` only; empty `cumulative`/`scaling`; asserts FACR dedup thresholds | CI, quick local checks |
-| `showcase` (`bench:comparative:showcase`) | matrix `records` **+** measured `cumulative` **+** measured `scaling` | on a reference machine; its output is what gets committed |
-
-Both profiles write `latest.json` to **two** locations:
-
-- `benchmarks/comparative/latest.json`
-- `apps/web/public/benchmarks/comparative/latest.json` (what the website reads)
-
-> **Footgun:** the published `latest.json` must come from a **showcase** run, because
-> only showcase fills in `cumulative` and `scaling`. Running the **ci** profile and
-> committing its output will blank the project-over-time (ch08) and scaling (ch09)
-> charts. If you re-run benchmarks for a release, use `:showcase` and commit that.
->
-> CI matrix refreshes on non-reference machines should write
-> `benchmarks/comparative/ci-latest.json` (and the matching
-> `apps/web/public/benchmarks/comparative/ci-latest.json` copy) and leave the
-> showcase `latest.json` untouched.
-
-## Tool requirements & graceful degradation
-
-Needs: `ffmpeg`, the built `dits` binary, and `node`. Optional comparators: `git-lfs`,
-`restic`, `borg`, `xdelta3`. A missing comparator is recorded as `available: false` and
-skipped — the run never fails because a tool isn't installed, and the dits-only FACR
-asserts still run. On macOS: `brew install restic borgbackup xdelta git-lfs`.
-
-CI (`.github/workflows/ci.yml`, `benchmark` job) installs only ffmpeg + git-lfs, so the
-CDC comparators are skipped there; the job still guards the harness unit tests, the
-engine micro-benchmarks, and the dits FACR dedup asserts.
-
-## Data contract
-
-`schema.mjs` defines and validates each record (`validateRecord`). Shape:
-
-```jsonc
-{
-  "workload": "facr-regrade", "workload_label": "Re-color a few frames",
-  "tier": "dits", "tool": "dits-facr",
-  "dataset": { "bytes": 0, "codec": "synthetic", "label": "FACR demo clip" },
-  "metrics": { "stored_bytes": 0, "wire_bytes": 0, "wall_ms": 0,
-               "peak_rss_bytes": null, "restore_ms": null, "dedup_pct": 98.3 },
-  "derived": { "cost_storage_usd_yr": 0, "cost_egress_usd_per_1k": 0, "upload_seconds_at_line": 0 },
-  "tool_version": "...", "run_timestamp": "...", "git_sha": "...",
-  "machine": "...", "available": true
-}
+```bash
+npm run bench:comparative -- measure safety publish --revision 52c8df5cc7451a5fc9b47c38069bc5cf6769e616 --drive "Your drive model"
 ```
 
-Cost assumptions live in `cost.mjs` (mirrored for display in
-`apps/web/src/lib/bench-cost.ts`) and are shown inline on the page — no hidden math.
+The default revision is HEAD. Keep the same revision, run name and drive
+description when resuming. The terminal shows progress as each measurement
+finishes. The local `runs/<name>/status.json` and `latest.json` are private
+work in progress. Only `publish` copies a complete, audited report to the
+website directory. Deploying that copy is a separate release decision.
 
-## Engine micro-benchmarks (separate)
+To try something out:
 
-The "engine throughput" section of the page is fed by a **different** harness:
-`npm run bench` → `scripts/bench/run.mjs`, which runs `apps/cli/tests/benchmarks.rs`
-(FastCDC / BLAKE3 / SHA-256 against the canonical engine) and writes
-`benchmarks/latest.json` + `apps/web/public/benchmarks/latest.json`.
+| Command | What it does |
+| --- | --- |
+| `npm run bench:comparative -- build` | Makes only the programs and the test files |
+| `npm run bench:comparative -- prove --tools restic,borg` | Shows whether these tools work here. Nothing is timed |
+| `npm run bench:comparative -- measure --name trial --rounds 1 --tools dits,git --tests code-release` | Measures only this. It cannot be published |
+| `npm run bench:comparative:test` | Tests the rules themselves, without Docker |
+| `node benchmarks/comparative/test/verify-archive.mjs` | Rebuilds the full published report from the compressed command logs and checks the website copy, without Docker |
 
-## Media
+The container runs with `--privileged`, because it makes a disk of its own and cuts its
+power. It has no network while the tools run. For an isolated run using the revision above, check volume ownership and confirm all jobs have stopped before removing any of these temporary disks:
 
-Generated once by `gen-media.sh` with deterministic ffmpeg sources, then sha256-pinned
-in `media/manifest.json`. The shared `photo.png` is tracked for replay. Other generated media are ignored. Regenerate
-them with the script. ffmpeg is not bit-reproducible across versions, so content-defined
-chunking is sensitive to byte-identical input — hence "generate once and cache."
+```bash
+docker volume rm dits-bench-src dits-bench-corpus dits-bench-52c8df5c-prove dits-bench-52c8df5c-measure dits-bench-52c8df5c-safety-{1,2,3}
+```
 
-## Honesty guardrails
+## What you get
 
-- Same machine, same inputs, same metric; tool versions + machine recorded in `meta`.
-- The workloads where dits **loses** (`reexport`, `grade-all`) are shown as first-class
-  content, not buried — see chapter 02 and the methodology section on the page.
-- The `append` workload was deliberately dropped: at small sizes per-tool store overhead
-  made CDC tools look artificially bad, and the gap was fixture-fragile (a CDC-vs-CDC
-  difference is noise, not a capability). Don't re-add it without realistic media.
+- `latest.json` holds every published number, with all single runs. The website shows
+  this file.
+- `results/` holds the raw data of each published test: every command with its time,
+  memory and disk use, every repeat, every damaged and every interrupted save.
+- `archive/` holds the results of the earlier comparison, unchanged.
+
+## Correct us
+
+If we use your tool wrongly, please [tell us](https://github.com/byronwade/dits.byronwade.com/issues)
+or change it yourself. Each tool has one entry in `harness/tools/`, for example in
+[`backup.mjs`](harness/tools/backup.mjs). It says which commands to run and cannot say
+anything about results. A test makes sure of that.
+
+To add a tool, put its download and checksum into `rig/downloads.txt` and `rig/Dockerfile`,
+write its entry, add it to `harness/tools/index.mjs` and `harness/popularity.mjs`, and
+run the step `prove`.
+
+## Where things are
+
+| Place | What it is |
+| --- | --- |
+| [`PROTOCOL.md`](PROTOCOL.md) | The rules, written before the official run |
+| [`corpus/scenarios.mjs`](corpus/scenarios.mjs) | How each test file and each edit is made |
+| [`rig/Dockerfile`](rig/Dockerfile) | The container with all tools in fixed versions |
+| [`rig/measure.c`](rig/measure.c) | The stopwatch |
+| [`harness/cell.mjs`](harness/cell.mjs) | The steps every tool goes through |
+| [`harness/summarize.mjs`](harness/summarize.mjs) | From raw data to scores and ranges |
+| [`harness/safety.mjs`](harness/safety.mjs) | Damaged storage and power cuts |
+| [`test/fairness.test.mjs`](test/fairness.test.mjs) | What the rules promise, as tests |
+| `media/photo.png` | Not used here. The [research programme](../../research/README.md) needs it in this place |
+
+The speed of single parts of Dits, such as its checksums, is a different benchmark. See
+[benchmarks/README.md](../README.md).
+
+## Why there is a new comparison
+
+The earlier one, last run in December 2026, was biased, mostly in favour of Dits. Please
+do not quote it. These are its faults:
+
+- Four of its seven tests were run by Dits alone. In the other three, one left out Git
+  LFS, and one had restic as the only rival.
+- Those four used trial commands of Dits that do not promise to give the exact original
+  back. Two of the four results came from Dits' own report.
+- For cutting a film and editing a photo it claimed 0 new bytes. The small file that
+  describes the edit was not counted.
+- When a tool needed more space than the new file itself, it showed "0 percent saved".
+  That hid losses, most often those of Dits.
+- Everything was timed once, always in the same order. Copying the file counted for Dits
+  and Git LFS, but not for the others.
+- xdelta3 ran at its highest level and the others at their defaults, and it did not say
+  so. It also did not say which tools compress or encrypt.
+- It had columns for memory and restoring, and they were always empty. Nobody checked
+  whether any tool gives back the right files.
+- "Bytes sent" was a copy of "bytes stored". Nothing was sent.
+- Instead of versions, it recorded only the names of the tools.
+- All films were moving test patterns made by a computer.
+- Our automatic check called a run faulty when Dits saved less than expected.
+
+Its last results are in the `archive` folder, from [June 2026](archive/2026-06-03-apple-m2-pro.json)
+and [December 2026](archive/2026-12-27-windows.json). Its code is in the history of this
+repository, at commit `52c8df5c`.

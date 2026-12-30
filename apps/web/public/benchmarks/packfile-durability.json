@@ -3,8 +3,8 @@
   "maturity": "Experimental",
   "adr": "docs/adr/0018-experimental-packfile-v1-and-batch-durability.md",
   "meta": {
-    "timestamp": "2026-12-27T18:59:53.439Z",
-    "git_sha": "5c019e5efecac966568e6840c74e30ff07f2a425",
+    "timestamp": "2026-12-29T19:59:50.687Z",
+    "git_sha": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616",
     "node": "v25.9.0",
     "rustc": "rustc 1.91.1 (ed61e7d7e 2025-11-07)",
     "platform": "win32",
@@ -29,30 +29,30 @@
         {
           "mode": "loose_per_chunk_fsync",
           "fsync_calls": 512,
-          "wall_ms_median": 3903.84,
-          "mib_per_s": 8.2,
+          "wall_ms_median": 4538.13,
+          "mib_per_s": 7.05,
           "disk_bytes": 33554432
         },
         {
           "mode": "loose_no_fsync",
           "fsync_calls": 0,
-          "wall_ms_median": 950.02,
-          "mib_per_s": 33.68,
+          "wall_ms_median": 2271.72,
+          "mib_per_s": 14.09,
           "disk_bytes": 33554432
         },
         {
           "mode": "ditspack_v1_single_fsync",
           "fsync_calls": 2,
-          "wall_ms_median": 478.76,
-          "mib_per_s": 66.84,
+          "wall_ms_median": 309.41,
+          "mib_per_s": 103.42,
           "disk_bytes": 33605760
         }
       ],
       "pack_bytes": 33579056,
       "index_bytes": 26704,
-      "random_read_64_verified_ms": 5.87,
-      "index_rebuild_ms": 35.02,
-      "speedup_vs_loose_fsync": 8.15
+      "random_read_64_verified_ms": 11.61,
+      "index_rebuild_ms": 61.4,
+      "speedup_vs_loose_fsync": 14.67
     },
     {
       "workload": "many_small_2000_chunks",
@@ -64,30 +64,30 @@
         {
           "mode": "loose_per_chunk_fsync",
           "fsync_calls": 2000,
-          "wall_ms_median": 10726.25,
-          "mib_per_s": 1.46,
+          "wall_ms_median": 13259.82,
+          "mib_per_s": 1.18,
           "disk_bytes": 16384000
         },
         {
           "mode": "loose_no_fsync",
           "fsync_calls": 0,
-          "wall_ms_median": 3257.12,
-          "mib_per_s": 4.8,
+          "wall_ms_median": 6969.51,
+          "mib_per_s": 2.24,
           "disk_bytes": 16384000
         },
         {
           "mode": "ditspack_v1_single_fsync",
           "fsync_calls": 2,
-          "wall_ms_median": 140.56,
-          "mib_per_s": 111.16,
+          "wall_ms_median": 152.7,
+          "mib_per_s": 102.33,
           "disk_bytes": 16584128
         }
       ],
       "pack_bytes": 16480048,
       "index_bytes": 104080,
-      "random_read_64_verified_ms": 6.26,
-      "index_rebuild_ms": 30.37,
-      "speedup_vs_loose_fsync": 76.31
+      "random_read_64_verified_ms": 10.08,
+      "index_rebuild_ms": 59.34,
+      "speedup_vs_loose_fsync": 86.84
     }
   ]
 }
