@@ -16,7 +16,7 @@ function Experiments() {
   return (
     <>
       <Heading title="Experiments">
-        Compare exact byte reuse after a one-byte insertion. Positive differences favor FastCDC. Negative differences favor fixed blocks.
+        One method cuts at fixed intervals. FastCDC chooses boundaries from the contents. After the same one-byte insertion, a positive difference means FastCDC reused more bytes. A negative difference favors fixed blocks.
       </Heading>
       {studies.length ? (
         <>

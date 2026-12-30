@@ -107,7 +107,7 @@ export function Engine({ reports }: { reports: EngineReports }) {
 
   return (
     <>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div id="media" className="grid scroll-mt-36 gap-6 lg:grid-cols-2">
         <ChartCard
           title="How fast can Dits process data?"
           text={ENGINE_TEXT.parts}

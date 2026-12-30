@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
+import { parse } from "parse5";
 import { securityHeaders } from "../src/lib/response-headers.ts";
+import { contentText, elements } from "./smoke-content.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:4173";
 const routes = JSON.parse(await readFile(new URL("../tests/route-contract.json", import.meta.url), "utf8"));
@@ -25,14 +27,33 @@ for (const route of routes) {
   } else {
     const body = await response.text();
     assert.doesNotMatch(body, /\u00c2\u00b7|\u00e2\u20ac[\u201c\u201d]/, `${route.path}: UTF-8 punctuation`);
+    const leftAccent = /\bborder-(?:l|s)-(?:\d+|brand|warning|destructive|info)\b/;
+    assert.doesNotMatch(body, leftAccent, `${route.path}: unexpected left accent bar`);
     if (route.path === "/") home = body;
+    if (route.path === "/docs/architecture/security") {
+      assert.ok(body.includes('id="cli-telemetry"'), "Privacy and CLI reference must link to a server-rendered section");
+    }
     assert.match(body, /<html[^>]*lang="en"/, route.path);
+    const header = body.match(/<header\b[^>]*class="site-header[^"]*"[^>]*>([\s\S]*?)<\/header>/)?.[1];
+    assert.ok(header, `${route.path}: shared site header`);
+    assert.match(header, /aria-label="Search site"/, route.path);
+    assert.match(header, /aria-label="Open navigation menu"/, route.path);
+    assert.match(header, /href="\/download"/, route.path);
+    assert.match(body, /href="#main-content"/, route.path);
+    if (!route.path.startsWith("/ai")) {
+      const mainNav = header.match(/<nav aria-label="Main navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+      assert.ok(mainNav, `${route.path}: main navigation`);
+      for (const href of ["/docs", "/research", "/playground", "/benchmarks", "/docs/why-dits", "/contact"]) {
+        assert.ok(mainNav.includes(`href="${href}"`), `${route.path}: navigation link to ${href}`);
+      }
+    }
     assert.match(body, /id="main-content"/, route.path);
     if (route.title) assert.ok(body.includes(escape(route.title)), `${route.path}: title`);
     if (route.description) assert.ok(body.includes(escape(route.description)), `${route.path}: description`);
     if (route.heading) {
-      const heading = body.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1].replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-      assert.equal(heading, escape(route.heading), `${route.path}: visible page heading`);
+      const [heading] = elements(parse(body), "h1");
+      assert.ok(heading, `${route.path}: missing page heading`);
+      assert.equal(contentText(heading).replace(/\s+/g, " "), route.heading, `${route.path}: visible page heading`);
     }
     assert.equal([...body.matchAll(/<link[^>]*rel="canonical"[^>]*>/g)].length, 1, `${route.path}: exactly one canonical URL`);
     assert.match(response.headers.get("Cache-Control"), /s-maxage=3600/);
@@ -43,6 +64,51 @@ for (const route of routes) {
   }
   console.log(`${route.status} ${route.path}${route.redirect ? ` -> ${route.redirect}` : ""}`);
 }
+// Check visible content, not just the loader payload or shared navigation.
+const [homepage] = elements(parse(home), "main");
+assert.ok(homepage, "Missing homepage content");
+const catalog = JSON.parse(await readFile(new URL("../src/lib/research/catalog.json", import.meta.url), "utf8"));
+const editions = new Map(catalog.editions.map((entry) => [entry.report.id, entry]));
+for (const [id, edition] of editions) {
+  if (edition.report.status === "withdrawn") continue;
+  const href = "/research/" + id + "/v/" + edition.version;
+  const [link] = elements(homepage, "a", { href });
+  assert.ok(link, "Missing current research link for " + id);
+  if (edition.report.status === "proposed") {
+    assert.equal(contentText(link), edition.report.question, "Approved proposal wording for " + id);
+  }
+}
+for (const id of ["features", "research", "recipes"]) {
+  assert.ok(elements(homepage, "section", { id }).length, "Missing homepage section " + id);
+}
+const run = JSON.parse(await readFile(new URL("../public/benchmarks/latest.json", import.meta.url), "utf8"));
+const [chart] = elements(homepage, "section", { id: "benchmarks" });
+assert.ok(chart, "Missing benchmark chart");
+const sources = elements(chart, "p").filter((p) => elements(p, "a", { href: "/benchmarks/latest.json" }).length);
+assert.equal(sources.length, 2, "Both benchmarks must link to their raw measurements");
+const { platform, arch, cpu, timestamp, git_sha } = run.meta;
+for (const source of sources) {
+  const caption = contentText(source);
+  for (const detail of [platform, arch, cpu.trim(), timestamp.slice(0, 10), git_sha.slice(0, 12)]) {
+    assert.ok(caption.includes(detail), "Missing benchmark source detail " + detail);
+  }
+}
+const visible = [...elements(chart, "dd"), ...elements(chart, "strong")].map(contentText);
+const numbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+for (const name of [
+  "MP4 metadata edit object store growth",
+  "re-add MP4 metadata edit (16 MiB)",
+  "checkout 200 files (no-op)",
+  "checkout 200 files (1-file sparse)",
+  "checkout 200 files (200-file full)",
+]) {
+  const row = run.results.find((entry) => entry.name === name);
+  assert.ok(row, name);
+  const value = numbers.format(row.value) + (row.unit === "bytes" ? " B" : " ms");
+  assert.ok(visible.includes(value), "Missing homepage measurement for " + name);
+}
+assert.ok(!home.includes("/comparative/ci-latest.json"), "Retired comparison link");
+
 const missing = await fetch(new URL("/this-route-does-not-exist", base));
 assert.equal(missing.status, 404);
 checkHeaders(missing);

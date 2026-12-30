@@ -1,14 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toHead } from "@/lib/metadata";
-import type { PageMetadata as Metadata } from "@/lib/metadata";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
-
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { StatusPill } from "@/components/status-pill";
-import { Button } from "@/components/ui/button";
+import { toHead, type PageMetadata as Metadata } from "@/lib/metadata";
 import { generateMetadata as genMeta } from "@/lib/seo";
+import { MarketingPage, PageIntro, NextStep } from "@/components/marketing";
 
 export const metadata: Metadata = genMeta({
   title: "About Dits for AI Research",
@@ -19,64 +12,47 @@ export const metadata: Metadata = genMeta({
 
 function AiAboutPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main id="main-content" className="pt-16">
-        <section className="border-b border-border">
-          <div className="container py-20 sm:py-28">
-            <div className="mx-auto max-w-4xl text-center">
-              <StatusPill tone="warning">Research track</StatusPill>
-              <h1 className="mt-6 text-balance text-4xl font-bold tracking-tight sm:text-6xl">
-                One product thesis, another demanding workload
-              </h1>
-              <p className="mx-auto mt-6 max-w-3xl text-lg leading-8 text-muted-foreground">
-                Models, datasets, checkpoints, and scientific results have the
-                same foundational need as media pipelines: exact source history
-                and an honest record of derivation. The Dits AI pages explore that
-                fit; they do not describe a separate available product.
-              </p>
-            </div>
+    <MarketingPage>
+      <PageIntro art="model" label="About AI research" title="From film frames to model files.">
+        The storage question behind footage and model checkpoints is similar. Which exact files did we start
+        with, and what produced the next version? These pages describe a research direction.
+      </PageIntro>
+      <section className="site-width content-pair">
+        <div>
+          <h2 className="step-title">What carries over</h2>
+          <p className="reading-copy">
+            The local engine can store exact bytes in chunked, content-addressed history. Future records
+            could connect data, code, configuration, seeds, tools and outputs.
+          </p>
+        </div>
+        <div>
+          <h2 className="step-title">Where reuse breaks down</h2>
+          <p className="reading-copy">
+            A small numeric change across a tensor can rewrite nearly every chunk. Dits has no tensor-aware
+            format, model registry, training pipeline or representative AI benchmark corpus.
+          </p>
+        </div>
+      </section>
+      <div className="mt-16 bg-muted/45">
+        <section className="site-width chapter story-split">
+          <h2 className="section-title">A change in one file can look very different on disk.</h2>
+          <div>
+            <h3 className="step-title">Adding data</h3>
+            <p className="reading-copy">
+              Keep yesterday’s dataset files intact and add one new file. The old files still have the same
+              bytes. A generic store can recognize them.
+            </p>
+            <h3 className="step-title mt-10">Updating weights</h3>
+            <p className="reading-copy">
+              Make small changes to values spread throughout a model. Every stored block could now contain a
+              changed byte. Even two models that behave similarly might share little exact data. Only
+              measurements can establish the difference.
+            </p>
           </div>
         </section>
-        <section className="container py-20 sm:py-24">
-          <div className="mx-auto grid max-w-5xl gap-12 lg:grid-cols-2">
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight">The shared foundation</h2>
-              <p className="mt-5 leading-7 text-muted-foreground">
-                The local engine can store arbitrary exact bytes in chunked,
-                content-addressed history. Future derivation records could link
-                data, code, configuration, seeds, tools, and outputs. That shared
-                model is more coherent than maintaining an AI-specific storage
-                engine or a second protocol.
-              </p>
-            </div>
-            <div>
-              <h2 className="text-3xl font-bold tracking-tight">The hard boundary</h2>
-              <p className="mt-5 leading-7 text-muted-foreground">
-                A diffuse tensor update can leave few byte-identical chunks.
-                Dits has no tensor-aware format, model registry, training pipeline
-                or validated AI benchmark corpus. These are potential Dits workloads.
-              </p>
-            </div>
-          </div>
-          <div className="mt-12 text-center">
-            <Button
-              render={
-                <Link
-                  to="/ai/how-it-works"
-                  preload={false}
-                  aria-label="Explore the research model"
-                />
-              }
-            >
-              Explore the research model
-              <ArrowRight data-icon="inline-end" />
-            </Button>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+      </div>
+      <NextStep title="Explore the research model." to="/ai/how-it-works" action="How it works" />
+    </MarketingPage>
   );
 }
 

@@ -15,7 +15,7 @@ function Roadmap() {
   return (
     <>
       <Heading title="Scientific roadmap">
-        These five priorities guide the choice of questions. Each next step describes evidence we still need. It carries no release date or commitment.
+        These five priorities explain which questions the project investigates and what evidence could answer them. Each next step describes missing evidence. Product plans and release decisions are separate.
       </Heading>
       {priorities.map((p, i) => {
         const links = i === 1 ? all.filter((e) => e.report.status !== "withdrawn") : [];

@@ -1,0 +1,2 @@
+# Keep downloaded measurements byte-identical to the archived reports on Windows.
+public/benchmarks/**/*.json text eol=lf

@@ -104,20 +104,21 @@ export function DocsToc() {
       <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         On this page
       </p>
-      <ul className="flex flex-col gap-2 border-l border-border">
+      <ul className="flex flex-col gap-1">
         {headings.map((heading) => {
           const isActive = activeId === heading.id;
           return (
             <li key={heading.id}>
               <a
                 href={`#${heading.id}`}
+                aria-current={isActive ? "location" : undefined}
                 onClick={() => setActiveId(heading.id)}
                 className={cn(
-                  "-ml-px block border-l border-transparent py-0.5 text-sm transition-colors",
-                  heading.level === 3 ? "pl-6" : "pl-4",
+                  "block rounded-md px-3 py-1.5 text-sm transition-colors",
+                  heading.level === 3 && "ml-3",
                   isActive
-                    ? "border-brand font-medium text-brand"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-muted font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                 )}
               >
                 {heading.text}

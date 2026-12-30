@@ -23,7 +23,7 @@ function Research() {
   const withdrawn = all.filter((e) => e.report.status === "withdrawn");
   return (
     <>
-      <section className="grid items-center gap-8 py-9 sm:gap-10 sm:py-16 lg:grid-cols-2 lg:gap-16">
+      <section className="research-lead grid items-center gap-8 py-10 sm:gap-10 sm:py-20 lg:grid-cols-2 lg:gap-16">
         <div>
           <p className="mb-5 flex items-center gap-3 text-sm font-medium text-muted-foreground">
             <span className="h-px w-8 bg-brand" /> Scientific record
@@ -32,9 +32,9 @@ function Research() {
             {negative && supported ? "Where an edit lands matters." : "How much information can we reuse?"}
           </h1>
           <p className="mt-6 max-w-lg text-pretty text-lg leading-8 text-muted-foreground">
-            Dits studies how to represent, store, reconstruct, verify and distribute digital information.
+            How much of a file can you still recognize after moving its contents by just one byte?
             {studies.length > 0 &&
-              " Our first comparison moves a single inserted byte and measures how much of each file can be reused."}
+              " Compare two ways to split a file, then inspect the exact bytes each method can reuse."}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button size="lg" render={<Link to="/research/findings" />}>
@@ -72,6 +72,21 @@ function Research() {
         </Callout>
       )}
 
+      <div className="grid gap-5 pb-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+        <h2 className="step-title">How to read the record</h2>
+        <div className="space-y-4 leading-7 text-muted-foreground">
+          <p>
+            Start with a question. An investigation defines the inputs and the test before a run.
+            A finding reports the outcome for those particular inputs. A different file or edit
+            can give a different result.
+          </p>
+          <p>
+            Open a report to check its method, result and review status. The timeline keeps earlier
+            editions and corrections visible. A research result alone does not change what the
+            released CLI can do.
+          </p>
+        </div>
+      </div>
       <Section id="investigations" title="Investigation reports">
         <p className="max-w-3xl leading-7 text-muted-foreground">
           {studies.length} completed · {reproduced} computationally reproduced · {active.length} active in the public record.

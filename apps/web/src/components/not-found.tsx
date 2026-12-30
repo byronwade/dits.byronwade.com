@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main id="main-content" className="container flex min-h-[70vh] flex-col items-center justify-center pt-16 text-center">
+      <main id="main-content" tabIndex={-1} className="container flex min-h-[70vh] flex-col items-center justify-center py-16 text-center">
         <p className="text-sm font-medium text-muted-foreground">404</p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl">
           Page not found

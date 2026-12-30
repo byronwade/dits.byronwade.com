@@ -1,5 +1,5 @@
 /**
- * Docs navigation data — single source of truth for BOTH product docs trees.
+ * Docs navigation data â€” single source of truth for BOTH product docs trees.
  * Lives in a plain (non-client) module so it can be imported by server code
  * (e.g. the product/route logic in lib/products.ts) as well as the client
  * sidebar/pager. The media nav was moved here verbatim from docs-sidebar.tsx.
@@ -60,7 +60,6 @@ export const docsNavigation: DocSection[] = [
       { title: "Metadata Commands", href: "/docs/cli/metadata" },
       { title: "Dependency Commands", href: "/docs/cli/dependencies" },
       { title: "Storage Commands", href: "/docs/cli/storage" },
-      { title: "Encryption Commands", href: "/docs/cli/encryption" },
       { title: "Audit Commands", href: "/docs/cli/audit" },
       { title: "Maintenance Commands", href: "/docs/cli/maintenance" },
       { title: "P2P Commands (Roadmap)", href: "/docs/cli/p2p" },
@@ -81,7 +80,7 @@ export const docsNavigation: DocSection[] = [
     title: "Experimental Topics",
     href: "/docs/roadmap",
     items: [
-      { title: "Encryption", href: "/docs/advanced/encryption" },
+      { title: "Encryption (disabled)", href: "/docs/advanced/encryption" },
       { title: "Storage Tiers", href: "/docs/advanced/storage-tiers" },
       { title: "Status & Roadmap", href: "/docs/roadmap" },
       { title: "Measured Benchmarks", href: "/benchmarks" },
@@ -143,7 +142,7 @@ export const docsNavigation: DocSection[] = [
 ];
 
 /**
- * AI docs navigation — the "Dits for AI" surface. Slugs deliberately match the
+ * AI docs navigation â€” the "Dits for AI" surface. Slugs deliberately match the
  * media docs where the topic is identical (content-addressing, chunking,
  * getting-started, why-dits, installation, roadmap) so the product launcher can
  * map a docs page to its exact counterpart. AI-only pages (tensor-chunking,

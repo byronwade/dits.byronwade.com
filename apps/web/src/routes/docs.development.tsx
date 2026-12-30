@@ -3,6 +3,7 @@ import { toHead } from "@/lib/metadata";
 import type { PageMetadata as Metadata } from "@/lib/metadata";
 import { Link } from "@tanstack/react-router";
 
+import { CodeBlock } from "@/components/ui/code-block";
 import { DocPageHeader } from "@/components/doc-page-header";
 import { Callout } from "@/components/ui/callout";
 import { generateMetadata as genMeta } from "@/lib/seo";
@@ -37,24 +38,24 @@ function DevelopmentPage() {
       </ul>
 
       <h2>Build</h2>
-      <pre><code>{`git clone https://github.com/byronwade/dits.byronwade.com.git
+      <CodeBlock language="bash" code={`git clone https://github.com/byronwade/dits.byronwade.com.git
 cd dits.byronwade.com
 npm ci
 cargo build --locked -p dits
-npm --workspace apps/web run build`}</code></pre>
+npm --workspace apps/web run build`} />
 
       <h2>Run locally</h2>
-      <pre><code>{`cargo run --locked -p dits -- --help
-npm --workspace apps/web run dev`}</code></pre>
+      <CodeBlock language="bash" code={`cargo run --locked -p dits -- --help
+npm --workspace apps/web run dev`} />
 
       <h2>Verify</h2>
-      <pre><code>{`cargo +nightly fmt --all -- --check
+      <CodeBlock language="bash" code={`cargo +nightly fmt --all -- --check
 cargo +stable clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --workspace
 npm --workspace apps/web run lint
 npm --workspace apps/web run test:ci
 bash scripts/check-cli-docs.sh
-bash scripts/check-product-truth.sh`}</code></pre>
+bash scripts/check-product-truth.sh`} />
 
       <p>
         See <Link to="/docs/contributing">the contributing guide</Link> for

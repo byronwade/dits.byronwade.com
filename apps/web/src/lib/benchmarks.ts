@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { checkoutTimings, metadataEdit, researchDigest } from "./home-evidence";
 import type {
   AdapterChecksReport,
-  BenchmarkHistory,
   BenchmarkRun,
   FormatConformanceReport,
   MediaSupportMatrix,
@@ -35,10 +35,16 @@ export const loadLatestBenchmarks = createServerFn({ method: "GET" }).handler(as
   };
 });
 
-export const loadBenchmarkHighlights = createServerFn({ method: "GET" }).handler(async (): Promise<{ run: BenchmarkRun; history: BenchmarkHistory }> => {
-  const [run, history] = await Promise.all([
+// Keep the full engine report and the public catalog on the server.
+export const loadHomeEvidence = createServerFn({ method: "GET" }).handler(async () => {
+  const [{ default: local }, { all }] = await Promise.all([
     import("../../public/benchmarks/latest.json"),
-    import("../../public/benchmarks/history.json"),
+    import("./research/catalog.server"),
   ]);
-  return { run: run.default as BenchmarkRun, history: history.default as BenchmarkHistory };
+  const run = local as BenchmarkRun;
+  return {
+    example: metadataEdit(run),
+    checkouts: checkoutTimings(run),
+    research: researchDigest(all),
+  };
 });

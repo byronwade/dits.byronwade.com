@@ -18,8 +18,8 @@ function PagerCard({
     <Link
       to={item.href}
       className={cn(
-        "group flex w-full flex-col gap-1 rounded-lg border border-border p-4 transition-colors hover:bg-muted/50",
-        isNext && "items-end text-right"
+        "group flex w-full flex-col gap-1 rounded-lg py-4 transition-colors hover:bg-muted/50",
+        isNext ? "items-end pr-3 text-right" : "pl-3"
       )}
     >
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -54,7 +54,7 @@ export function DocsPager() {
   return (
     <nav
       aria-label="Pagination"
-      className="mt-12 grid grid-cols-2 gap-4 border-t border-border pt-8"
+      className="mt-6 grid grid-cols-2 gap-4 border-t border-border pt-4"
     >
       {prev ? <PagerCard item={prev} direction="prev" /> : <div aria-hidden />}
       {next ? <PagerCard item={next} direction="next" /> : <div aria-hidden />}

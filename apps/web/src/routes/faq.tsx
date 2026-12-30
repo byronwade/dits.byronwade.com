@@ -1,20 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toHead } from "@/lib/metadata";
-import type { PageMetadata as Metadata } from "@/lib/metadata";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
-
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { toHead, type PageMetadata as Metadata } from "@/lib/metadata";
 import { generateMetadata as genMeta } from "@/lib/seo";
+import { MarketingPage, PageIntro, NextStep } from "@/components/marketing";
+import { QuestionList } from "@/components/question-list";
 import { CORE_FAQS } from "@/lib/product-story";
 
 export const metadata: Metadata = genMeta({
@@ -24,98 +12,85 @@ export const metadata: Metadata = genMeta({
   canonical: "https://dits.byronwade.com/faq",
 });
 
-const additionalFaqs = [
+const topics = [
   {
-    question: "Does Dits replace Git?",
-    answer:
-      "Not necessarily. Dits uses Git-shaped concepts and has hybrid text/binary paths, but Git remains the mature choice for ordinary source code. Early Dits pilots should define a narrow large-asset job rather than assume an immediate repository-wide migration.",
+    title: "Choosing Dits",
+    guide: { to: "/docs/getting-started", title: "Try a local restore" },
+    questions: CORE_FAQS,
   },
   {
-    question: "Does Dits support every media format?",
-    answer:
-      "Dits can store arbitrary bytes, but format-aware behavior is narrower. MP4/ISOBMFF code and experimental media paths exist; a broad, published real-media compatibility matrix is still a roadmap gate.",
+    title: "Files and storage",
+    guide: { to: "/how-it-works", title: "See how files are stored" },
+    questions: [
+      {
+        question: "Does Dits understand every media format?",
+        answer:
+          "It can store a file as bytes without understanding the format. Some MP4 files have additional structure Dits can recognize. A successful restore proves that the bytes match. It says nothing about whether Dits can interpret a timeline, codec or edit.",
+      },
+      {
+        question: "Why did a small visual change produce a large new file?",
+        answer:
+          "An encoder can rewrite a whole stream for a subtle color change. If the resulting chunks have different bytes, Dits must store new data. Keeping editable settings alongside the original can avoid generating a new master for each decision.",
+      },
+      {
+        question: "What does frame-addressable versioning mean?",
+        answer:
+          "The experimental FACR work records references to individual frames. A trim could refer to a shorter sequence of the same frames. An exported movie alone may contain no record of that original edit. This format is experimental.",
+      },
+      {
+        question: "Can I predict storage savings from a benchmark?",
+        answer:
+          "Only a test on representative files can tell you how your project behaves. A hashing result measures one step. To evaluate a project, record the original files, make the edits your team actually makes, measure the extra data and verify the restore.",
+      },
+      {
+        question: "Does the playground upload or keep my file?",
+        answer:
+          "The playground processes the input in this browser. Recorded versions are an in-memory comparison of chunks. They disappear when you reload the page. Use the CLI for a real local history.",
+      },
+    ],
   },
   {
-    question: "What does frame-addressable versioning mean?",
-    answer:
-      "FACR experiments with manifests that reference independently addressable frames and explicit edits. This can make some trims, reorders, or Dits-owned edits more explainable. It cannot magically recover intent from every opaque re-encode, and it is not a stable production format.",
+    title: "Sharing and contributing",
+    guide: { to: "/docs/cli/remotes", title: "Read the transfer limits" },
+    questions: [
+      {
+        question: "Can my team push and pull over a network?",
+        answer:
+          "General team sync is unavailable. In compatible source builds, experimental sync and pull can advance one branch from a trusted local or HTTP(S) source if the histories have not diverged. Push accepts local paths only. Network push, standalone fetch, network clone and P2P transfer are disabled.",
+      },
+      {
+        question: "Can I put dits serve on a public server?",
+        answer:
+          "No. The server has no authentication. It listens on loopback by default. Keep it there or use an isolated, trusted network for controlled tests.",
+      },
+      {
+        question: "Where can I report a failed restore?",
+        answer:
+          "Start with Contact. For a public bug, include the version, platform, commands and a small example you can legally share. For a security concern, request private follow-up without disclosing the details in a public issue.",
+      },
+      {
+        question: "How can I help without writing code?",
+        answer:
+          "Try the getting-started guide in a clean folder. Write down the first instruction that made you pause, how you resolved it and which version you tested. A small, shareable file that demonstrates a problem helps too.",
+      },
+    ],
   },
-  {
-    question: "Are the benchmark numbers end-to-end?",
-    answer:
-      "Partially. Published artifacts include component throughput plus a bounded local add/commit/checkout path for a 32 MiB binary on a disclosed machine. They are not production media-workflow, peak-memory, competitive, or network claims. See benchmarks/latest.json for method and limits.",
-  },
-  {
-    question: "What can I transfer today?",
-    answer:
-      "In compatible source builds, experimental sync and pull can fast-forward one branch from a trusted local or HTTP(S) source. Push accepts local paths only. Network push, standalone fetch and network clone are disabled. The server has no authentication. Keep it on loopback or an isolated, trusted network.",
-  },
-  {
-    question: "How can I help?",
-    answer:
-      "Try the CLI on disposable or backed-up data, contribute redistributable media fixtures, report exact reproduction steps, review format and protocol documents, and help build correctness or failure-injection tests.",
-  },
-] as const;
+];
 
 function FAQPage() {
-  const faqs = [...CORE_FAQS, ...additionalFaqs];
-
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main id="main-content" className="pt-16">
-        <section className="border-b border-border">
-          <div className="container py-20 sm:py-28">
-            <div className="mx-auto max-w-3xl text-center">
-              <Badge variant="secondary">Frequently asked questions</Badge>
-              <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight sm:text-6xl">
-                Straight answers for an early product
-              </h1>
-              <p className="mt-6 text-lg leading-8 text-muted-foreground">
-                What works, what is experimental, and what remains a design.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="container py-16 sm:py-20">
-          <div className="mx-auto max-w-3xl">
-            <Accordion>
-              {faqs.map((faq, index) => (
-                <AccordionItem key={faq.question} value={`faq-${index}`}>
-                  <AccordionTrigger className="text-left text-base">
-                    {faq.question}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-base leading-7 text-muted-foreground">
-                    {faq.answer}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </section>
-
-        <section className="border-t border-border bg-card">
-          <div className="container py-16 text-center">
-            <h2 className="text-3xl font-bold tracking-tight">Still evaluating the fit?</h2>
-            <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-              Read the status matrix before trying Dits on a disposable or
-              independently backed-up project.
-            </p>
-            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button render={<Link to="/docs/roadmap" aria-label="Current status and roadmap"  preload={false} />}>
-                Current status and roadmap
-                <ArrowRight data-icon="inline-end" />
-              </Button>
-              <Button variant="outline" render={<Link to="/docs/getting-started" aria-label="Getting started"  preload={false} />}>
-                Getting started
-              </Button>
-            </div>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+    <MarketingPage>
+      <PageIntro label="FAQ" title="Frequently asked questions">
+        Find out what the alpha can do, where your files live and what to check before adopting Dits.
+      </PageIntro>
+      <QuestionList topics={topics} />
+      <NextStep
+        title="Still have a question?"
+        to="/contact"
+        action="Contact the project"
+        other={{ to: "/docs/roadmap", title: "Read the roadmap" }}
+      />
+    </MarketingPage>
   );
 }
 

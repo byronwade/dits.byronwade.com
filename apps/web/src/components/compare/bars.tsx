@@ -92,9 +92,12 @@ export function RankBars({
         {mark && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-[5.25rem] left-32 z-10 pt-6 sm:left-44">
             <div
-              className="h-full border-l-[1.5px] border-dashed border-foreground/45 transition-transform duration-300 ease-[cubic-bezier(0.77,0,0.175,1)]"
+              className="h-full transition-transform duration-300 ease-[cubic-bezier(0.77,0,0.175,1)]"
               style={{ transform: `translateX(${(mark.value / top) * 100}%)` }}
             >
+              <svg className="absolute inset-y-0 h-full w-0.5 text-foreground/45">
+                <line x1="1" x2="1" y1="0" y2="100%" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 3" />
+              </svg>
               <span
                 className={cn("absolute -top-6 text-xs whitespace-nowrap text-muted-foreground", mark.value / top > 0.55 ? "right-full mr-1 translate-x-1" : "left-0 -translate-x-px")}
               >

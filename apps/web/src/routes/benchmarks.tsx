@@ -17,8 +17,7 @@ import { ReportCard } from "@/components/compare/report-card";
 import { DamageChart, PowerChart } from "@/components/compare/safety";
 import { TradeOff } from "@/components/compare/scatter";
 import { ScoreBoard } from "@/components/compare/scoreboard";
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
+import { MarketingPage } from "@/components/marketing";
 import { StatusPill } from "@/components/status-pill";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -65,14 +64,9 @@ export const Route = createFileRoute("/benchmarks")({
 function BenchmarksPage() {
   const { comparison, reports } = Route.useLoaderData();
   return (
-    // The notice belongs to the page here, so that it cannot cover the filter bar.
-    <div className="min-h-screen bg-background pt-16">
-      <Header inlineNotice />
-      <main id="main-content">
-        {comparison ? <Report first={comparison} reports={reports} /> : <NoRunYet reports={reports} />}
-      </main>
-      <Footer />
-    </div>
+    <MarketingPage>
+      {comparison ? <Report first={comparison} reports={reports} /> : <NoRunYet reports={reports} />}
+    </MarketingPage>
   );
 }
 

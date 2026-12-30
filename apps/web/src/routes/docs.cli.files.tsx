@@ -102,6 +102,14 @@ dits restore --staged notes.txt
 dits restore --worktree notes.txt`}
       />
 
+      <Callout type="warning" title="Check the restored file" className="not-prose my-6">
+        Packaged binaries can differ from the source build. Test on a copy.
+        Compare the restored file with a known original, even when the command exits
+        successfully. A clean repository integrity check alone cannot tell you which
+        bytes are in the working folder. The{" "}
+        <Link to="/docs/getting-started">quick start</Link> shows how to verify a branch checkout.
+      </Callout>
+
       <h2><code>dits commit</code></h2>
 
       <p>

@@ -4,17 +4,19 @@ import { cn } from "@/lib/utils";
 
 export function SegmentedControl<T extends string>({
   options,
+  ariaLabel,
   value,
   onValueChange,
   className,
 }: {
+  ariaLabel?: string;
   options: { label: string; value: T }[];
   value: T;
   onValueChange: (v: T) => void;
   className?: string;
 }) {
   return (
-    <div role="group" className={cn("inline-flex items-center gap-0.5 rounded-full border border-border bg-muted/60 p-0.5", className)}>
+    <div role="group" aria-label={ariaLabel} className={cn("inline-flex items-center gap-0.5 rounded-full border border-border bg-muted/60 p-0.5", className)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -23,7 +25,7 @@ export function SegmentedControl<T extends string>({
           data-active={o.value === value}
           onClick={() => onValueChange(o.value)}
           className={cn(
-            "rounded-full px-3 py-1 text-sm font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            "rounded-full px-3 py-1 text-sm font-medium text-foreground/75 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             "data-[active=true]:bg-card data-[active=true]:text-foreground data-[active=true]:shadow-card",
           )}
         >

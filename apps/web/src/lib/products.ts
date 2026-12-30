@@ -9,6 +9,7 @@
  * Detection is path-based (`getProduct`), so shared components stay prop-less.
  */
 
+import { mediaNavigation, researchNavigation, type Navigation } from "./navigation";
 import {
   docsNavigation,
   aiDocsNavigation,
@@ -27,8 +28,7 @@ export type Product = {
   tagline: string;
   /** Home route for this product. */
   home: string;
-  /** Centered dock navigation. */
-  nav: NavItem[];
+  nav: Navigation;
   /** Footer link columns. */
   footer: {
     documentation: NavItem[];
@@ -43,15 +43,7 @@ export const PRODUCTS: Product[] = [
     label: "Media",
     tagline: "Media & Asset Pipelines",
     home: "/",
-    nav: [
-      { title: "Docs", href: "/docs" },
-      { title: "How it works", href: "/how-it-works" },
-      { title: "Benchmarks", href: "/benchmarks" },
-      { title: "Research", href: "/research" },
-      { title: "FAQ", href: "/faq" },
-      { title: "About", href: "/about" },
-      { title: "Community", href: "/community" },
-    ],
+    nav: mediaNavigation,
     footer: {
       documentation: [
         { title: "Getting Started", href: "/docs/getting-started" },
@@ -60,10 +52,12 @@ export const PRODUCTS: Product[] = [
         { title: "Configuration", href: "/docs/configuration" },
       ],
       resources: [
-        { title: "Download", href: "/download" },
+        { title: "Install Dits", href: "/download" },
+        { title: "Benchmarks", href: "/benchmarks" },
         { title: "Research", href: "/research" },
         { title: "How it works", href: "/how-it-works" },
         { title: "Playground", href: "/playground" },
+        { title: "FAQ", href: "/faq" },
         { title: "About", href: "/about" },
         { title: "Community", href: "/community" },
       ],
@@ -75,13 +69,7 @@ export const PRODUCTS: Product[] = [
     label: "AI research",
     tagline: "Future model and dataset workflows",
     home: "/ai",
-    nav: [
-      { title: "How it works", href: "/ai/how-it-works" },
-      { title: "Benchmarks", href: "/ai/benchmarks" },
-      { title: "Docs", href: "/ai/docs" },
-      { title: "FAQ", href: "/ai/faq" },
-      { title: "About", href: "/ai/about" },
-    ],
+    nav: researchNavigation,
     footer: {
       documentation: [
         { title: "Overview", href: "/ai/docs" },
@@ -91,9 +79,9 @@ export const PRODUCTS: Product[] = [
       ],
       resources: [
         { title: "Dits for media", href: "/" },
-        { title: "How it works", href: "/ai/how-it-works" },
-        { title: "Benchmarks", href: "/ai/benchmarks" },
-        { title: "About", href: "/ai/about" },
+        { title: "Research FAQ", href: "/ai/faq" },
+        { title: "Core benchmarks", href: "/benchmarks" },
+        { title: "Roadmap", href: "/docs/roadmap" },
       ],
     },
   },

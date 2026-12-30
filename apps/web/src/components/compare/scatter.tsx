@@ -128,7 +128,7 @@ export function TradeOff() {
           ))}
         </div>
         {/* The dots move as layers of the size of the plot. Without "contain" these would make the page wider. */}
-        <div className="relative h-96 border-b border-l border-border [contain:layout]">
+        <div className="relative h-96 border-b border-border [contain:layout]">
           {y.ticks.map((tick) => (
             <span key={tick} aria-hidden="true" className="absolute inset-x-0 h-px bg-border/70" style={{ top: `${(1 - y.at(tick)) * 100}%` }} />
           ))}

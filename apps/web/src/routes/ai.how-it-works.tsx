@@ -1,18 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toHead } from "@/lib/metadata";
-import type { PageMetadata as Metadata } from "@/lib/metadata";
-import { Boxes, Fingerprint, Waypoints } from "lucide-react";
-
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { StatusPill } from "@/components/status-pill";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { toHead, type PageMetadata as Metadata } from "@/lib/metadata";
 import { generateMetadata as genMeta } from "@/lib/seo";
+import { MarketingPage, PageIntro, NextStep, StoryList } from "@/components/marketing";
 
 export const metadata: Metadata = genMeta({
   title: "How the Dits AI Research Model Works",
@@ -23,21 +12,18 @@ export const metadata: Metadata = genMeta({
 
 const layers = [
   {
-    icon: Fingerprint,
     status: "Generic engine today",
     title: "Exact identity",
     description:
-      "Chunk and hash exact artifact bytes. Identical content can share an object; every claimed exact result must verify cryptographically.",
+      "Chunk and hash exact artifact bytes. Identical content can share an object. Verify each result against the recorded digest.",
   },
   {
-    icon: Boxes,
     status: "Research",
     title: "Similarity index",
     description:
       "Use approximate fingerprints to find candidates or near-duplicates. Similarity may aid discovery or delta choices, but never replaces exact identity.",
   },
   {
-    icon: Waypoints,
     status: "Research",
     title: "Derivation graph",
     description:
@@ -47,50 +33,48 @@ const layers = [
 
 function AiHowItWorksPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main id="main-content" className="pt-16">
-        <section className="border-b border-border">
-          <div className="container py-20 text-center sm:py-28">
-            <StatusPill tone="warning">Design, not product status</StatusPill>
-            <h1 className="mx-auto mt-6 max-w-4xl text-balance text-4xl font-bold tracking-tight sm:text-6xl">
-              Exact, similar, and derived are different claims
-            </h1>
-            <p className="mx-auto mt-6 max-w-3xl text-lg leading-8 text-muted-foreground">
-              A trustworthy system keeps cryptographic identity separate from
-              approximate similarity and records enough inputs to justify a
-              reproducibility claim.
+    <MarketingPage>
+      <PageIntro art="branches" label="AI research · Research model" title="What makes two files the same?">
+        Equal bytes, similar content and a shared origin answer three different questions. The local CLI can
+        verify byte identity. The other two ideas are proposals.
+      </PageIntro>
+      <section className="site-width story-split">
+        <h2 className="step-title">Three kinds of evidence</h2>
+        <StoryList entries={layers} />
+      </section>
+      <section className="site-width chapter story-split">
+        <div>
+          <p className="section-label">A thought experiment</p>
+          <h2 className="section-title">Rename, convert or retrain?</h2>
+        </div>
+        <ol className="lineage">
+          <li>
+            <h3 className="step-title">Rename a checkpoint</h3>
+            <p className="reading-copy">
+              Only its path changes. A byte comparison against the original can still succeed.
             </p>
-          </div>
-        </section>
-        <section className="container py-20 sm:py-24">
-          <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
-            {layers.map((layer) => (
-              <Card key={layer.title}>
-                <CardHeader>
-                  <layer.icon className="mb-3 size-6 text-brand" aria-hidden="true" />
-                  <StatusPill tone={layer.status.includes("today") ? "success" : "neutral"} className="w-fit">
-                    {layer.status}
-                  </StatusPill>
-                  <CardTitle className="mt-2">{layer.title}</CardTitle>
-                  <CardDescription>{layer.description}</CardDescription>
-                </CardHeader>
-              </Card>
-            ))}
-          </div>
-          <div className="mx-auto mt-12 max-w-3xl rounded-2xl border border-warning/30 bg-warning/5 p-6">
-            <h2 className="text-xl font-semibold">The difficult workload</h2>
-            <p className="mt-3 leading-7 text-muted-foreground">
-              Small numeric updates can change bytes across an entire checkpoint,
-              defeating generic exact-chunk reuse. Tensor-aware or delta designs
-              must prove fidelity, bounded decode cost, and real savings on public
-              histories before Dits should claim an answer.
+          </li>
+          <li>
+            <h3 className="step-title">Convert it to a new format</h3>
+            <p className="reading-copy">
+              Even if the numeric values survive, the file layout can change. The converted file gets its
+              own identity. Keep the original for an exact restore.
             </p>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+          </li>
+          <li>
+            <h3 className="step-title">Train it again</h3>
+            <p className="reading-copy">
+              A new run can reach a similar score with different weights. An evaluation can compare
+              behavior. Only an exact comparison can establish file identity.
+            </p>
+          </li>
+        </ol>
+      </section>
+      <NextStep title="The checkpoint problem" to="/ai/benchmarks" action="Review the evidence gaps">
+        Small numeric updates can change bytes throughout a checkpoint. New formats would have to
+        demonstrate fidelity, bounded decoding cost and measured savings on public histories.
+      </NextStep>
+    </MarketingPage>
   );
 }
 

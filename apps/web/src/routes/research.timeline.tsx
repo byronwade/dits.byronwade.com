@@ -91,7 +91,7 @@ function Timeline() {
   return (
     <>
       <Heading title="Research timeline">
-        Follow the public record from question to decision. Entries with times use UTC. Day-only records appear separately because their exact order is unknown.
+        Follow each question through testing, review and any later correction. A version link opens the report as it appeared then. Times use UTC. Entries with only a date are grouped separately because their exact order is unknown.
       </Heading>
       {days.map((day) => {
         const rows = entries.filter((e) => e.at.startsWith(day));

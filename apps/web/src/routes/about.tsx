@@ -1,21 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { toHead } from "@/lib/metadata";
-import type { PageMetadata as Metadata } from "@/lib/metadata";
-import { Link } from "@tanstack/react-router";
-import { ArrowRight, GitBranch, Scale, ShieldCheck, Target } from "lucide-react";
-
-import { Footer } from "@/components/footer";
-import { Header } from "@/components/header";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { toHead, type PageMetadata as Metadata } from "@/lib/metadata";
 import { generateMetadata as genMeta } from "@/lib/seo";
-import { PRODUCT_POSITIONING } from "@/lib/product-story";
+import { MarketingPage, PageIntro, NextStep, StoryList, TextLink } from "@/components/marketing";
 
 export const metadata: Metadata = genMeta({
   title: "About Dits - Open, Local-First Asset History",
@@ -26,154 +12,82 @@ export const metadata: Metadata = genMeta({
 
 const principles = [
   {
-    icon: ShieldCheck,
-    title: "Truth before reach",
+    title: "Keep the original",
     description:
-      "A local engine must write, verify, recover, and reconstruct reliably before collaboration can amplify it.",
+      "A proxy is useful for review. Restoring the master means getting the exact bytes back. Dits checks stored objects when it reads them.",
   },
   {
-    icon: GitBranch,
-    title: "History users can own",
+    title: "Work locally",
     description:
-      "The durable format and local engine should remain useful without an account or proprietary hosted service.",
+      "Commit, branch and check out a project without an account. Keep independent backups while evaluating the alpha.",
   },
   {
-    icon: Target,
-    title: "Intent, not only blobs",
+    title: "Explain the edit",
     description:
-      "The long-term value is an explicit graph of source, edits, dependencies, and renditions—not a smarter folder of exports.",
+      "A finished render rarely tells you which inputs made it. Experimental recipes explore how to describe certain edits against an immutable source.",
   },
   {
-    icon: Scale,
-    title: "Evidence over adjectives",
+    title: "Publish the limits",
     description:
-      "Compatibility, performance, and competitive claims need public fixtures, methods, raw results, and failure cases.",
+      "Each benchmark needs a workload, a machine, a code revision and raw results. Failed tests and cases with no reuse matter too.",
   },
-] as const;
+];
 
 function AboutPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main id="main-content" className="pt-16">
-        <section className="cinema-stage cinema-grain border-b border-border/70">
-          <div className="container relative z-10 py-20 sm:py-28">
-            <div className="mx-auto max-w-4xl text-center">
-              <Badge variant="secondary">About Dits</Badge>
-              <h1 className="mt-5 text-balance text-4xl font-bold tracking-tight sm:text-6xl">
-                Creative work deserves inspectable history
-              </h1>
-              <p className="mx-auto mt-6 max-w-3xl text-pretty text-lg leading-8 text-muted-foreground sm:text-xl">
-                {PRODUCT_POSITIONING.category} The goal is to preserve exact
-                source, then make the path from source to result reproducible and
-                understandable.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="container py-20 sm:py-24">
-          <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2">
-            <div>
-              <Badge variant="outline">The problem</Badge>
-              <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
-                Asset history is fragmented across systems
-              </h2>
-              <div className="mt-6 space-y-5 leading-7 text-muted-foreground">
-                <p>
-                  Source control is excellent at explaining code history, but
-                  large binary assets strain its storage model. Drives and
-                  review platforms move media well, but often preserve outputs
-                  without the structured decisions and dependencies behind them.
-                </p>
-                <p>
-                  Dits starts at that seam. The current alpha provides a local,
-                  chunked, content-addressed history. The research direction adds
-                  explicit media structure and derivation before a remote service
-                  is allowed to become the source of truth.
-                </p>
-              </div>
-            </div>
-            <Card className="cinema-bezel rounded-2xl bg-card/70">
-              <CardHeader>
-                <Badge variant="secondary" className="w-fit">Who comes first</Badge>
-                <CardTitle className="mt-3 text-2xl">Game and virtual-production teams</CardTitle>
-                <CardDescription className="text-base leading-7">
-                  Small and mid-sized teams already combine Git-shaped engineering
-                  workflows with large, frequently changing assets. They can
-                  evaluate a useful local CLI and help define the format before a
-                  hosted collaboration layer exists.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-          </div>
-        </section>
-
-        <section className="border-y border-border bg-card">
-          <div className="container py-20 sm:py-24">
-            <div className="mx-auto max-w-3xl text-center">
-              <Badge variant="outline">Operating principles</Badge>
-              <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
-                Build trust into the order of work
-              </h2>
-            </div>
-            <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {principles.map((principle) => (
-                <Card key={principle.title}>
-                  <CardHeader>
-                    <principle.icon className="mb-3 size-6 text-brand" aria-hidden="true" />
-                    <CardTitle>{principle.title}</CardTitle>
-                    <CardDescription>{principle.description}</CardDescription>
-                  </CardHeader>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="container py-20 sm:py-24">
-          <div className="mx-auto max-w-4xl rounded-3xl border border-border bg-muted/30 p-8 sm:p-12">
-            <Badge variant="secondary">Current reality</Badge>
-            <h2 className="mt-4 text-3xl font-bold tracking-tight">
-              Dits is an alpha, not a production platform
-            </h2>
-            <p className="mt-5 leading-7 text-muted-foreground">
-              Local history and storage paths can be evaluated now. Network
-              transfer, P2P, hosted services, public SDKs, NLE plug-ins, and
-              enterprise operations are not shipped. Experimental media paths
-              still need broader real-world validation.
-            </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Button
-                render={
-                  <Link
-                    to="/docs/roadmap"
-                    preload={false}
-                    aria-label="Read the roadmap"
-                  />
-                }
-              >
-                Read the roadmap
-                <ArrowRight data-icon="inline-end" />
-              </Button>
-              <Button
-                variant="outline"
-                render={
-                  <Link
-                    to="/docs/getting-started"
-                    preload={false}
-                    aria-label="Evaluate locally"
-                  />
-                }
-              >
-                Evaluate locally
-              </Button>
-            </div>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+    <MarketingPage>
+      <PageIntro label="About Dits" title="The files behind the final cut.">
+        A production brings together footage, models, textures and code. Dits gives them a shared local
+        history so you can return to the exact files used for a shot.
+      </PageIntro>
+      <figure className="site-width">
+        <img
+          className="aspect-[2.45] w-full rounded-2xl object-cover object-[center_60%] max-sm:aspect-[4/3]"
+          src="/cinema/stage-volume.jpg"
+          alt="Camera and virtual production volume showing the same stretch of coastline"
+          width={1344}
+          height={756}
+        />
+        <figcaption className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">
+          Game and virtual production teams are the first audience for the alpha. Their projects combine
+          frequent changes to code with very large media files.
+        </figcaption>
+      </figure>
+      <section className="site-width chapter story-split">
+        <h2 className="section-title">When someone asks for the earlier shot.</h2>
+        <div>
+          <p className="step-title">Which plate, which look, which script?</p>
+          <p className="reading-copy">
+            The review movie tells you what the team saw. It can’t tell you which camera original the artist
+            used, which color settings they saved or which script placed the scene. Keeping those files in
+            one commit gives you a precise place to look.
+          </p>
+          <p className="reading-copy">
+            Dits restores the files you recorded. A matching render also depends on tools, plug-ins and
+            settings outside the project. Save those details with the shot so another artist can reconstruct
+            your setup.
+          </p>
+          <TextLink to="/how-it-works" className="mt-4">
+            Follow a file through a commit
+          </TextLink>
+        </div>
+      </section>
+      <section className="site-width chapter story-split border-t border-border">
+        <h2 className="section-title">What guides the project</h2>
+        <StoryList entries={principles} />
+      </section>
+      <div className="bg-muted/45">
+        <NextStep
+          title="Where Dits stands"
+          action="Read the roadmap"
+          to="/docs/roadmap"
+          other={{ to: "/docs/getting-started", title: "Evaluate locally" }}
+        >
+          Local history is available in the alpha. Hosted repositories, general team sync, editor plug-ins
+          and public SDKs remain proposed work.
+        </NextStep>
+      </div>
+    </MarketingPage>
   );
 }
 

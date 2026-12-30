@@ -107,7 +107,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.92 0.004 85);
   --input: oklch(0.92 0.004 85);
-  --brand: oklch(0.6 0.17 148);
+  --brand: oklch(0.48 0.13 148);
   --brand-foreground: oklch(0.99 0.002 95);
   --brand-muted: oklch(0.96 0.03 148);
   --success: var(--brand);
@@ -414,7 +414,7 @@ code {
 
 /* Inline code only */
 :not(pre)>code {
-  @apply bg-muted px-1.5 py-0.5 rounded text-sm font-mono;
+  @apply bg-muted px-1.5 py-0.5 rounded text-sm font-mono text-foreground;
 }
 
 /* Highlight.js syntax highlighting */
@@ -678,7 +678,7 @@ textarea {
 }
 
 .prose blockquote {
-  @apply border-l-2 border-brand bg-muted/40 rounded-r-md pl-4 pr-4 py-2 my-4 text-muted-foreground;
+  @apply my-4 rounded-lg bg-muted/40 px-4 py-3 text-muted-foreground;
 }
 
 .prose code:not(pre code) {
@@ -990,7 +990,7 @@ textarea {
    distinct accent without any per-component branching.
    ========================================================================== */
 .theme-ai {
-  --brand: oklch(0.58 0.2 264);
+  --brand: oklch(0.5 0.18 264);
   --brand-muted: oklch(0.95 0.035 264);
   --success: var(--brand);
   --ring: var(--brand);
