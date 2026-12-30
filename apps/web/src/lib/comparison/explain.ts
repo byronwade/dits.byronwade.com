@@ -320,8 +320,8 @@ export const ENGINE_TEXT = {
     how: "Median of three Windows NTFS runs per case, with 512 pieces of 64 KiB and 2,000 pieces of 8 KiB.",
   },
   preflight: {
-    what: "Before any timed comparison starts, every tool saves three versions of two small sample folders (a mixed project and a text-only project, each including a file deletion) and must restore every version byte for byte.",
-    life: "A tool that leaves deleted files behind or alters bytes on restore cannot be trusted for version control regardless of how fast it runs.",
-    how: "Each of the 50 adapters ran in isolated Linux containers on the same two sample folders. Compatibility checks catch setup problems and product bugs and contribute no timing or rankings.",
+    what: "Each tool saved three versions of the same two folders. One contained text and the other a mix of file types. We checked every restored file and path, including deletions.",
+    life: "If a deleted file comes back, a restored project can include outdated photos or code even when the tool reports success.",
+    how: "Each square represents one tool or version. A cross marks a failed restore. Open the table for individual results, including the LayerFS retest. The download preserves every attempt.",
   },
 } satisfies Record<string, Explanation>;

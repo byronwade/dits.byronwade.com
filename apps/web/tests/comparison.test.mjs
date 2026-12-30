@@ -201,7 +201,26 @@ test("progress, malformed data and older formats cannot replace a published snap
   assert.equal(publishedSnapshot({ schema: "dits-comparison/1", run: status }), null);
 });
 
-test("the published results are a real, finished run", () => {
+test("the setup table accounts for all 50 tools, the failed restore and the retest", async () => {
+  const { setupRows } = await import("../src/lib/comparison/setup.ts");
+  const proof = JSON.parse(fs.readFileSync(new URL("../public/benchmarks/comparative/adapter-checks.json", import.meta.url), "utf8"));
+  const rows = setupRows(proof);
+  assert.equal(rows.length, proof.outcome.checked);
+  assert.equal(rows.filter((item) => item.passed).length, proof.outcome.passed);
+  assert.deepEqual(rows.filter((item) => !item.passed).map((item) => item.id), proof.outcome.failed);
+  assert.equal(rows.find((item) => item.id === "dits-release").version, "0.1.7");
+  assert.equal(rows.find((item) => item.id === "dits").passed, true);
+  assert.deepEqual(rows.filter((item) => item.retested).map((item) => [item.name, item.passed]), [["LayerFS", true]]);
+  assert.equal(rows.find((item) => item.id === "hg").name, "Mercurial");
+  assert.equal(rows.find((item) => item.id === "git-lfs").name, "Git LFS");
+  assert.ok(rows.every((item) => item.version && item.name));
+  const incomplete = JSON.parse(JSON.stringify(proof));
+  incomplete.batches[0].output = "";
+  assert.deepEqual(setupRows(incomplete), []);
+  assert.deepEqual(setupRows({ ...proof, outcome: { ...proof.outcome, failed: [] } }), []);
+});
+
+test("the published report matches the archive or only setup evidence is available", () => {
   const folder = new URL("../public/benchmarks/comparative/", import.meta.url);
   const preflightUrl = new URL("adapter-checks.json", folder);
   const archivePreflightUrl = new URL("../../../benchmarks/comparative/archive/2026-12-29-adapter-checks.json", import.meta.url);

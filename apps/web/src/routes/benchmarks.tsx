@@ -28,6 +28,7 @@ import { ENGINE_TEXT } from "@/lib/comparison/explain";
 import { formatCount, formatOften } from "@/lib/comparison/format";
 import { loadComparison } from "@/lib/comparison/load";
 import { worked } from "@/lib/comparison/safety";
+import { setupRows } from "@/lib/comparison/setup";
 import { toHead } from "@/lib/metadata";
 import type { PageMetadata as Metadata } from "@/lib/metadata";
 import { generateMetadata as genMeta } from "@/lib/seo";
@@ -252,68 +253,63 @@ const REPOSITORY = "https://github.com/byronwade/dits.byronwade.com";
 
 function NoRunYet({ reports }: { reports: EngineReports }) {
   const { adapterChecks } = reports;
-  const checkedTools = adapterChecks
-    ? Array.from(new Set(adapterChecks.batches.flatMap((batch) => batch.tools)))
-    : [];
-  const failedTools = new Set(adapterChecks?.outcome.failed ?? []);
+  const rows = adapterChecks ? setupRows(adapterChecks) : [];
+  const failed = rows.filter((row) => !row.passed);
   return (
     <div className="container pt-14 pb-24 sm:pt-24">
       <h1 className="max-w-[16ch] text-[2.75rem] leading-[1.02] font-semibold tracking-[-0.045em] text-balance sm:text-6xl">How does Dits compare?</h1>
       <p className="mt-6 max-w-[64ch] text-lg leading-8 text-pretty text-muted-foreground">
-        The full 50-tool, three-round timed comparison plus corruption and power-cut recovery tests (under{" "}
-        <a
-          href={`${REPOSITORY}/blob/5fa677f7518ea98b8815fb818a4905ff2fa59783/benchmarks/comparative/PROTOCOL.md`}
-          className="underline decoration-foreground/30 underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-foreground"
-        >
-          PROTOCOL.md
-        </a>
-        ) is currently running. No rankings or scores are published until the complete run finishes and passes audit. Meanwhile, the verified December 29, 2026 engine timings, packfile durability measurements, conformance proofs, and 50-tool restore preflight checks are shown below.
+        The December 29 tests cover Dits on Windows and a separate check of whether 50 tools restored the right files.
+        The full comparison will include three rounds per edit for 41 tools, one for nine reference entries, and separate tests with damaged files and simulated interruptions.
+        Rankings will appear after the complete results pass review.
       </p>
       <div className="mt-12 space-y-6">
-        {adapterChecks && (
+        {adapterChecks && rows.length > 0 && (
           <ChartCard
             title="Did every tool pass the restore checks before timing?"
             text={ENGINE_TEXT.preflight}
-            takeaway={`${adapterChecks.outcome.passed} of ${adapterChecks.outcome.checked} tool entries passed both three-version restore checks before timing. ${
-              adapterChecks.outcome.failed.length > 0
-                ? `${adapterChecks.outcome.failed.join(", ")} failed.`
-                : "All checked entries passed."
-            }`}
+            takeaway={
+              failed.length
+                ? `${failed.map((item) => item.name + " " + item.version).join(", ")} failed a restore check. The table shows every version tested.`
+                : "Every entry restored both sample folders correctly."
+            }
             controls={
               <StatusPill tone="neutral">
                 {adapterChecks.outcome.passed} of {adapterChecks.outcome.checked} passed
               </StatusPill>
             }
             table={() => ({
-              head: ["Batch", "Tools checked", "Result", "Notes"],
-              rows: adapterChecks.batches.map((batch) => ({
-                key: String(batch.batch),
+              head: ["Tool", "Version", "Restore check"],
+              rows: rows.map((row) => ({
+                key: row.id,
                 cells: [
-                  `Batch ${batch.batch}`,
-                  formatCount(batch.tools.length),
-                  batch.exit_status === 0 ? "Passed" : "Errors logged",
-                  batch.note ?? "Initial run",
+                  row.name,
+                  row.version,
+                  row.passed ? (row.retested ? "Passed on retest" : "Passed") : "Failed",
                 ],
               })),
             })}
-            note="Compatibility checks run before timing and contribute no performance scores. Retired biased reports are kept in the archive for provenance and excluded from scoring."
+            note="These checks used two small folders. They test whether files come back intact and do not count toward speed or storage scores."
           >
             <div className="space-y-5">
-              <div aria-hidden="true" className="flex flex-wrap gap-1.5">
-                {checkedTools.map((toolId) => (
+              <div aria-hidden="true" className="grid max-w-2xl grid-cols-10 gap-1.5 sm:grid-cols-[repeat(25,minmax(0,1fr))]">
+                {rows.map((row) => (
                   <span
-                    key={toolId}
-                    title={toolId}
+                    key={row.id}
+                    title={`${row.name} · ${row.version} · ${row.passed ? (row.retested ? "Passed on retest" : "Passed") : "Failed"}`}
                     className={cn(
-                      "size-3.5 rounded-[3px]",
-                      failedTools.has(toolId) ? "bg-destructive" : "bg-foreground/70",
+                      "grid aspect-square place-items-center rounded-[4px]",
+                      row.passed ? "bg-foreground/70" : "bg-destructive text-destructive-foreground",
                     )}
-                  />
+                  >
+                    {!row.passed && <span className="text-sm leading-none font-semibold">×</span>}
+                  </span>
                 ))}
               </div>
-              <Callout type="important" title="Preflight finding">
+              <Callout type="important" title="What happened to the deleted files?">
                 <p>
-                  {adapterChecks.outcome.finding} LayerFS passed after installing its verified Linux mount bundle.
+                  Dits 0.1.7 reported a successful restore but left a deleted file in each sample folder.
+                  The development build restored both folders correctly. LayerFS passed when we repeated the check with its Linux mount bundle installed.
                 </p>
               </Callout>
               <div className="flex flex-wrap gap-3">
