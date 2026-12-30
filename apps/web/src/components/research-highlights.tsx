@@ -145,9 +145,7 @@ export function ResearchHighlights({ entries }: { entries: ResearchDigest }) {
               preload={false}
               className="text-link mt-1"
             >
-              {entry.status === "proposed" && entry.id === "DITS-INV-0004"
-                ? "Can we predict which method will reuse more of a file before we edit it?"
-                : entry.question}
+              {entry.question}
               <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>

@@ -26,6 +26,17 @@ test("the MP4 example includes real zeros and fails closed on incomplete or mism
   assert.equal(metadataEdit({ ...run, results: [] }), null);
 });
 
+test("duplicate MP4 results are ambiguous regardless of their order", () => {
+  const run = data("public/benchmarks/latest.json");
+  const measurements = run.results.filter((row) => row.name.includes("MP4 metadata edit"));
+  assert.equal(measurements.length, 3);
+  for (const row of measurements) {
+    const conflict = { ...row, value: row.value + 1 };
+    assert.equal(metadataEdit({ ...run, results: [conflict, ...run.results] }), null);
+    assert.equal(metadataEdit({ ...run, results: [...run.results, conflict] }), null);
+  }
+});
+
 test("the checkout comparison keeps three matching measurements in order", () => {
   const run = data("public/benchmarks/latest.json");
   const expected = run.results.filter((row) => row.name.startsWith("checkout 200 files"));

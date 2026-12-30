@@ -3,18 +3,20 @@ import type { Edition } from "./research/catalog";
 
 // Keep the MP4 results together. A zero chunk count is a valid measurement.
 export function metadataEdit({ meta, results }: BenchmarkRun) {
-  const find = (name: string, unit: BenchmarkEntry["unit"]) =>
-    results.find(
-      (row) =>
-        row.name === name &&
-        row.unit === unit &&
-        row.suite === "rust.dits-repo" &&
-        row.timestamp === meta.timestamp &&
-        row.iterations === 1 &&
-        Number.isFinite(row.value) &&
-        row.value >= 0 &&
-        row.git_sha === meta.git_sha,
-    );
+  const find = (name: string, unit: BenchmarkEntry["unit"]) => {
+    const matches = results.filter((row) => row.name === name);
+    if (matches.length !== 1) return;
+    const row = matches[0];
+    if (
+      row.unit === unit &&
+      row.suite === "rust.dits-repo" &&
+      row.timestamp === meta.timestamp &&
+      row.iterations === 1 &&
+      Number.isFinite(row.value) &&
+      row.value >= 0 &&
+      row.git_sha === meta.git_sha
+    ) return row;
+  };
 
   const edit = find("re-add MP4 metadata edit (16 MiB)", "ms");
   const time = edit?.value;

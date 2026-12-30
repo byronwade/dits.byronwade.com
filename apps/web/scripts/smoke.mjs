@@ -70,6 +70,12 @@ for (const [id, edition] of editions) {
   if (edition.report.status === "withdrawn") continue;
   const href = "/research/" + id + "/v/" + edition.version;
   assert.ok(homepage.includes('href="' + href + '"'), "Missing current research link for " + id);
+  if (edition.report.status === "proposed") {
+    const link = [...homepage.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/g)]
+      .find(([html]) => html.includes('href="' + href + '"'));
+    const question = link?.[1].replace(/<[^>]+>/g, "").trim();
+    assert.equal(question, escape(edition.report.question), "Approved proposal wording for " + id);
+  }
 }
 for (const id of ["features", "benchmarks", "research", "recipes"]) {
   assert.ok(homepage.includes('id="' + id + '"'), "Missing homepage section " + id);
