@@ -20,6 +20,7 @@ export function ChartCard({
   takeaway,
   controls,
   table,
+  after,
   note,
   className,
   children,
@@ -29,6 +30,7 @@ export function ChartCard({
   takeaway?: ReactNode;
   controls?: ReactNode;
   table?: () => DataTable;
+  after?: ReactNode;
   note?: ReactNode;
   className?: string;
   children: ReactNode;
@@ -51,7 +53,6 @@ export function ChartCard({
         {table && (
           <button
             type="button"
-            aria-pressed={asTable}
             onClick={() => setAsTable(!asTable)}
             className="relative -mr-1.5 inline-flex h-7 max-sm:-ml-2.5 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-[color,background-color,transform] duration-150 outline-none after:absolute after:-inset-y-2 after:inset-x-0 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97]"
           >
@@ -63,6 +64,7 @@ export function ChartCard({
       {controls && <div className="flex flex-wrap items-center gap-2 px-5 pt-4 sm:px-7">{controls}</div>}
       <div className="min-w-0 flex-1 px-5 pt-5 pb-5 sm:px-7 sm:pb-7">
         {asTable && table ? <Numbers title={title} {...table()} /> : children}
+        {after && <div className="mt-5 space-y-5">{after}</div>}
       </div>
       {note && (
         <div className="border-t border-card-border px-5 py-3.5 text-xs leading-5 text-muted-foreground sm:px-7">{note}</div>

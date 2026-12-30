@@ -280,7 +280,11 @@ writer](../benchmarks/packfile-durability.json) is measured separately.
 The [comparison protocol](../benchmarks/comparative/PROTOCOL.md) covers
 version control, backups and archives on the same inputs. CI checks the
 rules and exercises real Git and Dits restores without requiring either
-product to win. Earlier showcase and CI measurements are preserved in
+product to win. The [December 29 restore preflight](../benchmarks/comparative/archive/2026-12-29-adapter-checks.json)
+checked 50 tool entries on two three-version sample folders before timing: 49 passed
+(with LayerFS passing after installing its Linux mount bundle), while released
+Dits 0.1.7 reported success and left a deleted file behind in both folders;
+development build `52c8df5c` restored both folders cleanly. Earlier showcase and CI measurements are preserved in
 the [Apple M2 Pro report](../benchmarks/comparative/archive/2026-06-03-apple-m2-pro.json) and
 [Windows report](../benchmarks/comparative/archive/2026-12-27-windows.json). Results apply only to
 the recorded revision, inputs, machine and workload.

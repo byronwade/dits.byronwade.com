@@ -246,6 +246,13 @@ test("the published report matches the archive or only setup evidence is availab
     assert.equal(publishedSnapshot({ ...full, run: { ...full.run, summary_sha256: "changed" } }), null);
     assert.equal(publishedSnapshot({ ...full, run: { ...full.run, status: "running" } }), null);
     assert.equal(publishedSnapshot({ ...full, run: { ...full.run, done: full.run.planned - 1 } }), null);
+    assert.equal(
+      publishedSnapshot({
+        ...full,
+        results: { ...full.results, [full.tests[0].id]: { ...full.results[full.tests[0].id], [full.tools[0].id]: {} } },
+      }),
+      null,
+    );
   };
 
   if (fs.existsSync(latestUrl)) {

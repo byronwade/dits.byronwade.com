@@ -370,7 +370,7 @@ jobs:
 
       - name: Reproduce the published comparison from archived commands
         run: |
-          if [ -f benchmarks/comparative/latest.json ]; then
+          if [ -f benchmarks/comparative/latest.json ] || [ -f apps/web/public/benchmarks/comparative/latest.json ]; then
             node benchmarks/comparative/test/verify-archive.mjs
           else
             cmp -s benchmarks/comparative/archive/2026-12-29-adapter-checks.json apps/web/public/benchmarks/comparative/adapter-checks.json

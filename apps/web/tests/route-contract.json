@@ -152,7 +152,7 @@
     "redirect": null,
     "status": 200,
     "title": "Dits benchmarks | Storage, speed and recovery",
-    "description": "Compare local file history tools on the same projects. Explore storage use, save and restore times, failed checks, and the methods behind each result."
+    "description": "Dits engine timings, packfile durability measurements, conformance proofs, and the 50-tool comparative benchmark rules and restore checks."
   },
   {
     "path": "/community",

@@ -170,7 +170,7 @@ export function realLife(metric: Metric, dits: Reading | null, rival: Reading | 
       return `Your laptop breaks and you start on a new one. The files are back after ${say(a)} with Dits and ${say(b)} with ${name}.`;
     case "cpu_first":
     case "cpu_change":
-      return `This work drains the battery and makes the fan spin. Dits needed ${say(a)} of it, ${name} ${say(b)}.`;
+      return `Heavy processor work competes with your editor and heats up a laptop. Dits used ${say(a)} of processor time, ${name} ${say(b)}.`;
     case "memory_first":
     case "memory_change": {
       const share = (value: number) => `${((value / 8e9) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })} percent`;
@@ -216,7 +216,7 @@ export const AREA_TEXT: Record<Area, { title: string; question: string; what: st
     title: "CPU and memory",
     question: "How hard does my computer have to work?",
     what: "How little processor time and memory the tool needs.",
-    life: "The less it takes, the more is left for your editing program, and the longer your battery lasts.",
+    life: "The less processor time and memory it uses, the more stays free for your editing programs.",
     how: "Processor time and memory of the first save and of the save after an edit.",
   },
 };

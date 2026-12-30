@@ -68,7 +68,10 @@ export function publishedSnapshot(value: unknown, status?: SnapshotStatus): Comp
   ) return null;
   for (const tool of full.tools) {
     if (tool.group !== "delta" && !validSafetyCheck(safety.tools?.[tool.id], safety.tries)) return null;
-    if (!full.tests.every((test) => full.results[test.id]?.[tool.id])) return null;
+    if (!full.tests.every((test) => {
+      const entry = full.results[test.id]?.[tool.id];
+      return Boolean(entry && typeof entry === "object" && Object.keys(entry).length > 0);
+    })) return null;
   }
   return slim(full);
 }

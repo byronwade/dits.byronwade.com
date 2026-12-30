@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = genMeta({
   title: "Dits benchmarks | Storage, speed and recovery",
-  description: "Compare local file history tools on the same projects. Explore storage use, save and restore times, failed checks, and the methods behind each result.",
+  description: "Dits engine timings, packfile durability measurements, conformance proofs, and the 50-tool comparative benchmark rules and restore checks.",
   canonical: "https://dits.byronwade.com/benchmarks",
 });
 
@@ -255,14 +255,20 @@ function NoRunYet({ reports }: { reports: EngineReports }) {
   const { adapterChecks } = reports;
   const rows = adapterChecks ? setupRows(adapterChecks) : [];
   const failed = rows.filter((row) => !row.passed);
+  const passedCount = rows.length - failed.length;
+  const ditsReleaseFailed = failed.some((item) => item.id === "dits-release");
+  const layerfsRetested = rows.some((item) => item.id === "layerfs" && item.retested);
   return (
     <div className="container pt-14 pb-24 sm:pt-24">
       <h1 className="max-w-[16ch] text-[2.75rem] leading-[1.02] font-semibold tracking-[-0.045em] text-balance sm:text-6xl">How does Dits compare?</h1>
       <p className="mt-6 max-w-[64ch] text-lg leading-8 text-pretty text-muted-foreground">
-        The December 29 tests cover Dits on Windows and a separate check of whether 50 tools restored the right files.
+        {rows.length > 0
+          ? `The December 29 tests cover Dits on Windows and a separate check of whether ${rows.length} tools restored the right files. `
+          : "The December 29 tests cover Dits engine timings, packfile durability, and conformance checks on Windows. "}
         The full comparison will include three rounds per edit for 41 tools, one for nine reference entries, and separate tests with damaged files and simulated interruptions.
         Rankings will appear after the complete results pass review.
       </p>
+      <h2 className="sr-only">Restore checks and engine measurements</h2>
       <div className="mt-12 space-y-6">
         {adapterChecks && rows.length > 0 && (
           <ChartCard
@@ -289,9 +295,30 @@ function NoRunYet({ reports }: { reports: EngineReports }) {
                 ],
               })),
             })}
+            after={
+              <>
+                {failed.length > 0 && (
+                  <Callout type="important" title={ditsReleaseFailed ? "What happened to the deleted files?" : "Restore check finding"}>
+                    {ditsReleaseFailed ? (
+                      <p>
+                        Dits 0.1.7 reported a successful restore but left a deleted file in each sample folder.
+                        The development build restored both folders correctly.{layerfsRetested ? " LayerFS passed when we repeated the check with its Linux mount bundle installed." : ""}
+                      </p>
+                    ) : (
+                      <p>{adapterChecks.outcome.finding}</p>
+                    )}
+                  </Callout>
+                )}
+                <div className="flex flex-wrap gap-3">
+                  <Button className="h-10 px-4" render={<a href="/benchmarks/comparative/adapter-checks.json" download>Download setup log</a>} />
+                  <Button variant="outline" className="h-10 px-4" render={<a href={`${REPOSITORY}/blob/5fa677f7518ea98b8815fb818a4905ff2fa59783/benchmarks/comparative/PROTOCOL.md`}>Read the comparison rules</a>} />
+                  <Button variant="outline" className="h-10 px-4" render={<a href={`${REPOSITORY}/tree/3416c374f92b40f264acbc7c94eebb58050fae38/benchmarks/comparative/archive`}>Archived older reports</a>} />
+                </div>
+              </>
+            }
             note="These checks used two small folders. They test whether files come back intact and do not count toward speed or storage scores."
           >
-            <div className="space-y-5">
+            <div>
               <div aria-hidden="true" className="grid max-w-2xl grid-cols-10 gap-1.5 sm:grid-cols-[repeat(25,minmax(0,1fr))]">
                 {rows.map((row) => (
                   <span
@@ -299,23 +326,25 @@ function NoRunYet({ reports }: { reports: EngineReports }) {
                     title={`${row.name} · ${row.version} · ${row.passed ? (row.retested ? "Passed on retest" : "Passed") : "Failed"}`}
                     className={cn(
                       "grid aspect-square place-items-center rounded-[4px]",
-                      row.passed ? "bg-foreground/70" : "bg-destructive text-destructive-foreground",
+                      row.passed ? "bg-foreground/70" : "bg-destructive text-destructive-foreground dark:text-background",
                     )}
                   >
                     {!row.passed && <span className="text-sm leading-none font-semibold">×</span>}
                   </span>
                 ))}
               </div>
-              <Callout type="important" title="What happened to the deleted files?">
-                <p>
-                  Dits 0.1.7 reported a successful restore but left a deleted file in each sample folder.
-                  The development build restored both folders correctly. LayerFS passed when we repeated the check with its Linux mount bundle installed.
-                </p>
-              </Callout>
-              <div className="flex flex-wrap gap-3">
-                <Button className="h-10 px-4" render={<a href="/benchmarks/comparative/adapter-checks.json" download>Download setup log</a>} />
-                <Button variant="outline" className="h-10 px-4" render={<a href={`${REPOSITORY}/blob/5fa677f7518ea98b8815fb818a4905ff2fa59783/benchmarks/comparative/PROTOCOL.md`}>Read the comparison rules</a>} />
-                <Button variant="outline" className="h-10 px-4" render={<a href={`${REPOSITORY}/tree/3416c374f92b40f264acbc7c94eebb58050fae38/benchmarks/comparative/archive`}>Archived older reports</a>} />
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="size-3 rounded-[3px] bg-foreground/70" />
+                  Passed ({passedCount})
+                </span>
+                {failed.length > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span aria-hidden="true" className="grid size-3 place-items-center rounded-[3px] bg-destructive text-[10px] leading-none font-semibold text-destructive-foreground dark:text-background">×</span>
+                    Failed ({failed.length})
+                  </span>
+                )}
+                <span>Use “Show as a table” for all {rows.length} tools, versions, and retests.</span>
               </div>
             </div>
           </ChartCard>
