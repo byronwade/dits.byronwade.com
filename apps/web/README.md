@@ -2,7 +2,7 @@
 
 [dits.byronwade.com](https://dits.byronwade.com) · Documentation, project site, and a browser playground powered by the real Dits engine.
 
-TanStack Start renders the site on **one Cloudflare Worker**, `dits-byronwade-com-origin`, in the Byrons Hobby account. Vite builds the client and Worker together through `@cloudflare/vite-plugin`; Tailwind CSS v4 runs through its Vite plugin. React powers the shared UI. There is no database, hosted repository backend, or required Worker secret.
+TanStack Start renders the site on **one Cloudflare Worker**, `dits-byronwade-com`, in the Byrons Hobby account. Vite builds the client and Worker together through `@cloudflare/vite-plugin`; Tailwind CSS v4 runs through its Vite plugin. React powers the shared UI. There is no database, hosted repository backend, or required Worker secret.
 
 ## Architecture
 
@@ -117,13 +117,16 @@ npm --workspace apps/web run test:smoke
 
 The Cloudflare Vite plugin writes `dist/client`, `dist/server`, and `.wrangler/deploy/config.json`, which points Wrangler at the generated deployment configuration. Keep the source `main` as `@tanstack/react-start/server-entry`; Start loads the global `src/start.ts` middleware automatically.
 
-After merge and deployment approval, the maintainer can run this **from `apps/web`**:
+Follow the [signed website promotion procedure](../../docs/operations/research-engine/publication.md#production-promotion-and-recovery)
+after merge and deployment approval. The release operator must verify the
+exact Git revision, catalog digest, intended destination and previous Worker
+version. The signed publisher checks the local Worker before deploying and
+records a production receipt after checking the public site. A local build
+alone gives no evidence of a deployment.
 
-```sh
-npx wrangler deploy
-```
-
-The configured account is `7394204a70731bdea88aef080b02ad21` (Byrons Hobby). `wrangler.jsonc` enables smart placement, Worker logs, `nodejs_compat`, and `global_fetch_strictly_public`, with compatibility date `2026-12-26`. It deliberately has **no `routes` property**: the existing `dits.byronwade.com` Custom Domain stays managed in Cloudflare. Do not create a competing route or domain mapping.
+The Worker is `dits-byronwade-com` in the Byrons Hobby account.
+`wrangler.jsonc` leaves the existing `dits.byronwade.com` Custom Domain
+under Cloudflare management. Preserve the account, domain and route configuration.
 
 ## Content and claims
 

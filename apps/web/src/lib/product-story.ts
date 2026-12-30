@@ -73,25 +73,6 @@ export const PRODUCT_MILESTONES = [
   },
 ] as const;
 
-/** Fallback cards when JSON is unavailable. Prefer `benchmarks/latest.json`. */
-export const MEASURED_BENCHMARKS = [
-  {
-    name: "BLAKE3 hashing",
-    value: "4,556.93 MiB/s",
-    detail: "1 MiB input, 200 iterations · Ryzen 9 5950X, win32 x64 · 2026-12-27",
-  },
-  {
-    name: "FastCDC streaming",
-    value: "571.72 MiB/s",
-    detail: "32 MiB input, 5 iterations · Ryzen 9 5950X, win32 x64 · 2026-12-27",
-  },
-  {
-    name: "MP4 metadata edit",
-    value: "2,526 B growth",
-    detail: "16 MiB MP4 pad edit · 0 new media chunks · 929.3 ms · win32 x64",
-  },
-] as const;
-
 export const CORE_FAQS = [
   {
     question: "What does Dits keep?",

@@ -15,40 +15,53 @@ is [`benchmarks/latest.json`](../../benchmarks/latest.json).
 
 ## Latest committed measurements
 
-The latest artifact was recorded on 2026-08-04 at commit
-`15a8bda241041a1c6a88f35e693404cadbf8dac9` on an Intel Xeon (`x64`, Linux)
-with `rustc 1.97.1` and Node `v22.14.0`.
+The [December 29, 2026 run](../../benchmarks/latest.json) measures
+[`52c8df5c`](https://github.com/byronwade/dits.byronwade.com/commit/52c8df5cc7451a5fc9b47c38069bc5cf6769e616)
+on an AMD Ryzen 9 5950X (Windows x64, Rust 1.91.1 and Node 25.9.0).
+The host also ran other work, including container builds. Use these readings
+for the disclosed inputs and load only. The [append-only log](../../benchmarks/log.jsonl)
+keeps all 26 readings alongside earlier captures. Results across machines
+or operating systems cannot establish a speedup or regression.
 
 ### Component microbenchmarks
 
-| Component microbenchmark | Work per iteration | Result |
+| Component | Work per iteration | Result |
 |---|---:|---:|
-| BLAKE3 hashing | 1 MiB, 200 iterations | 6,713.14 MiB/s |
-| FastCDC chunking (in-memory) | 32 MiB, 5 iterations | 1,086.61 MiB/s |
-| FastCDC streaming | 32 MiB, 5 iterations | 1,102.98 MiB/s |
-| SHA-256 hashing | 1 MiB, 100 iterations | 1,621.87 MiB/s |
-| npm platform-key lookup | 250,000 iterations | 7,830,248 ops/s |
-| npm binary-path lookup | 150,000 iterations | 1,282,234 ops/s |
+| BLAKE3 hashing | 1 MiB, 200 iterations | 2,830.66 MiB/s |
+| FastCDC chunking in memory | 32 MiB, 5 iterations | 451.15 MiB/s |
+| FastCDC streaming | 32 MiB, 5 iterations | 540.99 MiB/s |
+| SHA-256 hashing | 1 MiB, 100 iterations | 1,562.58 MiB/s |
+| npm platform-key lookup | 250,000 iterations | 4,879,629 ops/s |
+| npm binary-path lookup | 150,000 iterations | 144,009 ops/s |
 
-### Local repository path (library API)
+### Local repository operations
 
-Deterministic 32 MiB pseudo-random binary staged through streaming FastCDC
-ingest (`Repository::add` / `commit` / `checkout`), 3 iterations:
+The library saves a deterministic 32 MiB pseudo-random file, commits it
+and checks it out. Values below are means across three iterations.
 
 | Operation | Result |
 |---|---:|
-| add 32 MiB binary (streaming) | 213.21 ms avg |
-| commit after 32 MiB add | 3.10 ms avg |
-| checkout 32 MiB binary | 22.47 ms avg |
-| add+commit+checkout 32 MiB | 238.78 ms avg |
-| add 32 MiB binary throughput | 150.09 MiB/s |
-| append-ish 33 MiB re-add | 42.09 ms (5 new / 428 dedup chunks) |
+| Add the file | 3,766.64 ms |
+| Commit | 228.05 ms |
+| Check out | 814.43 ms |
+| All three operations | 4,809.12 ms |
+| Throughput while adding | 8.50 MiB/s |
+| Check out 200 files, unchanged | 148.00 ms |
+| Check out 200 files, one changed | 201.12 ms |
+| Check out 200 files, all changed | 7,350.53 ms |
 
-These are **single-machine measurements** for disclosed inputs. They do not
-establish remote performance, packfile behavior, VFS latency, peak RSS bounds,
-real-media fidelity, or suitability for a production workload. Numbers from the
-previous Apple M2 Pro run remain in `benchmarks/history.json` for cross-machine
-comparison and must not be mixed into one “Dits is X MB/s” claim.
+For 1,000 files, single status checks took 977.60 ms cold, 607.79 ms warm
+with no changes, 615.89 ms scanning after one edit, 252.41 ms with a
+one-file hint and 707.57 ms after hint overflow. One observation per case
+cannot establish the typical difference.
+
+### Storage after an edit
+
+In one trial per input the 33 MiB append-like edit took 2,243.76 ms
+to add again and grew the object store by 2,468 bytes. The 16 MiB MP4
+metadata edit took 981.81 ms and added 2,532 bytes. The extra data in
+the append-like fixture repeats earlier content. These results do not
+predict growth for unrelated bytes, re-encoded movies or a remote repository.
 
 The [current Rust benchmark](../../apps/cli/tests/benchmarks.rs) also permits
 a verified byte recipe for the second revision. In that case both ordinary
@@ -66,11 +79,14 @@ and a separate checkout. The harness writes new public output and can replace
 npm run bench
 ```
 
-Comparative store-growth workloads (requires ffmpeg; optional git-lfs/restic/borg/xdelta3):
+To repeat the offline comparison, follow the
+[Docker setup](../../benchmarks/comparative/README.md) and the
+[measurement protocol](../../benchmarks/comparative/PROTOCOL.md).
+The initial build downloads pinned software and source files. Tools run
+without network access during measurement. The full run can take many hours.
 
 ```bash
-npm run build:cli
-benchmarks/comparative/media/gen-media.sh small
+npm run bench:comparative:test
 npm run bench:comparative
 ```
 
@@ -84,7 +100,7 @@ Dits does not currently publish validated numbers for:
 - peak RSS / bounded-memory proof across text and MP4-specialized ingest paths;
 - storage growth over controlled real-media edit histories at production scale;
 - real-media MP4/FACR savings or proxy-generation cost beyond comparative fixtures;
-- cold versus warm cache behavior;
+- general cold versus warm cache behavior outside the 1,000-file status fixture;
 - CPU time, disk amplification, or energy use;
 - VFS first-byte or seek latency;
 - general network throughput, resumability, multi-peer speed or hosted scale,

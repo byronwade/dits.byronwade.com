@@ -1,0 +1,5 @@
+# These files run inside Linux, and every run stores their fingerprint. So they
+# must be the same bytes on every computer.
+* text=auto eol=lf
+*.png binary
+*.gz binary

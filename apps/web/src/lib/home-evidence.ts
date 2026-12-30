@@ -1,4 +1,4 @@
-import type { BenchmarkEntry, BenchmarkRun, ComparativeRun } from "./benchmarks-types";
+import type { BenchmarkEntry, BenchmarkRun } from "./benchmarks-types";
 import type { Edition } from "./research/catalog";
 
 // Keep the MP4 results together. A zero chunk count is a valid measurement.
@@ -8,16 +8,24 @@ export function metadataEdit({ meta, results }: BenchmarkRun) {
       (row) =>
         row.name === name &&
         row.unit === unit &&
+        row.suite === "rust.dits-repo" &&
+        row.timestamp === meta.timestamp &&
+        row.iterations === 1 &&
         Number.isFinite(row.value) &&
         row.value >= 0 &&
         row.git_sha === meta.git_sha,
-    )?.value;
+    );
 
-  const time = find("re-add MP4 metadata edit (16 MiB)", "ms");
-  const bytes = find("MP4 metadata edit object store growth", "bytes");
-  const chunks = find("MP4 metadata edit new media chunks", "chunks");
+  const edit = find("re-add MP4 metadata edit (16 MiB)", "ms");
+  const time = edit?.value;
+  const fileBytes = edit?.bytes_per_iter;
+  const bytes = find("MP4 metadata edit object store growth", "bytes")?.value;
+  const chunks = find("MP4 metadata edit new media chunks", "chunks")?.value;
   if (
     time == null ||
+    fileBytes == null ||
+    !Number.isSafeInteger(fileBytes) ||
+    fileBytes <= 0 ||
     bytes == null ||
     chunks == null ||
     !Number.isSafeInteger(bytes) ||
@@ -31,6 +39,7 @@ export function metadataEdit({ meta, results }: BenchmarkRun) {
     return null;
   return {
     time,
+    fileBytes,
     bytes,
     chunks,
     cpu: meta.cpu,
@@ -41,50 +50,39 @@ export function metadataEdit({ meta, results }: BenchmarkRun) {
   };
 }
 
-// Compare repository growth with a full second copy. The artifact's dedup_pct
-// rounds to a tenth and floors at zero, which hides small overheads.
-function changeLabel(change: number, added: number) {
-  if (change === 0) return "Same size";
-  const rounded = Math.abs(change).toFixed(2);
-  if (change < 0 && rounded === "100.00") return added ? ">99.99% less" : "100% less";
-  const magnitude = rounded === "0.00" ? "<0.01" : rounded;
-  return magnitude + (change < 0 ? "% less" : "% more");
-}
+// Compare only the three matched cases from bench_repo_checkout_noop_sparse_full.
+const checkouts = [
+  ["checkout 200 files (no-op)", "No files changed", 200 * 65536],
+  ["checkout 200 files (1-file sparse)", "One file changed", 65536],
+  ["checkout 200 files (200-file full)", "All 200 files changed", 200 * 65536],
+] as const;
 
-// Only compare like methods. In particular, experimental frame references
-// and unavailable runners must never be counted as generic chunk reuse.
-export function mediaEdits(run: ComparativeRun) {
-  if (!run.meta.git_sha || !run.meta.machine?.trim() || !run.meta.generated_at) return [];
-  return run.records.flatMap((row) => {
-    const { dedup_pct: percent, stored_bytes: added } = row.metrics;
+export function checkoutTimings({ meta, results }: BenchmarkRun) {
+  if (!meta.git_sha || !meta.timestamp || !meta.cpu?.trim() || !meta.platform || !meta.arch) return null;
+  const rows = [];
+  for (const [name, label, bytes] of checkouts) {
+    const matches = results.filter((entry) => entry.name === name);
+    const row = matches[0];
     if (
-      row.tool !== "dits-generic" ||
-      !row.available ||
-      row.git_sha !== run.meta.git_sha ||
-      row.machine !== run.meta.machine ||
-      percent == null ||
-      !Number.isFinite(percent) ||
-      percent < 0 ||
-      percent > 100 ||
-      added == null ||
-      !Number.isSafeInteger(added) ||
-      added < 0 ||
-      !Number.isSafeInteger(row.dataset.bytes) ||
-      row.dataset.bytes <= 0
-    )
-      return [];
-    const change = ((added - row.dataset.bytes) / row.dataset.bytes) * 100;
-    return [
-      {
-        id: row.workload,
-        title: row.workload_label,
-        size: row.dataset.bytes,
-        added,
-        change,
-        changeLabel: changeLabel(change, added),
-      },
-    ];
-  });
+      matches.length !== 1 ||
+      row.suite !== "rust.dits-repo" ||
+      row.git_sha !== meta.git_sha ||
+      row.timestamp !== meta.timestamp ||
+      row.unit !== "ms" ||
+      row.metric !== "latency" ||
+      row.iterations !== 3 ||
+      row.bytes_per_iter !== bytes ||
+      !Number.isFinite(row.value) ||
+      row.value < 0
+    ) return null;
+    rows.push({ label, ms: row.value });
+  }
+  return {
+    rows,
+    machine: [meta.platform, meta.arch, meta.cpu.trim()].join(" "),
+    commit: meta.git_sha,
+    date: meta.timestamp.slice(0, 10),
+  };
 }
 
 // Receive only the current, public entries selected by the verified server
@@ -108,5 +106,4 @@ export function researchDigest(entries: Edition[]) {
     });
 }
 
-export type MediaEdits = ReturnType<typeof mediaEdits>;
 export type ResearchDigest = ReturnType<typeof researchDigest>;

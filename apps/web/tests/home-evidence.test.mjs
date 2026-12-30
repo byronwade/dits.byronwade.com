@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { mediaEdits, metadataEdit, researchDigest } from "../src/lib/home-evidence.ts";
+import { checkoutTimings, metadataEdit, researchDigest } from "../src/lib/home-evidence.ts";
 
 const data = (name) => JSON.parse(readFileSync(new URL("../" + name, import.meta.url), "utf8"));
 
@@ -10,6 +10,9 @@ test("the MP4 example includes real zeros and fails closed on incomplete or mism
   const measured = metadataEdit(run);
   assert.ok(measured);
   assert.equal(measured.commit, run.meta.git_sha);
+  const edit = run.results.find((entry) => entry.name === "re-add MP4 metadata edit (16 MiB)");
+  assert.equal(measured.fileBytes, edit.bytes_per_iter);
+  assert.equal(metadataEdit({ ...run, meta: { ...run.meta, timestamp: "unrelated" } }), null);
   const row = run.results.find((entry) => entry.name === "MP4 metadata edit new media chunks");
   assert.equal(measured.chunks, row.value);
   row.value = 0;
@@ -23,51 +26,33 @@ test("the MP4 example includes real zeros and fails closed on incomplete or mism
   assert.equal(metadataEdit({ ...run, results: [] }), null);
 });
 
-test("media comparisons keep the extra bytes behind rounded percentages, including storage overhead", () => {
-  const run = data("public/benchmarks/comparative/ci-latest.json");
-  const expected = run.records.filter((row) => row.available && row.tool === "dits-generic");
-  const edits = mediaEdits(run);
-  assert.ok(edits.length > 0);
+test("the checkout comparison keeps three matching measurements in order", () => {
+  const run = data("public/benchmarks/latest.json");
+  const expected = run.results.filter((row) => row.name.startsWith("checkout 200 files"));
+  assert.equal(expected.length, 3);
+  const measured = checkoutTimings({ ...run, results: [...expected].reverse() });
+  assert.ok(measured);
+  assert.equal(measured.commit, run.meta.git_sha);
   assert.deepEqual(
-    edits.map(({ added }) => added),
-    expected.map((row) => row.metrics.stored_bytes),
+    measured.rows.map(({ ms }) => ms),
+    expected.map(({ value }) => value),
   );
-  assert.deepEqual(mediaEdits({ ...run, meta: { ...run.meta, machine: "" } }), []);
-  const row = expected[0];
-  const single = (record) => mediaEdits({ ...run, records: [record] });
-  const rounded = { ...row, metrics: { dedup_pct: 100, stored_bytes: 27 } };
-  assert.equal(single(rounded)[0].added, 27);
-  assert.equal(single({ ...rounded, tool: "dits-facr" }).length, 0);
-  assert.equal(single({ ...rounded, available: false }).length, 0);
-  assert.equal(single({ ...rounded, git_sha: "different" }).length, 0);
-  const overhead = single({ ...row, metrics: { dedup_pct: 0, stored_bytes: row.dataset.bytes + 1 } });
-  assert.ok(overhead[0].change > 0);
+  assert.equal(checkoutTimings({ ...run, results: expected.slice(1) }), null);
+  assert.equal(checkoutTimings({ ...run, results: [...expected, expected[0]] }), null);
 });
 
-test("the storage chart compares the added bytes with one full copy including overhead", () => {
-  const run = data("public/benchmarks/comparative/ci-latest.json");
-  const row = run.records.find((r) => r.tool === "dits-generic" && r.available);
-  const edit = (size, stored, rounded) =>
-    mediaEdits({
-      ...run,
-      records: [
-        {
-          ...row,
-          dataset: { ...row.dataset, bytes: size },
-          metrics: { ...row.metrics, stored_bytes: stored, dedup_pct: rounded },
-        },
-      ],
-    })[0];
-  assert.equal(edit(14306502, 4596, 100).changeLabel, "99.97% less");
-  assert.equal(edit(35978734, 36260756, 0).changeLabel, "0.78% more");
-  assert.equal(edit(15106582, 15229867, 0).changeLabel, "0.82% more");
-  assert.equal(edit(500, 500, 0).changeLabel, "Same size");
-  assert.equal(edit(500, 0, 100).changeLabel, "100% less");
-  assert.equal(edit(1000000, 1, 100).changeLabel, ">99.99% less");
-  assert.equal(edit(1000000, 999999, 0).changeLabel, "<0.01% less");
-  assert.equal(edit(1000000, 1000001, 0).changeLabel, "<0.01% more");
-  assert.equal(edit(0, 1, 0), undefined);
-  assert.equal(edit(500, -1, 0), undefined);
+test("the checkout chart never mixes runs, input sizes or units", () => {
+  const run = data("public/benchmarks/latest.json");
+  const item = run.results.find((entry) => entry.name === "checkout 200 files (1-file sparse)");
+  const replace = (patch) =>
+    checkoutTimings({ ...run, results: run.results.map((row) => (row === item ? { ...row, ...patch } : row)) });
+  assert.equal(replace({ value: 0 }).rows[1].ms, 0);
+  for (const change of [
+    { git_sha: "other" }, { timestamp: "unrelated" }, { suite: "different" },
+    { unit: "bytes" }, { iterations: 1 }, { bytes_per_iter: 200 * 65536 },
+    { value: -1 }, { value: NaN }, { value: Infinity },
+  ]) assert.equal(replace(change), null);
+  assert.equal(checkoutTimings({ ...run, meta: { ...run.meta, cpu: "" } }), null);
 });
 
 test("homepage keeps negative results, flags disputes and gives proposals no result", () => {

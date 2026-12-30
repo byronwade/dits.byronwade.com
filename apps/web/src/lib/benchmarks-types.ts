@@ -49,37 +49,6 @@ export interface BenchmarkHistory {
   benchmarks: Record<string, BenchmarkHistoryEntry[]>;
 }
 
-export interface ComparativeRecord {
-  workload: string;
-  workload_label: string;
-  tier: string;
-  tool: string;
-  dataset: { bytes: number; codec: string; label: string };
-  metrics: {
-    stored_bytes: number | null;
-    wire_bytes: number | null;
-    wall_ms: number | null;
-    peak_rss_bytes: number | null;
-    restore_ms: number | null;
-    dedup_pct: number | null;
-  };
-  available: boolean;
-  machine: string;
-  git_sha: string;
-  run_timestamp: string;
-}
-
-export interface ComparativeRun {
-  meta: {
-    profile: string;
-    generated_at: string;
-    git_sha: string;
-    machine: string;
-    tool_versions: Record<string, string>;
-  };
-  records: ComparativeRecord[];
-}
-
 export interface MediaSupportMatrix {
   schema: number;
   summary: {
@@ -153,4 +122,28 @@ export interface PackfileDurabilityReport {
   };
   notes: string[];
   workloads: PackfileWorkloadResult[];
+}
+
+export interface AdapterChecksReport {
+  schema: string;
+  source: string;
+  method: string;
+  platform: string;
+  batches: Array<{
+    batch: number;
+    image: string;
+    started_at: string;
+    finished_at: string;
+    exit_status: number;
+    tools: string[];
+    output: string;
+    note?: string;
+    bundle_sha256?: string;
+  }>;
+  outcome: {
+    checked: number;
+    passed: number;
+    failed: string[];
+    finding: string;
+  };
 }

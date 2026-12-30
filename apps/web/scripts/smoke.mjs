@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { securityHeaders } from "../src/lib/response-headers.ts";
 
@@ -74,7 +75,24 @@ for (const id of ["features", "benchmarks", "research", "recipes"]) {
   assert.ok(homepage.includes('id="' + id + '"'), "Missing homepage section " + id);
 }
 assert.ok(homepage.includes('href="/benchmarks/latest.json"'), "Missing measurement source");
-assert.ok(homepage.includes('href="/benchmarks/comparative/ci-latest.json"'), "Missing comparison source");
+const run = JSON.parse(await readFile(new URL("../public/benchmarks/latest.json", import.meta.url), "utf8"));
+const chart = homepage.match(/<section[^>]*id="benchmarks"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+assert.ok(chart, "Missing benchmark chart");
+const visible = chart.replace(/<[^>]+>/g, "");
+const numbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+for (const name of [
+  "MP4 metadata edit object store growth",
+  "re-add MP4 metadata edit (16 MiB)",
+  "checkout 200 files (no-op)",
+  "checkout 200 files (1-file sparse)",
+  "checkout 200 files (200-file full)",
+]) {
+  const row = run.results.find((entry) => entry.name === name);
+  assert.ok(row, name);
+  const value = numbers.format(row.value) + (row.unit === "bytes" ? " B" : " ms");
+  assert.ok(visible.includes(value), "Missing homepage measurement for " + name);
+}
+assert.ok(!homepage.includes("/comparative/ci-latest.json"), "Retired comparison link");
 
 const missing = await fetch(new URL("/this-route-does-not-exist", base));
 assert.equal(missing.status, 404);
@@ -97,7 +115,20 @@ for (const asset of assets) {
   await response.body.cancel();
   console.log(`200 ${asset}`);
 }
-for (const path of ["/robots.txt", "/sitemap.xml", "/llms.txt", "/manifest.json", "/benchmarks/latest.json", "/benchmarks/comparative/latest.json"]) {
+const publicChecks = [
+  "/robots.txt",
+  "/sitemap.xml",
+  "/llms.txt",
+  "/manifest.json",
+  "/benchmarks/latest.json",
+  "/benchmarks/history.json",
+  "/benchmarks/packfile-durability.json",
+  "/benchmarks/comparative/adapter-checks.json",
+];
+if (existsSync(new URL("../public/benchmarks/comparative/latest.json", import.meta.url))) {
+  publicChecks.push("/benchmarks/comparative/latest.json", "/benchmarks/comparative/status.json");
+}
+for (const path of publicChecks) {
   const response = await fetch(new URL(path, base));
   assert.equal(response.status, 200, path);
   checkHeaders(response);

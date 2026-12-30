@@ -124,7 +124,16 @@ try {
       throw Error("Missing or incomplete Worker HTML at " + path);
     }
   }
-  for (const name of ["latest.json", "history.json", "comparative/latest.json"]) {
+  const benchmarkFiles = [
+    "latest.json",
+    "history.json",
+    "packfile-durability.json",
+    "comparative/adapter-checks.json",
+  ];
+  if (existsSync(resolve(web, "public/benchmarks/comparative/latest.json"))) {
+    benchmarkFiles.push("comparative/latest.json", "comparative/status.json");
+  }
+  for (const name of benchmarkFiles) {
     const path = "/benchmarks/" + name;
     const data = await fetch(base + path, {
       redirect: "error",

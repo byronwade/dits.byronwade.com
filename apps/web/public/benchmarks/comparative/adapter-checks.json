@@ -1,0 +1,100 @@
+{
+  "schema": "dits-adapter-preflight/1",
+  "source": "52c8df5cc7451a5fc9b47c38069bc5cf6769e616",
+  "method": "Run each adapter on two three-version sample folders (mixed and text) before timing. Check the restored paths and contents after later edits, including a deletion. These compatibility checks contribute no timing or scores. Inputs and commands are in harness/main.mjs (tinyProjects and prove).",
+  "platform": "AMD Ryzen 9 5950X, Windows 11 Pro, Docker Desktop on WSL2, isolated ext4 test filesystems. The two batches ran concurrently.",
+  "batches": [
+    {
+      "batch": 1,
+      "image": "sha256:35eae5710ad0943e315807a26d79f7c5b9166d9fb19f02d105c2240975f6bbf0",
+      "started_at": "2026-12-29T20:05:26.896118737Z",
+      "finished_at": "2026-12-29T20:53:42.474615125Z",
+      "exit_status": 1,
+      "tools": [
+        "dits",
+        "dits-release",
+        "git",
+        "git-lfs",
+        "git-annex",
+        "dvc",
+        "jj",
+        "sapling",
+        "svn",
+        "hg",
+        "breezy",
+        "fossil",
+        "oxen",
+        "lore",
+        "restic",
+        "rustic",
+        "borg",
+        "kopia",
+        "vykar",
+        "duplicati",
+        "duplicacy",
+        "duplicity",
+        "rdiff-backup",
+        "bup",
+        "desync",
+        "plakar",
+        "zpaqfranz",
+        "rsync",
+        "wimlib",
+        "squashfs",
+        "copies",
+        "xdelta3",
+        "zstd-patch",
+        "hdiffpatch"
+      ],
+      "output": "ok   dits        newest code (52c8df5c)       30 steps, no tidy\nFAIL dits-release 0.1.7                        28 steps, no tidy\n     mixed: restore v3 wrong unexpected notes/old.txt\n       $ dits-0.1.7 checkout de814207dff6d60bd4f039954c76616162b881297773d88d958dca44971acb82 -> 0\n       ✓ HEAD is now at de814207\n         Restored 7 file(s), 3.33 MB\n     text: restore v3 wrong unexpected src/old.c\n       $ dits-0.1.7 checkout 8408929d9a5b1fd5b64902dd4f5cbdbf52f0aa5149f1ee0400801ee210c5f3d0 -> 0\n       ✓ HEAD is now at 8408929d\n         Restored 4 file(s), 71 bytes\nok   git         2.98.0                       34 steps\n     left helpers running: save 5 ms, save 2 ms, save 59 ms\nok   git-lfs     3.8.1                        34 steps\nok   git-annex   10.20261221                  34 steps\n     left helpers running: save 2 ms\nok   dvc         3.68.0                       32 steps, no verify\n     left helpers running: save 7 ms, save 25 ms, save 11 ms\nok   jj          0.48.0                       32 steps, no verify\nok   sapling     0.2.20261103                 28 steps, no verify/tidy\nok   svn         1.15.0                       34 steps\nok   hg          7.2.6                        30 steps, no tidy\nok   breezy      3.3.26                       34 steps\nok   fossil      2.28                         34 steps\nok   oxen        0.72.1                       34 steps\nok   lore        0.16.0                       34 steps\nok   restic      0.20.0                       34 steps\nok   rustic      0.12.1                       34 steps\nok   borg        1.4.5                        26 steps, no status\nok   kopia       0.23.1                       26 steps, no status\nok   vykar       0.31.0                       26 steps, no status\nok   duplicati   2.4.1.2                      32 steps\nok   duplicacy   3.3.1                        34 steps\nok   duplicity   3.2.2                        28 steps, no tidy\n     left helpers running: save 0 ms (then idle), status 0 ms (then idle), restore 0 ms (then idle), verify 0 ms (then idle)\nok   rdiff-backup 2.2.7                        28 steps, no tidy\nok   bup         0.34.1                       34 steps\nok   desync      1.3.1                        24 steps, no status\nok   plakar      1.1.8                        26 steps, no status\n     left helpers running: save 0 ms (then idle), save 3 ms (then idle), restore 0 ms (then idle), restore-after-tidy 0 ms (then idle), verify 0 ms (then idle)\nok   zpaqfranz   66.8                         28 steps, no tidy\nok   rsync       3.5.3                        18 steps, no status/verify/tidy\nok   wimlib      1.14.5                       24 steps, no status\nok   squashfs    4.7.5                        18 steps, no status/verify/tidy\nok   copies      9.7                          18 steps, no status/verify/tidy\nok   xdelta3     3.3.0                        18 steps, no status/verify/tidy\nok   zstd-patch  1.6.0                        18 steps, no status/verify/tidy\nok   hdiffpatch  5.1.3                        18 steps, no status/verify/tidy\n"
+    },
+    {
+      "batch": 2,
+      "image": "sha256:4a2d92b676617d44c7cd26a6d7f8235bcfe2b16f9978f1bc6f6f36cb94db4232",
+      "started_at": "2026-12-29T20:33:47.145290631Z",
+      "finished_at": "2026-12-29T20:53:37.785779694Z",
+      "exit_status": 1,
+      "tools": [
+        "gat",
+        "v2",
+        "hugescm",
+        "libra",
+        "darcs",
+        "game-of-trees",
+        "ostree",
+        "dar",
+        "layerfs",
+        "kubo",
+        "kitops",
+        "xorriso",
+        "tar",
+        "dvn",
+        "fvs2",
+        "furl"
+      ],
+      "output": "ok   gat         0.1.0                        34 steps\n     left helpers running: save 2 ms, save 4 ms\nok   v2          0.12.9                       20 steps, no status/verify/tidy\nok   hugescm     0.30.0                       32 steps, no verify\nok   libra       0.30.812                     34 steps\n     left helpers running: save 8 ms, save 14 ms\nok   darcs       2.18.6                       34 steps\nok   game-of-trees 0.133                        32 steps, no verify\nok   ostree      2026.8                       34 steps\nok   dar         2.8.6                        28 steps, no tidy\nFAIL layerfs     2.0.1                        6 steps, no status\n     left helpers running: save 0 ms (then idle)\n     mixed: save v2 failed \n       $ setpriv --reuid=1000 --regid=1000 --clear-groups sh -ec layerfs workspace mount bench/film work --host --path \"$2\" --name film\ntrap \"layerfs workspace unmount host:film\" EXIT\nrsync -a --delete \"$1/\" \"$2/\"\nlayerfs workspace commit host:film -m \"$3\" sh /bench/cell/project /bench/cell/store/mounted v2 -> 125\n       error: no LayerFS daemon at /opt/layerfs/bundle/linux-x86_64/layerfs-daemon, which machine linux-host runs: the host daemon is the one of the build this `layerfs` sits in; put that build's `layerfs-daemon` there (a release folder holds it beside `bin/layerfs`)  (Unavailable)\n     mixed: space v2 not-reached could not save version 2\n     mixed: save v3 not-reached could not save version 2\nok   kubo        0.43.2                       26 steps, no status\nok   kitops      1.17.0                       18 steps, no status/verify/tidy\nok   xorriso     1.5.8                        20 steps, no status/tidy\nok   tar         1.35                         18 steps, no status/verify/tidy\nok   dvn         0.8.0                        34 steps\nok   fvs2        0.11.0                       34 steps\nok   furl        0.7.0                        34 steps\n",
+      "note": "LayerFS could import a folder but could not perform a later save without the Linux mount bundle. This was a setup error. The next batch records its retest."
+    },
+    {
+      "batch": 3,
+      "image": "sha256:4a2d92b676617d44c7cd26a6d7f8235bcfe2b16f9978f1bc6f6f36cb94db4232",
+      "started_at": "2026-12-29T20:51:40.543139986Z",
+      "finished_at": "2026-12-29T20:57:28.785522118Z",
+      "exit_status": 0,
+      "tools": [
+        "layerfs"
+      ],
+      "output": "/release/layerfs-bundle.tar.gz: OK\nok   layerfs     2.0.1                        26 steps, no status\n     left helpers running: save 0 ms (then idle), save 524 ms (then idle), save 272 ms (then idle), save 688 ms (then idle), save 385 ms (then idle)\n",
+      "note": "Same tool and base image, with the vendor's LayerFS 2.0.1 Linux x86_64 bundle. The distribution checksum was verified before extracting the archive.",
+      "bundle_sha256": "07415d33c5a1f679ba09c353f103a35fb8f4205b04ffa52da80d7e99c8f12fa3"
+    }
+  ],
+  "outcome": {
+    "checked": 50,
+    "passed": 49,
+    "failed": [
+      "dits-release"
+    ],
+    "finding": "Dits 0.1.7 checkout reported success on version 3 but retained notes/old.txt in the mixed folder and src/old.c in the text folder. The development build restored both samples correctly. This observation applies to these samples and binaries only."
+  }
+}

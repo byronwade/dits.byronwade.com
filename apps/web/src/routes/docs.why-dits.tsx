@@ -83,8 +83,8 @@ function WhyDitsPage() {
         Correcting metadata can leave the media bytes intact. A new export can change the
         whole stream. Try both on a copy of your own material, measure how much storage the
         next commit adds and compare the result with your current workflow.
-        The <Link to="/benchmarks" hash="media">media measurements</Link> show why the
-        same tool can produce very different results.
+        The <Link to="/benchmarks" hash="media">engine measurements</Link> include a
+        metadata edit and the time it took to switch between versions of a 200-file project.
       </p>
 
       <h2>When to wait</h2>

@@ -1,44 +1,17 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { loadHomeEvidence } from "@/lib/benchmarks";
-import type { MediaEdits } from "@/lib/home-evidence";
 
 const format = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const bytes = (value: number) => format.format(value) + " B";
-
-export function EditComparison({ edits }: { edits: MediaEdits }) {
-  return (
-    <ul className="space-y-6">
-      {edits.map(({ id, title, size, added, change, changeLabel }) => (
-        <li key={id}>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <span className="font-medium">{title}</span>
-            <strong className="font-mono text-lg font-medium tracking-tight tabular-nums sm:text-xl">
-              {changeLabel}
-            </strong>
-          </div>
-          <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-            <div
-              className={change < 0 ? "h-full bg-brand" : "h-full bg-muted-foreground"}
-              style={{ width: Math.min(100, Math.abs(change)) + "%" }}
-            />
-          </div>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground tabular-nums">
-            <span>Full copy {bytes(size)}</span>
-            <span>Added {bytes(added)}</span>
-          </p>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function BenchmarksHighlights({
   evidence,
 }: {
   evidence: Awaited<ReturnType<typeof loadHomeEvidence>>;
 }) {
-  const { example, edits, environment } = evidence;
+  const { example, checkouts } = evidence;
+  const slowest = checkouts && Math.max(...checkouts.rows.map((row) => row.ms));
 
   return (
     <section className="bg-muted/40" id="benchmarks" aria-labelledby="cost-heading">
@@ -52,8 +25,9 @@ export function BenchmarksHighlights({
             {example ? (
               <>
                 <p className="page-lede">
-                  In one generated MP4, we changed the metadata padding around 16 MiB of data. Dits kept the
-                  media intact. We checked out the new file and compared every byte.
+                  We changed the metadata padding in a generated MP4 with 16 MiB of media data. A full copy of the edited file
+                  would take {bytes(example.fileBytes)}. The media bytes stayed the same, and we verified
+                  every byte of the restored file.
                 </p>
                 <dl className="test-readout">
                   <div>
@@ -73,7 +47,7 @@ export function BenchmarksHighlights({
                   One run · {example.platform} {example.arch} · {example.cpu.trim()} · {example.date} ·{" "}
                   {example.commit.slice(0, 12)} ·{" "}
                   <a href="/benchmarks/latest.json" download>
-                    Raw MP4 test
+                    Raw measurements
                   </a>
                 </p>
               </>
@@ -83,32 +57,49 @@ export function BenchmarksHighlights({
               </p>
             )}
           </div>
-          {edits.length > 0 && (
+          {checkouts ? (
             <figure className="min-w-0">
-              <figcaption className="mb-6">
-                <h3 className="step-title">How does it compare with a full copy?</h3>
+              <figcaption className="mb-8">
+                <h3 className="step-title">How long does it take to switch versions?</h3>
                 <p className="reading-copy">
-                  Each bar shows how much more or less space a second commit used than a full copy of the
-                  edited file. A fresh export can rewrite every chunk.
+                  We checked out a project with 200 files of 64 KiB each. Dits could leave unchanged
+                  files in place. Each bar shows the average time over three runs on the same machine.
                 </p>
               </figcaption>
-              <EditComparison edits={edits} />
+              <ul className="space-y-6">
+                {checkouts.rows.map(({ label, ms }) => (
+                  <li key={label}>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <span className="font-medium">{label}</span>
+                      <strong className="font-mono text-lg font-medium tracking-tight tabular-nums sm:text-xl">
+                        {format.format(ms)} ms
+                      </strong>
+                    </div>
+                    <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full bg-brand" style={{ width: (slowest ? (ms / slowest) * 100 : 0) + "%" }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
               <p className="evidence-source">
-                Dits generic chunking · {environment.machine} · {environment.date} ·{" "}
-                {environment.commit.slice(0, 12)} ·{" "}
-                <a href="/benchmarks/comparative/ci-latest.json" download>
-                  Raw comparisons
+                {checkouts.machine} · {checkouts.date} · {checkouts.commit.slice(0, 12)} ·{" "}
+                <a href="/benchmarks/latest.json" download>
+                  Raw checkout times
                 </a>
               </p>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                These tests include new history and any increase in the index. The percentages use the exact
-                byte counts shown above.
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                A small metadata change can leave the media intact. A fresh export can rewrite the
+                entire file. Try both on a copy of your own project.
               </p>
             </figure>
+          ) : (
+            <p className="reading-copy">
+              The three checkout tests are incomplete. See the full benchmark record for individual results.
+            </p>
           )}
         </div>
         <Link to="/benchmarks" className="text-link mt-6" preload={false}>
-          Compare all workloads and methods <ArrowRight className="size-4" aria-hidden="true" />
+          See the benchmarks and restore checks <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>
     </section>
