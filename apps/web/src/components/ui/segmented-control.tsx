@@ -25,7 +25,7 @@ export function SegmentedControl<T extends string>({
           data-active={o.value === value}
           onClick={() => onValueChange(o.value)}
           className={cn(
-            "rounded-full px-3 py-1 text-sm font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            "rounded-full px-3 py-1 text-sm font-medium text-foreground/75 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             "data-[active=true]:bg-card data-[active=true]:text-foreground data-[active=true]:shadow-card",
           )}
         >

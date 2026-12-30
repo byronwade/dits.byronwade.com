@@ -61,7 +61,7 @@ export function Callout({
     <Alert className={cn("gap-y-1 border-0 px-4 py-3", toneClassName, className)}>
       {/* Icon must be a direct child so Alert's grid layout engages. */}
       <Icon aria-hidden="true" />
-      <AlertTitle>{title ?? label}</AlertTitle>
+      <AlertTitle className="text-foreground">{title ?? label}</AlertTitle>
       <AlertDescription className="text-foreground/80">
         {children}
       </AlertDescription>

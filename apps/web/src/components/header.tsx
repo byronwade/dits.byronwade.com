@@ -206,7 +206,7 @@ function HeaderGroup({
                   )}
                   <span>
                     <span className="block font-medium">{item.title}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">{item.description}</span>
+                    <span className="mt-0.5 block text-xs text-foreground/75">{item.description}</span>
                   </span>
                 </Link>
               </li>
@@ -287,7 +287,7 @@ function MobileMenu({ product, active }: { product: Product; active?: Destinatio
             href="https://github.com/byronwade/dits.byronwade.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-4 flex min-h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted"
+            className="mt-4 flex min-h-12 items-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <GithubIcon className="size-4" /> GitHub
             <ArrowUpRight className="ml-auto size-4" aria-hidden="true" />

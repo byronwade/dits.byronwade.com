@@ -89,7 +89,7 @@ function Methods({ r }: { r: Study }) {
           >
             Δ = (FastCDC reused bytes − fixed reused bytes) / edited bytes
           </div>
-          <p className="text-sm leading-6 text-muted-foreground">
+          <p className="text-sm leading-6 text-foreground/75">
             For seed {first.seed}, ({number(first.cdc)} − {number(first.fixed)}) / {number(first.length)} ={" "}
             {points(first.delta)}. One percentage point is 0.01 on this scale.
           </p>

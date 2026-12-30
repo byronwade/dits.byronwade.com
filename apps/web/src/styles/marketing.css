@@ -47,7 +47,6 @@
 
 .site-header .site-search-trigger {
   width: 2.75rem;
-  color: var(--muted-foreground);
 }
 
 .site-header .site-link svg,
@@ -1134,7 +1133,9 @@ html:not(.dark) .code-sample pre code.hljs span {
   letter-spacing: -0.045em;
 }
 
-.recipe-plate > span { color: var(--muted-foreground); }
+.recipe-story :is(.section-label, .page-lede, .reading-copy, .recipe-plate > span, dt, .evidence-source) {
+  color: color-mix(in oklch, var(--foreground) 75%, transparent);
+}
 
 .study-digest { grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr); }
 .study-links a { min-height: 4.5rem; }

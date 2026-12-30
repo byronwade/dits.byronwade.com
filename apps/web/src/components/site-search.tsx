@@ -97,7 +97,7 @@ function PageFinder({ product, close }: { product: Product; close: () => void })
             >
               <span className="flex min-w-0 flex-1 flex-col gap-x-3 sm:flex-row sm:items-baseline sm:justify-between">
                 <span className="font-medium">{item.title}</span>
-                <span className="text-xs text-muted-foreground">{item.section}</span>
+                <span className="text-xs text-foreground/75">{item.section}</span>
               </span>
               <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             </Link>
@@ -146,7 +146,7 @@ export function SiteSearch({ product }: { product: Product }) {
         </SheetTrigger>
         <kbd
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 hidden rounded-sm border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground xl:inline"
+          className="pointer-events-none absolute right-3 hidden rounded-sm border border-border px-1.5 py-0.5 font-mono text-[11px] text-foreground/75 xl:inline"
         >
           {shortcutLabel}
         </kbd>
